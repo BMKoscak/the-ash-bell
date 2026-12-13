@@ -6,14 +6,14 @@
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/play%20on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Play on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows">
-  <img src="https://img.shields.io/badge/version-1.2.0-c8592a?style=for-the-badge" alt="Version 1.2.0">
+  <img src="https://img.shields.io/badge/version-1.3.0-c8592a?style=for-the-badge" alt="Version 1.3.0">
 </p>
 
 <h3 align="center"><i>Red Hollow, Arizona Territory, 1891. The bell rang from beneath the earth, and the dead climbed back into town.</i></h3>
 
 <p align="center">
   A first-person occult Western by <b>Blind Dragon Studios</b>.<br>
-  Two chapters · two boss fights · filmed and in-engine cutscenes.
+  Two chapters · two boss fights · in-engine cutscenes.
 </p>
 
 ---
@@ -42,7 +42,8 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | 🔫 **A revolver that feels like one** | Six rounds, a scanned Colt Single Action Army, a parry that staggers bosses if you read their wind-up. |
 | 💀 **The risen dead of Red Hollow** | Charred, shambling husks with smouldering burn marks and ember eyes. Two shots put one down to ash. |
 | 🔔 **Two boss fights** | The Cinder Marshal on Main Street and the Bell-Wraith Foreman in the mine, each introduced by a live in-engine reveal. |
-| 🎬 **Cutscenes, filmed and live** | Six story scenes: animated film sequences for the prologue, the bell, the descent and the ending, plus in-engine boss reveals with a cinematic camera. |
+| ⛪ **Hold the chapel** | Before the bell can ring, three waves of the dead come for it, the last clawing up out of Boot Hill. |
+| 🎬 **In-engine cutscenes** | Six story scenes played live in the real levels with a cinematic camera: the prologue, both boss reveals, the bell, the descent and the ending. |
 | 🌵 **A photographic frontier** | Scanned rocks, plants and props, PBR materials, volumetric dust, AgX tonemapping and a photographed desert sky. |
 | 🎻 **An original score** | Six cues written for the game, from the dusty main-street theme to Mara's return. |
 | 🎛️ **A proper front end** | Studio intro, title screen with continue, pause menu, chapter cards, loading screens and full settings (gameplay, graphics, audio, accessibility, controls). |
@@ -84,7 +85,7 @@ Both bosses telegraph their attacks. A well-timed parry staggers them and deals 
 ## Build from source
 
 1. Install [Godot 4.8](https://godotengine.org/download) and its export templates.
-2. Clone this repository (about 1 GB, mostly art and cutscene video):
+2. Clone this repository (mostly art):
    ```
    git clone https://github.com/BMKoscak/the-ash-bell.git
    ```
@@ -99,7 +100,7 @@ scripts/           gameplay (player, enemies, level), UI and autoloads
 scripts/world/     character rigs and retargeting, realism pass, set dressing
 shaders/           burn and cinder overlays, dust, sky
 data/              cutscene scripts and timing
-assets/            models, textures, fonts, cutscene video
+assets/            models, textures, fonts, studio intro video
 audio/             score and sound
 tools/             headless capture and test harnesses (run them muted)
 ```
@@ -126,7 +127,7 @@ The score was composed for the game with Google Flow Music:
 
 Made by **Blind Dragon Studios** in Godot 4.8.
 
-- Film cutscenes and store art were generated with Veo and Nano Banana 3 in Google Flow.
+- Store art and cutscene concept stills were generated with Nano Banana 3 in Google Flow. Every cutscene plays live in the engine; no generated video is used.
 - Characters, the Colt and many props are Sketchfab models under **CC BY 4.0**; scanned plants, rocks, skies and materials come from **Poly Haven (CC0)**; fonts are **SIL OFL**.
 - Every third-party asset, its author and its licence is listed in [`ASSET_CREDITS.md`](ASSET_CREDITS.md). Those credits must stay with any copy of the game.
 

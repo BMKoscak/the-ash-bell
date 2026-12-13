@@ -293,8 +293,8 @@ func _draw() -> void:
 	draw_arc(cc, cr + 7, 0, TAU, 48, Color(UIKit.BRASS, 0.45), 1.5, true)
 	var spin := 0.0
 	if _reloading:
-		spin = _reload_t * 5.0
-		draw_arc(cc, cr + 12, -PI * 0.5, -PI * 0.5 + TAU * clampf(_reload_t / 1.25, 0.0, 1.0), 48, UIKit.BRASS, 2.5, true)
+		var a0 := _reload_t * 4.0
+		draw_arc(cc, cr + 12, a0, a0 + PI * 0.7, 32, UIKit.BRASS, 2.5, true)
 	for i in _clip_size:
 		var ang := -PI * 0.5 + TAU * i / _clip_size + spin
 		var p := cc + Vector2(cos(ang), sin(ang)) * (cr - 11.0)

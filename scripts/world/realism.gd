@@ -106,7 +106,8 @@ static func material_for(name: String, base: Color, src: Material) -> Material:
 		return pbr("planks_brown_10", 1.6, Color(0.86, 0.80, 0.74))
 	if n.begins_with("siding"):
 		# Faded paint on board-and-batten.
-		return pbr("distressed_painted_planks", 1.4, _desaturate(base, 0.45, 0.25) * Color(1.1, 1.05, 1.0))
+		# Sun-bleached boards with only a ghost of the old paint (the painted-plank scan's red reads as blood).
+		return pbr("raw_plank_wall", 2.6, _desaturate(base, 0.75, 0.35) * Color(1.15, 1.08, 1.0))
 	if n == "deck":
 		return pbr("raw_wooden_floor_01", 2.0, Color(0.78, 0.70, 0.62))
 	if n.begins_with("wood_dark") or n == "door_wood":
@@ -251,7 +252,7 @@ static func setup_town_environment(env: Environment, sun: DirectionalLight3D) ->
 	env.background_energy_multiplier = 1.0
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.42
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.05
@@ -265,7 +266,10 @@ static func setup_town_environment(env: Environment, sun: DirectionalLight3D) ->
 	env.ssil_radius = 4.0
 	env.ssil_intensity = 0.8
 	env.ssr_enabled = false
-	env.sdfgi_enabled = false
+	env.sdfgi_enabled = true
+	env.sdfgi_cascades = 4
+	env.sdfgi_min_cell_size = 0.2
+	env.sdfgi_bounce_feedback = 0.5
 	env.sdfgi_use_occlusion = true
 	env.sdfgi_energy = 1.0
 	env.glow_enabled = true
@@ -276,13 +280,13 @@ static func setup_town_environment(env: Environment, sun: DirectionalLight3D) ->
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color(0.72, 0.55, 0.42)
-	env.fog_density = 0.0013
+	env.fog_density = 0.0009
 	env.fog_sun_scatter = 0.12
-	env.fog_aerial_perspective = 0.6
+	env.fog_aerial_perspective = 0.35
 	env.fog_sky_affect = 0.15
 	env.volumetric_fog_enabled = true
 	env.set_meta("wants_volumetric_fog", true)
-	env.volumetric_fog_density = 0.0022
+	env.volumetric_fog_density = 0.0014
 	env.volumetric_fog_albedo = Color(0.92, 0.78, 0.62)
 	env.volumetric_fog_anisotropy = 0.45
 	env.volumetric_fog_length = 90.0
@@ -291,8 +295,8 @@ static func setup_town_environment(env: Environment, sun: DirectionalLight3D) ->
 	env.volumetric_fog_sky_affect = 0.0
 	env.volumetric_fog_temporal_reprojection_enabled = true
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.14
-	env.adjustment_saturation = 1.0
+	env.adjustment_contrast = 1.18
+	env.adjustment_saturation = 1.06
 	env.set_meta("base_brightness", 1.0)
 	if sun:
 		# Low sun down the street, behind the chapel: long shadows toward the player.

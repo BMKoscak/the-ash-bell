@@ -48,6 +48,8 @@ const FRONTIER_WATER_TOWER_SCENE = preload("res://assets/models/vinish_cc_by/wil
 const FRONTIER_OUTHOUSE_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/outhouse.glb")
 const ASH_BELL_SCENE = preload("res://assets/models/red_hollow_ash_bell.glb")
 const ORE_CART_SCENE = preload("res://assets/models/red_hollow_ore_cart.glb")
+const BELL_TOLL_SFX = preload("res://audio/sfx/bell_toll.wav")
+const DEEP_KNOCK_SFX = preload("res://audio/sfx/deep_knock.wav")
 const TITLE_MUSIC_PATH := "res://audio/red_hollow_theme.wav"
 const TOWN_MUSIC_PATH := "res://audio/dust_on_main_street.mp3"
 const MARSHAL_MUSIC_PATH := "res://audio/the_cinder_marshal.mp3"
@@ -63,6 +65,7 @@ var level_root: Node3D
 var world_environment: WorldEnvironment
 var sun_light: DirectionalLight3D
 var mara_actor: Node3D
+var ash_bell_node: Node3D
 var canvas: CanvasLayer
 var hud: Control
 var pause_menu: Control
@@ -83,8 +86,8 @@ var chapter := 1
 var current_boss_title := "THE CINDER MARSHAL"
 var bell_position := Vector3(0.0, 0.0, -29.0)
 var mine_cage_position := Vector3(0.0, 0.0, -46.0)
-var ammo_cache_positions: Array[Vector3] = [Vector3(-5.4, 0.0, 8.0), Vector3(5.5, 0.0, -12.0)]
-var ammo_cache_taken: Array[bool] = [false, false]
+var ammo_cache_positions: Array[Vector3] = [Vector3(-5.4, 0.0, 8.0), Vector3(5.5, 0.0, -12.0), Vector3(-4.6, 0.0, -24.5)]
+var ammo_cache_taken: Array[bool] = [false, false, false]
 var material_cache: Dictionary = {}
 var dust_plumes: Array[Dictionary] = []
 var dust_animation_time := 0.0
@@ -332,6 +335,7 @@ func _build_frontier_town_assets() -> void:
 	_place_town_building(FRONTIER_DEPOT_SCENE, "Frontier Train Depot", Vector3(-28.0, 0.0, 13.5), Vector3(18.5, 4.8, 11.5), 2.0)
 	_place_town_building(FRONTIER_OUTHOUSE_SCENE, "Town Outhouse", Vector3(22.0, 0.0, -31.0), Vector3(1.45, 2.2, 1.45))
 	_build_ash_bell_display()
+	_build_boot_hill()
 
 func _place_town_building(scene: PackedScene, building_name: String, center: Vector3, collision_size: Vector3, depth_offset: float = 0.0) -> void:
 	var building := scene.instantiate() as Node3D
@@ -362,6 +366,7 @@ func _build_ash_bell_display() -> void:
 	ash_bell.name = "Ash Bell · custom Blender asset"
 	ash_bell.position = bell_position + Vector3(0.0, 1.9, 0.0)
 	level_root.add_child(ash_bell)
+	ash_bell_node = ash_bell
 	_add_box("Bell rope", Vector3(0.045, 1.0, 0.045), bell_position + Vector3(0.0, 1.05, 0.0), Color(0.36, 0.20, 0.09), false)
 	var bell_light := OmniLight3D.new()
 	bell_light.position = bell_position + Vector3(0.0, 2.05, 0.0)
@@ -488,6 +493,7 @@ func _build_chapel() -> void:
 	ash_bell.name = "Ash Bell · custom Blender asset"
 	ash_bell.position = bell_position + Vector3(0.0, 1.85, 0.0)
 	level_root.add_child(ash_bell)
+	ash_bell_node = ash_bell
 	_add_box("Bell rope", Vector3(0.06, 1.15, 0.06), bell_position + Vector3(0.0, 1.15, 0.0), Color(0.36, 0.20, 0.09), false)
 	_add_box("Altar", Vector3(3.2, 1.0, 1.0), Vector3(0.0, 0.5, -38.5), Color(0.25, 0.17, 0.12))
 	var bell_light := OmniLight3D.new()
@@ -838,12 +844,127 @@ func _build_mine_level() -> void:
 			seam_light.shadow_enabled = false
 			level_root.add_child(seam_light)
 	SetDressing.dress_mine(level_root)
+	_add_red_veins()
+	_add_vent_shaft(Vector3(3.5, 0.0, -21.0))
+	_add_puddles()
 	_build_mine_cart(Vector3(-4.0, 0.0, 7.0))
 	_build_mara_cage()
 	_build_ammo_caches()
 	_add_ambient_dust("Mine Dust", Color(0.78, 0.49, 0.28), Vector3(8.5, 3.0, 43.0), 90)
 	_add_drifting_dust_plume("Red Vein drifting grit · west", Vector3(-6.0, 0.9, -14.0), 0.90, 0.19, Vector3(0.72, 0.63, 0.54))
 	_add_drifting_dust_plume("Red Vein drifting grit · east", Vector3(5.6, 0.75, -32.0), 1.12, 0.18, Vector3(0.75, 0.58, 0.46))
+
+## The red vein itself: branching ore seams glowing in the walls, projected as decals so
+## they wrap over the scanned rock.
+func _red_vein_textures() -> Array:
+	var w := 256
+	var h := 512
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+	noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	noise.frequency = 0.018
+	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	noise.fractal_octaves = 3
+	var mask := FastNoiseLite.new()
+	mask.frequency = 0.008
+	var alb := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var emi := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in h:
+		for x in w:
+			var v := noise.get_noise_2d(x * 1.0, y * 0.6) * 0.5 + 0.5
+			var vein := 1.0 - smoothstep(0.0, 0.08, v)
+			var fade := clampf(mask.get_noise_2d(x, y) * 2.0 + 0.35, 0.0, 1.0)
+			var edge := minf(minf(float(x), float(w - 1 - x)) / 40.0, minf(float(y), float(h - 1 - y)) / 60.0)
+			var a := clampf(vein * fade * clampf(edge, 0.0, 1.0), 0.0, 1.0)
+			var halo := clampf((1.0 - smoothstep(0.0, 0.25, v)) * fade * clampf(edge, 0.0, 1.0), 0.0, 1.0)
+			alb.set_pixel(x, y, Color(0.08, 0.02, 0.01, maxf(a, halo * 0.55)))
+			emi.set_pixel(x, y, Color(1.0, 0.14 + a * 0.2, 0.03, 1.0) * a + Color(0.45, 0.04, 0.01, 1.0) * halo * 0.3)
+	alb.generate_mipmaps()
+	emi.generate_mipmaps()
+	return [ImageTexture.create_from_image(alb), ImageTexture.create_from_image(emi)]
+
+
+func _add_red_veins() -> void:
+	var tex := _red_vein_textures()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	for i in 14:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var z := 22.0 - float(i) * 5.4 + rng.randf_range(-1.5, 1.5)
+		var dcl := Decal.new()
+		dcl.name = "Red vein seam"
+		dcl.texture_albedo = tex[0]
+		dcl.texture_emission = tex[1]
+		dcl.emission_energy = rng.randf_range(1.4, 2.6)
+		dcl.albedo_mix = 1.0
+		dcl.upper_fade = 0.1
+		dcl.lower_fade = 0.1
+		dcl.size = Vector3(rng.randf_range(2.4, 4.0), 6.0, rng.randf_range(4.0, 6.5))
+		dcl.position = Vector3(side * 11.0, rng.randf_range(1.6, 4.2), z)
+		# A decal projects along its -Y: turn that toward the wall on this side.
+		dcl.rotation = Vector3(rng.randf_range(-0.3, 0.3), 0.0, -side * PI * 0.5)
+		level_root.add_child(dcl)
+
+
+## A ventilation shaft: a square of cold night light through the roof, the only blue in the mine.
+func _add_vent_shaft(at: Vector3) -> void:
+	var timber := Color(0.22, 0.15, 0.10)
+	for o in [Vector3(1.1, 0, 0), Vector3(-1.1, 0, 0)]:
+		_add_box("Vent shaft frame", Vector3(0.22, 0.3, 2.4), at + o + Vector3(0, 9.85, 0), timber, false)
+	for o in [Vector3(0, 0, 1.1), Vector3(0, 0, -1.1)]:
+		_add_box("Vent shaft frame", Vector3(2.4, 0.3, 0.22), at + o + Vector3(0, 9.85, 0), timber, false)
+	var sky := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(2.0, 2.0)
+	sky.mesh = q
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.albedo_color = Color(0.35, 0.45, 0.65)
+	sky.material_override = sm
+	sky.position = at + Vector3(0, 9.97, 0)
+	sky.rotation = Vector3(PI * 0.5, 0, 0)
+	level_root.add_child(sky)
+	var beam := SpotLight3D.new()
+	beam.name = "Vent shaft moonlight"
+	beam.light_color = Color(0.58, 0.70, 1.0)
+	beam.light_energy = 5.0
+	beam.spot_range = 13.0
+	beam.spot_angle = 11.0
+	beam.spot_attenuation = 0.4
+	beam.shadow_enabled = true
+	beam.light_volumetric_fog_energy = 2.5
+	beam.position = at + Vector3(0, 9.8, 0)
+	beam.rotation = Vector3(-PI * 0.5, 0, 0)
+	level_root.add_child(beam)
+
+
+## Standing water between the sleepers: it catches every lamp.
+func _add_puddles() -> void:
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.035, 0.025, 0.02)
+	water.roughness = 0.03
+	water.metallic = 0.1
+	water.specular = 0.7
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 9:
+		var p := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 1.0
+		c.bottom_radius = 1.0
+		c.height = 0.01
+		c.radial_segments = 24
+		p.mesh = c
+		p.material_override = water
+		var x := rng.randf_range(-6.0, 6.0)
+		if absf(x) < 1.6:
+			x = 1.6 * signf(x + 0.01) + x * 0.3
+		p.position = Vector3(x, -0.04, 18.0 - i * 7.5 + rng.randf_range(-2, 2))
+		p.rotation.y = rng.randf() * TAU
+		p.scale = Vector3(rng.randf_range(0.5, 1.3), 1.0, rng.randf_range(0.3, 0.7))
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		level_root.add_child(p)
+
 
 func _add_lantern(position_value: Vector3) -> void:
 	var lantern := LANTERN_SCENE.instantiate() as Node3D
@@ -1023,6 +1144,7 @@ func _build_mara_cage() -> void:
 				var d := src.duplicate() as StandardMaterial3D
 				d.albedo_color *= Color(0.86, 0.80, 0.74)
 				m.set_surface_override_material(si, d)
+	_add_mara_gaze(mara_model)
 	# A low lamp glow on her face from the drift side, so she isn't only a silhouette.
 	var fill := OmniLight3D.new()
 	fill.name = "Mara fill"
@@ -1033,6 +1155,50 @@ func _build_mara_cage() -> void:
 	fill.position = Vector3(0.1, 1.7, 1.3)
 	mara_actor.add_child(fill)
 	_add_lantern(Vector3(0.0, 2.2, cage_z - 3.2))
+
+## Mara's head follows whoever is looking at her (the player's camera, or the cutscene camera),
+## eased and limited so she turns her head, not her neck through her shoulders.
+var _mara_gaze_target: Node3D
+var _mara_gaze_at := Vector3.INF   # set in cutscenes: she looks at Eli, not at the lens
+
+func _add_mara_gaze(model: Node3D) -> void:
+	var sk := ActorRig.skeleton_of(model)
+	if sk == null:
+		return
+	var head := ActorRig.find_bone(sk, "mixamorig_Head")
+	if head < 0:
+		return
+	_mara_gaze_target = Node3D.new()
+	_mara_gaze_target.name = "Mara gaze target"
+	_mara_gaze_target.top_level = true
+	mara_actor.add_child(_mara_gaze_target)
+	var look := LookAtModifier3D.new()
+	look.name = "Mara gaze"
+	look.bone = head
+	look.forward_axis = SkeletonModifier3D.BONE_AXIS_PLUS_Z
+	look.primary_rotation_axis = Vector3.AXIS_Y
+	look.use_angle_limitation = true
+	look.symmetry_limitation = true
+	look.primary_limit_angle = deg_to_rad(140.0)
+	look.secondary_limit_angle = deg_to_rad(70.0)
+	look.duration = 0.6
+	look.transition_type = Tween.TRANS_SINE
+	look.ease_type = Tween.EASE_IN_OUT
+	look.influence = 0.85
+	sk.add_child(look)
+	look.target_node = look.get_path_to(_mara_gaze_target)
+
+
+func _update_mara_gaze() -> void:
+	if _mara_gaze_target == null or not is_instance_valid(_mara_gaze_target):
+		return
+	if _mara_gaze_at != Vector3.INF:
+		_mara_gaze_target.global_position = _mara_gaze_at
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		_mara_gaze_target.global_position = cam.global_position
+
 
 func _build_interface() -> void:
 	canvas = CanvasLayer.new()
@@ -1055,12 +1221,22 @@ func _begin_chapter() -> void:
 	hud.visible = false
 	Settings.apply_environment(world_environment.environment)
 	await get_tree().process_frame
+	var handed_off := false
 	if Game.play_intro:
 		var intro: String = Game.chapter_info(chapter).get("intro", "")
 		if Game.has_cutscene(intro):
-			await Game.play_cutscene(intro)
+			var d := _cine_start()
+			if intro == "prologue":
+				_stage_prologue(d)
+			else:
+				_stage_descent(d)
+			d.hand_off_to(player.camera, 2.2)
+			await _play_cine(intro, d)
+			_cine_finish()
+			handed_off = true
 	_start_game()
-	Game.fade_to(0.0, 1.4)
+	if not handed_off:
+		Game.fade_to(0.0, 1.4)
 
 func _start_game() -> void:
 	game_started = true
@@ -1147,6 +1323,7 @@ func _on_enemy_hit_confirmed(killed: bool) -> void:
 
 func _process(_delta: float) -> void:
 	_update_lantern_flicker(_delta)
+	_update_mara_gaze()
 	_update_dust_plumes(_delta)
 	if not game_started or game_paused or game_won:
 		return
@@ -1174,7 +1351,9 @@ func _process(_delta: float) -> void:
 			break
 
 	var objective_target := bell_position if chapter == 1 else mine_cage_position
-	if marshal.dead and player.global_position.distance_to(objective_target) < 4.2:
+	if chapter == 1 and marshal.dead and siege_state < SIEGE_DONE:
+		_update_siege(_delta)
+	if marshal.dead and (chapter != 1 or siege_state >= SIEGE_DONE) and player.global_position.distance_to(objective_target) < 4.2:
 		key = "E"
 		prompt = "Ring the Ash Bell" if chapter == 1 else "Open the lift cage"
 		if Input.is_action_just_pressed("interact"):
@@ -1185,8 +1364,8 @@ func _process(_delta: float) -> void:
 	elif cache_near >= 0 and Input.is_action_just_pressed("interact"):
 		_take_ammo(cache_near)
 	elif not marshal.dead and boss_visible and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
-		key = "RMB"
-		prompt = "Parry as he swings"
+		key = "Q"
+		prompt = "Pistol-whip his swing aside"
 	hud.set_prompt(key, prompt)
 
 func _take_ammo(index: int) -> void:
@@ -1214,7 +1393,11 @@ func _ring_bell() -> void:
 	Game.save_progress(2)
 	await Game.fade_to(1.0, 1.2)
 	if Game.has_cutscene("bell_rung"):
-		await Game.play_cutscene("bell_rung")
+		var d := _cine_start()
+		_stage_bell_rung(d)
+		await _play_cine("bell_rung", d)
+		await Game.fade_to(1.0, 0.9)
+		_cine_finish()
 	Game.busy = false
 	Game.start_chapter(2, true)
 
@@ -1228,27 +1411,40 @@ const HUSK_POINTS := {
 func _spawn_husks() -> void:
 	if not husks.is_empty():
 		return
-	var models := ["creepy_villager.glb", "western_cowboy_rigged.glb"]
 	var i := 0
 	for pt in HUSK_POINTS.get(chapter, []):
-		var e = ENEMY_SCRIPT.new()
-		e.name = "Husk%d" % i
-		e.set("archetype", "husk")
-		e.set("husk_model", models[i % models.size()])
-		add_child(e)
-		e.global_position = pt
-		e.rotation.y = randf() * TAU
-		e.setup(player)
-		e.set_active(false)
-		husks.append(e)
+		_make_husk(pt, i)
 		i += 1
+
+
+func _make_husk(pt: Vector3, i: int) -> Node3D:
+	var models := ["creepy_villager.glb", "western_cowboy_rigged.glb"]
+	var e = ENEMY_SCRIPT.new()
+	e.name = "Husk%d" % i
+	e.set("archetype", "husk")
+	e.set("husk_model", models[i % models.size()])
+	add_child(e)
+	e.global_position = pt
+	e.rotation.y = randf() * TAU
+	e.setup(player)
+	e.set_active(false)
+	husks.append(e)
+	return e
+
+
+func _live_husks() -> Array:
+	var out := []
+	for e in husks:
+		if is_instance_valid(e) and not e.dead:
+			out.append(e)
+	return out
 
 
 func _update_husks() -> void:
 	for e in husks:
 		if not is_instance_valid(e) or e.dead:
 			continue
-		if _reveal_running:
+		if _reveal_running or _cine_running:
 			e.set_active(false)
 		elif not e.active and player.global_position.distance_to(e.global_position) < 17.0:
 			e.set_active(true)
@@ -1362,13 +1558,440 @@ func _end_reveal_camera() -> void:
 	player.gun_root.visible = true
 
 
+# ------------------------------------------------------------------ the siege of the chapel
+# Ringing the bell is not free: the moment Eli reaches the chapel the dead come for it,
+# three waves, the last clawing up out of Boot Hill beside the church.
+
+const SIEGE_DONE := 4
+const BOOT_HILL := Vector3(-14.0, 0.0, -38.0)
+var siege_state := -1           # -1 before the Marshal falls, 0 waiting, 1..3 waves, 4 done
+var _siege_wave: Array = []
+var _siege_pause := 0.0
+var _grave_spots: Array[Vector3] = []
+
+func _update_siege(delta: float) -> void:
+	if siege_state == 0:
+		if player.global_position.distance_to(bell_position) < 13.0:
+			siege_state = 1
+			_set_music_track(MARSHAL_MUSIC_PATH, TOWN_MUSIC_PATH)
+			_set_objective("Hold the chapel: the dead are coming for the bell (1/3)")
+			hud.show_message("The street fills with the dead.", 3.0)
+			_spawn_siege_wave(1)
+		return
+	_siege_pause = maxf(0.0, _siege_pause - delta)
+	var alive := 0
+	for e in _siege_wave:
+		if is_instance_valid(e) and not e.dead:
+			alive += 1
+	if alive > 0 or _siege_pause > 0.0:
+		return
+	if _siege_wave.is_empty():
+		return
+	_siege_wave.clear()
+	if siege_state >= 3:
+		siege_state = SIEGE_DONE
+		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
+		_set_objective("Ring the Ash Bell")
+		hud.show_message("Quiet. For now. Ring it.", 3.5)
+		return
+	siege_state += 1
+	_siege_pause = 2.5
+	_set_objective("Hold the chapel: the dead are coming for the bell (%d/3)" % siege_state)
+	hud.show_message("Boot Hill is moving." if siege_state == 2 else "All of them. Every grave.", 3.0)
+	get_tree().create_timer(2.5).timeout.connect(func() -> void:
+		if game_started:
+			_spawn_siege_wave(siege_state))
+
+
+func _spawn_siege_wave(n: int) -> void:
+	var street := [Vector3(-2.5, 0.0, 14.0), Vector3(2.5, 0.0, 16.0), Vector3(0.0, 0.0, 19.0), Vector3(-4.0, 0.0, 10.0), Vector3(4.0, 0.0, 11.0), Vector3(-1.0, 0.0, 22.0)]
+	var spots := []
+	match n:
+		1:
+			spots = street.slice(0, 4).map(func(p): return [p, false])
+		2:
+			for i in 5:
+				spots.append([_grave_spots[i % _grave_spots.size()], true])
+		_:
+			for i in 4:
+				spots.append([street[(i + 2) % street.size()], false])
+			for i in 4:
+				spots.append([_grave_spots[(i + 5) % _grave_spots.size()], true])
+	var k := 0
+	for sp in spots:
+		var e := _make_husk(sp[0], 40 + n * 10 + k)
+		_siege_wave.append(e)
+		if sp[1]:
+			_rise_from_grave(e, k * 0.35)
+		else:
+			e.set_active(true)
+		k += 1
+
+
+## A husk claws up out of its grave: starts below the dirt, rises with a burst of dust.
+func _rise_from_grave(e: Node3D, delay: float) -> void:
+	var final := e.global_position
+	e.global_position = final - Vector3(0, 1.7, 0)
+	_face(e, player.global_position)
+	var tw := create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func() -> void: _dust_puff(final))
+	tw.tween_property(e, "global_position", final, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(e) and not e.dead:
+			e.set_active(true))
+
+
+## Boot Hill: a fenced graveyard beside the chapel. Scanned-texture dirt mounds, weathered
+## sandstone headstones, plank crosses, an open grave, a hanging board over the gate.
+func _build_boot_hill() -> void:
+	var c := BOOT_HILL
+	var hill := Node3D.new()
+	hill.name = "Boot Hill"
+	level_root.add_child(hill)
+	var wood := Realism.pbr("planks_brown_10", 0.9, Color(0.62, 0.54, 0.46))
+	var old_wood := Realism.pbr("old_wood_floor", 1.2, Color(0.55, 0.50, 0.46))
+	var dirt := Realism.pbr("gravelly_sand", 1.2, Color(0.56, 0.42, 0.33))
+	var fresh := Realism.pbr("muddy_tracks", 1.4, Color(0.55, 0.42, 0.34))
+	var stone := Realism.pbr("rock_face_03", 0.9, Color(0.86, 0.80, 0.74))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1891
+	var piece := func(mesh: Mesh, mat: Material, pos: Vector3, rot: Vector3, scl := Vector3.ONE) -> MeshInstance3D:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mat
+		mi.position = pos
+		mi.rotation = rot
+		mi.scale = scl
+		hill.add_child(mi)
+		return mi
+	var box := func(size: Vector3) -> BoxMesh:
+		var b := BoxMesh.new()
+		b.size = size
+		return b
+	# Picket fence with a gap for the gate on the street side.
+	for i in range(-6, 7):
+		for side in [7.0, -7.0]:
+			if side > 0.0 and absi(i) <= 1:
+				continue
+			piece.call(box.call(Vector3(0.09, 1.0 + rng.randf_range(-0.08, 0.06), 0.035)), old_wood, c + Vector3(i, 0.48, side), Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.09, 0.09)))
+	for z in range(-6, 7):
+		piece.call(box.call(Vector3(0.035, 1.0, 0.09)), old_wood, c + Vector3(-6.5, 0.48, z), Vector3(0, 0, rng.randf_range(-0.06, 0.06)))
+	for side in [7.0, -7.0]:
+		for h in [0.3, 0.78]:
+			if side > 0.0:
+				piece.call(box.call(Vector3(4.6, 0.07, 0.045)), old_wood, c + Vector3(-4.3, h, side + 0.04), Vector3.ZERO)
+				piece.call(box.call(Vector3(4.6, 0.07, 0.045)), old_wood, c + Vector3(4.3, h, side + 0.04), Vector3.ZERO)
+			else:
+				piece.call(box.call(Vector3(13.0, 0.07, 0.045)), old_wood, c + Vector3(0, h, side - 0.04), Vector3.ZERO)
+	# Gate posts and the hanging board.
+	for x in [-1.6, 1.6]:
+		piece.call(box.call(Vector3(0.18, 2.6, 0.18)), wood, c + Vector3(x, 1.3, 7.0), Vector3.ZERO)
+	piece.call(box.call(Vector3(3.6, 0.16, 0.16)), wood, c + Vector3(0, 2.55, 7.0), Vector3.ZERO)
+	var board: MeshInstance3D = piece.call(box.call(Vector3(2.1, 0.46, 0.05)), old_wood, c + Vector3(0, 2.12, 7.0), Vector3(0, 0, 0.035))
+	for x in [-0.8, 0.8]:
+		piece.call(box.call(Vector3(0.02, 0.24, 0.02)), Realism.pbr("metal_plate_02", 0.5, Color(0.35, 0.3, 0.27), 0.6), c + Vector3(x, 2.4, 7.0), Vector3.ZERO)
+	var lbl := Label3D.new()
+	lbl.text = "BOOT HILL"
+	lbl.font_size = 44
+	lbl.pixel_size = 0.0075
+	lbl.modulate = Color(0.12, 0.09, 0.07)
+	lbl.outline_size = 0
+	lbl.shaded = true
+	lbl.position = Vector3(0, 0, 0.032)
+	board.add_child(lbl)
+	# Graves: 3 rows of 4 with a mound each, and a cross or a headstone.
+	var mound := SphereMesh.new()
+	mound.radius = 0.5
+	mound.height = 0.5
+	mound.radial_segments = 20
+	mound.rings = 8
+	mound.is_hemisphere = true
+	_grave_spots.clear()
+	for row in 3:
+		for col in 4:
+			var g := c + Vector3(-4.2 + col * 2.6 + rng.randf_range(-0.3, 0.3), 0.0, -4.0 + row * 3.4 + rng.randf_range(-0.3, 0.3))
+			_grave_spots.append(g + Vector3(0, 0, 0.9))
+			var yaw := rng.randf_range(-0.12, 0.12)
+			piece.call(mound, dirt, g + Vector3(0, -0.02, 1.0), Vector3(0, yaw, 0), Vector3(1.15, 0.32 + rng.randf() * 0.14, 2.2))
+			for k in 3:
+				var rock := SphereMesh.new()
+				rock.radius = rng.randf_range(0.05, 0.1)
+				rock.height = rock.radius * 1.4
+				piece.call(rock, stone, g + Vector3(rng.randf_range(-0.45, 0.45), 0.03, 1.0 + rng.randf_range(-0.9, 0.9)), Vector3(rng.randf(), rng.randf(), 0))
+			var tilt := Vector3(rng.randf_range(-0.16, 0.08), yaw, rng.randf_range(-0.14, 0.14))
+			if rng.randf() < 0.55:
+				var cross := Node3D.new()
+				cross.position = g + Vector3(0, 0, 0)
+				cross.rotation = tilt
+				hill.add_child(cross)
+				for part in [[Vector3(0.09, 1.3, 0.07), Vector3(0, 0.62, 0)], [Vector3(0.6, 0.08, 0.06), Vector3(0, 0.95, 0)]]:
+					var mi := MeshInstance3D.new()
+					mi.mesh = box.call(part[0])
+					mi.material_override = wood
+					mi.position = part[1]
+					cross.add_child(mi)
+			else:
+				var hs := Node3D.new()
+				hs.position = g
+				hs.rotation = tilt
+				hill.add_child(hs)
+				var w := rng.randf_range(0.5, 0.68)
+				var h := rng.randf_range(0.55, 0.8)
+				var slab := MeshInstance3D.new()
+				slab.mesh = box.call(Vector3(w, h, 0.13))
+				slab.material_override = stone
+				slab.position = Vector3(0, h * 0.5 - 0.06, 0)
+				hs.add_child(slab)
+				var cap := MeshInstance3D.new()
+				var cyl := CylinderMesh.new()
+				cyl.top_radius = w * 0.5
+				cyl.bottom_radius = w * 0.5
+				cyl.height = 0.13
+				cyl.radial_segments = 18
+				cap.mesh = cyl
+				cap.material_override = stone
+				cap.position = Vector3(0, h - 0.06, 0)
+				cap.rotation = Vector3(PI * 0.5, 0, 0)
+				hs.add_child(cap)
+	# One open grave, waiting: a dark pit with dirt walls, the spoil heap and a shovel.
+	var pit := c + Vector3(3.8, 0.0, 5.0)
+	var hole := MeshInstance3D.new()
+	hole.mesh = box.call(Vector3(0.95, 0.02, 2.0))
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.012, 0.009, 0.008)
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hole.material_override = dark
+	hole.position = pit + Vector3(0, 0.012, 0)
+	hill.add_child(hole)
+	for e in [[Vector3(1.05, 0.12, 0.1), Vector3(0, 0.05, 1.03)], [Vector3(1.05, 0.12, 0.1), Vector3(0, 0.05, -1.03)], [Vector3(0.1, 0.12, 2.1), Vector3(0.52, 0.05, 0)], [Vector3(0.1, 0.12, 2.1), Vector3(-0.52, 0.05, 0)]]:
+		piece.call(box.call(e[0]), fresh, pit + e[1], Vector3.ZERO)
+	piece.call(mound, fresh, pit + Vector3(1.25, -0.02, 0.1), Vector3(0, 0.2, 0), Vector3(1.4, 0.7, 2.2))
+	var shovel := Node3D.new()
+	shovel.position = pit + Vector3(1.15, 0.0, -0.75)
+	shovel.rotation = Vector3(0.0, 0.4, 0.32)
+	hill.add_child(shovel)
+	var haft := MeshInstance3D.new()
+	var hc := CylinderMesh.new()
+	hc.top_radius = 0.018
+	hc.bottom_radius = 0.02
+	hc.height = 1.25
+	haft.mesh = hc
+	haft.material_override = wood
+	haft.position = Vector3(0, 0.72, 0)
+	shovel.add_child(haft)
+	var blade := MeshInstance3D.new()
+	blade.mesh = box.call(Vector3(0.22, 0.28, 0.012))
+	blade.material_override = Realism.pbr("metal_plate_02", 0.4, Color(0.42, 0.38, 0.34), 0.7)
+	blade.position = Vector3(0, 0.08, 0)
+	shovel.add_child(blade)
+	var lamp := OmniLight3D.new()
+	lamp.name = "Boot Hill lantern"
+	lamp.light_color = Color(1.0, 0.6, 0.3)
+	lamp.light_energy = 1.2
+	lamp.omni_range = 7.0
+	lamp.position = c + Vector3(-1.6, 2.0, 7.25)
+	hill.add_child(lamp)
+	_add_lantern(c + Vector3(-1.6, 1.8, 7.25))
+
+
+# ------------------------------------------------------------------ in-engine cutscenes
+
+var _director: CineDirector
+var _cine_running := false
+
+func _cine_start() -> CineDirector:
+	_cine_running = true
+	_director = CineDirector.new()
+	_director.name = "CineDirector"
+	add_child(_director)
+	player.gun_root.visible = false
+	for e in _live_husks():
+		e.set_active(false)
+	return _director
+
+
+func _play_cine(id: String, d: CineDirector) -> void:
+	d.run()
+	await Game.play_cutscene(id)
+
+
+func _cine_finish() -> void:
+	if is_instance_valid(_director):
+		_director.stop()
+		_director.queue_free()
+	_director = null
+	_cine_running = false
+	if player.camera:
+		player.camera.current = true
+	player.gun_root.visible = true
+
+
+func _face(n: Node3D, at: Vector3) -> void:
+	var flat := Vector3(at.x, n.global_position.y, at.z)
+	if n.global_position.distance_to(flat) > 0.01:
+		n.look_at(flat, Vector3.UP)
+
+
+func _dust_puff(at: Vector3) -> void:
+	var p := GPUParticles3D.new()
+	p.amount = 22
+	p.lifetime = 1.6
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.local_coords = false
+	var q := QuadMesh.new()
+	q.size = Vector2(0.35, 0.35)
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var r := Vector2(x - 31.5, y - 31.5).length() / 32.0
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - r, 0.0, 1.0) ** 2))
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	q.material = m
+	p.draw_pass_1 = q
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.6
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 60.0
+	pm.initial_velocity_min = 0.3
+	pm.initial_velocity_max = 1.1
+	pm.gravity = Vector3(0, -0.4, 0)
+	pm.damping_min = 0.8
+	pm.damping_max = 1.6
+	pm.scale_min = 0.6
+	pm.scale_max = 1.6
+	var g := Gradient.new()
+	g.set_color(0, Color(0.72, 0.58, 0.44, 0.0))
+	g.set_color(1, Color(0.70, 0.56, 0.42, 0.0))
+	g.add_point(0.12, Color(0.74, 0.60, 0.46, 0.55))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	pm.color_ramp = gt
+	p.process_material = pm
+	add_child(p)
+	p.global_position = at + Vector3(0, 0.1, 0)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+
+func _swing_bell(start: float, d: CineDirector, swings: int, amp: float, pitch: float) -> void:
+	for k in swings:
+		var at := start + k * 2.1
+		d.sound(at + 0.35, BELL_TOLL_SFX, pitch, 0.0)
+		d.shake(at + 0.35, 0.18)
+		d.beat(at, func() -> void:
+			if is_instance_valid(ash_bell_node):
+				var tw := create_tween()
+				tw.tween_property(ash_bell_node, "rotation:x", amp, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				tw.tween_property(ash_bell_node, "rotation:x", -amp * 0.8, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				tw.tween_property(ash_bell_node, "rotation:x", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+		)
+
+
+## Prologue, 34 s: the road into Red Hollow at dusk, the dead standing in the street,
+## the bell that rang on its own, and one of them lifting its head.
+func _stage_prologue(d: CineDirector) -> void:
+	_spawn_husks()
+	var live := _live_husks()
+	var b := bell_position
+	d.shot(9.0, Vector3(16, 15, 64), Vector3(0, 4, -10), Vector3(7, 6, 40), Vector3(0, 2.5, -22), 38.0, 34.0)
+	d.shot(8.0, Vector3(1.8, 0.55, 15), Vector3(0.3, 1.3, -20), Vector3(1.3, 0.75, 3), Vector3(0, 1.6, -29), 42.0, 40.0)
+	d.shot(8.0, b + Vector3(2.8, 1.0, 3.6), b + Vector3(0, 2.0, 0), b + Vector3(1.4, 1.5, 2.1), b + Vector3(0, 2.1, 0), 36.0, 32.0)
+	_swing_bell(17.2, d, 3, 0.22, 1.0)
+	var h: Node3D = null
+	for e in live:
+		if String(e.get("husk_model")).begins_with("western"):
+			h = e
+	if h == null and not live.is_empty():
+		h = live[0]
+	if h:
+		var cam_at := h.global_position + Vector3(0.9, 0.0, 1.6)
+		d.beat(24.9, func() -> void: if is_instance_valid(h): _face(h, cam_at))
+		d.shot(9.0, [h, Vector3(1.1, 1.35, 2.2)], [h, Vector3(0, 1.62, 0)], [h, Vector3(0.75, 1.5, 1.35)], [h, Vector3(0, 1.66, 0)], 30.0, 27.0)
+	else:
+		d.shot(9.0, Vector3(0, 2, 10), Vector3(0, 1.5, -20), Vector3(0, 1.8, 14), Vector3(0, 1.5, -20), 40.0)
+
+
+## Bell rung, 23 s: the bell tolls hard, every husk in the street folds to ash,
+## then three knocks come up through the ground.
+func _stage_bell_rung(d: CineDirector) -> void:
+	var b := bell_position
+	var live := _live_husks()
+	var i := 0
+	while live.size() < 4 and i < 6:
+		var pts: Array = HUSK_POINTS.get(chapter, [])
+		live.append(_make_husk(pts[i % pts.size()] + Vector3(0.6 * i, 0, 0), 20 + i))
+		i += 1
+	for e in live:
+		e.set_active(false)
+		_face(e, b)
+	d.shot(7.0, b + Vector3(1.6, 0.45, 1.8), b + Vector3(0, 2.2, 0), b + Vector3(-1.2, 0.5, 2.0), b + Vector3(0, 2.0, 0), 50.0, 46.0)
+	_swing_bell(0.0, d, 3, 0.34, 0.97)
+	d.shot(8.0, Vector3(0.4, 4.5, -20), Vector3(0, 1.0, 8), Vector3(0.2, 3.6, -14), Vector3(0, 1.0, 10), 48.0, 46.0)
+	var k := 0
+	for e in live:
+		d.beat(7.6 + k * 0.45, func() -> void:
+			if is_instance_valid(e) and not e.dead:
+				e.call("_die"))
+		k += 1
+	# The street in front of the chapel steps, at boot height: dust jumps on each knock.
+	var g := b + Vector3(0.8, 0.0, 7.0)
+	d.shot(8.0, g + Vector3(1.4, 0.32, 2.4), g + Vector3(0, 0.05, 0), g + Vector3(0.8, 0.22, 1.5), g + Vector3(0, 0.0, 0), 38.0, 32.0)
+	for t in [15.3, 15.95, 16.6]:
+		d.sound(t, DEEP_KNOCK_SFX, 1.0, 2.0)
+		d.shake(t, 0.32)
+		d.beat(t, func() -> void: _dust_puff(g))
+
+
+## Chapter II, 16.5 s: down the drift past the lanterns, then low along the rails.
+func _stage_descent(d: CineDirector) -> void:
+	_spawn_husks()
+	d.shot(9.5, Vector3(0, 3.0, 23), Vector3(0, 1.6, 0), Vector3(0.7, 1.7, 11), Vector3(0, 1.4, -25), 44.0, 40.0)
+	d.shot(7.0, Vector3(0.35, 0.4, 7), Vector3(0, 1.0, -46), Vector3(0.3, 0.5, -1), Vector3(0, 1.1, -46), 36.0, 36.0)
+
+
+## Ending, 29 s: Mara out of the cage, the mark of the bell, and the pull back down the drift
+## as something far below rings once.
+func _stage_ending(d: CineDirector) -> void:
+	for e in _live_husks():
+		e.queue_free()
+	var m := mara_actor.global_position if is_instance_valid(mara_actor) else mine_cage_position + Vector3(1, 0, 2.5)
+	var eli := m + Vector3(-0.7, 0.0, 2.6)
+	if is_instance_valid(mara_actor):
+		# She hears him first (head turns on the gaze), then her body comes round to face him.
+		_mara_gaze_at = eli + Vector3(0, 1.62, 0)
+		var start_yaw := mara_actor.rotation.y
+		_face(mara_actor, eli)
+		mara_actor.rotate_y(PI)   # the scan faces +Z
+		var end_yaw := mara_actor.rotation.y
+		mara_actor.rotation.y = start_yaw
+		var delta_yaw := wrapf(end_yaw - start_yaw, -PI, PI)
+		d.beat(1.6, func() -> void:
+			if is_instance_valid(mara_actor):
+				create_tween().tween_property(mara_actor, "rotation:y", start_yaw + delta_yaw, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT))
+	d.shot(8.0, eli + Vector3(0.45, 1.62, 0.3), m + Vector3(0, 1.5, 0), eli + Vector3(0.35, 1.6, -0.4), m + Vector3(0, 1.52, 0), 40.0, 36.0)
+	d.shot(10.0, m + Vector3(0.55, 1.55, 1.15), m + Vector3(0, 1.53, 0), m + Vector3(0.25, 1.55, 0.95), m + Vector3(0, 1.55, 0), 30.0, 28.0)
+	d.shot(11.0, m + Vector3(0.2, 1.7, 3.0), m + Vector3(0, 1.4, 0), m + Vector3(0, 2.4, 22), m + Vector3(0, 1.3, 0), 34.0, 30.0)
+	d.sound(19.6, BELL_TOLL_SFX, 0.55, -2.0)
+	d.shake(19.6, 0.3)
+
+
 func _setup_mine() -> void:
 	if marshal:
 		remove_child(marshal)
 		marshal.free()
 	current_boss_title = "THE BELL-WRAITH FOREMAN"
 	ammo_cache_positions = [Vector3(-4.0, 0.0, 8.0), Vector3(4.0, 0.0, -7.0)]
-	ammo_cache_taken = [false, false]
+	ammo_cache_taken.clear()
+	for _i in ammo_cache_positions.size():
+		ammo_cache_taken.append(false)
 	_build_mine_level()
 	_place_mine_corpses()
 	var foreman = ENEMY_SCRIPT.new()
@@ -1394,7 +2017,11 @@ func _rescue_mara() -> void:
 	_set_ambience_track("")
 	await Game.fade_to(1.0, 1.4)
 	if Game.has_cutscene("ending"):
-		await Game.play_cutscene("ending")
+		var d := _cine_start()
+		_stage_ending(d)
+		await _play_cine("ending", d)
+		await Game.fade_to(1.0, 1.2)
+		_cine_finish()
 	Game.busy = false
 	Game.goto_main_menu()
 
@@ -1405,6 +2032,7 @@ func _on_marshal_died() -> void:
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_objective("Reach the chapel and ring the Ash Bell")
 		hud.show_message("The Marshal falls. The chapel door stands open.", 4.0)
+		siege_state = 0
 	else:
 		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_objective("Reach the lift cage and free Mara")

@@ -1,6 +1,5 @@
 {
 	"prologue": {
-		"video": "res://assets/video/cutscenes/prologue.ogv",
 		"music": "res://audio/red_hollow_theme.wav",
 		"shots": [
 			{
@@ -109,16 +108,16 @@
 			}
 		],
 		"card": {
-			"at": 30.0,
+			"at": 27.5,
 			"for": 6.0,
 			"kicker": "Chapter I",
 			"title": "The Ash Bell",
 			"sub": "Red Hollow, Arizona Territory  ·  1891"
 		},
-		"length": 30.2
+		"length": 34.0,
+		"live": true
 	},
 	"marshal_reveal": {
-		"video": "res://assets/video/cutscenes/marshal_reveal.ogv",
 		"shots": [
 			{
 				"image": "res://assets/cutscenes/marshal_reveal_1.jpg",
@@ -151,7 +150,6 @@
 		"live": true
 	},
 	"bell_rung": {
-		"video": "res://assets/video/cutscenes/bell_rung.ogv",
 		"music": "res://audio/red_hollow_theme.wav",
 		"music_from": 30.0,
 		"shots": [
@@ -230,10 +228,10 @@
 				"text": "Like when we were kids. She's alive."
 			}
 		],
-		"length": 22.8
+		"length": 23.0,
+		"live": true
 	},
 	"descent": {
-		"video": "res://assets/video/cutscenes/descent.ogv",
 		"music": "res://audio/below_the_red_vein.wav",
 		"shots": [
 			{
@@ -288,10 +286,10 @@
 			"title": "The Red Vein",
 			"sub": "Beneath Red Hollow"
 		},
-		"length": 15.4
+		"length": 16.5,
+		"live": true
 	},
 	"foreman_reveal": {
-		"video": "res://assets/video/cutscenes/foreman_reveal.ogv",
 		"shots": [
 			{
 				"image": "res://assets/cutscenes/foreman_reveal_1.jpg",
@@ -330,7 +328,6 @@
 		"live": true
 	},
 	"ending": {
-		"video": "res://assets/video/cutscenes/ending.ogv",
 		"music": "res://audio/mara_is_alive.mp3",
 		"shots": [
 			{
@@ -426,6 +423,7 @@
 			"kicker": "The Ash Bell",
 			"title": "To Be Continued"
 		},
-		"length": 22.8
+		"length": 29.0,
+		"live": true
 	}
 }

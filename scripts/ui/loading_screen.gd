@@ -2,7 +2,8 @@ extends Control
 ## Chapter loading screen: art, chapter name, a line of story or a tip, a thin progress rule.
 
 const TIPS := [
-	"Every boss telegraphs its strike. Parry the moment the swing begins and it staggers.",
+	"Every boss telegraphs its strike. Pistol-whip (Q) the moment the swing begins and it staggers.",
+	"Hold right mouse to aim down the iron sights. Press F to fan the hammer: all six, fast and wild.",
 	"Six rounds in the cylinder. Reload behind cover; a reload cannot be cancelled.",
 	"A quickstep through an attack is safer than running from it.",
 	"Ammunition caches are marked with a lantern. Take them before the fight starts.",

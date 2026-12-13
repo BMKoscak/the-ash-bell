@@ -290,9 +290,11 @@ func _build_foreman() -> void:
 	ActorRig.retarget(donor, "02-walk-normal", m, "walk")
 	ActorRig.retarget(donor, "03-handonholster", m, "idle")
 	donor.free()
-	_attach_character(m, Color(1.0, 0.24, 0.035), 2.4, 4.8, Vector3(0.0, 1.81, 0.33), 0.5)
+	_attach_character(m, Color(1.0, 0.24, 0.035), 0.7, 3.0, Vector3(0.0, 1.5, -0.45), 0.09)
+	cinder_overlay.set_shader_parameter("rim_strength", 0.12)
 	anim_names = {"idle": "idle", "walk": "walk", "taunt": "AhRarrrr !!!!", "attack": "AhRarrrr !!!!"}
 	_attach_lantern(m)
+	_attach_miner_hat(m)
 	_play_anim("idle")
 
 
@@ -383,6 +385,99 @@ func _add_eyes(m: Node3D) -> void:
 	_eyes.add_child(glow)
 
 
+## A miner's felt hat with a carbide lamp on the brim, riding the head bone. Its beam
+## sweeps the tunnel wherever he looks.
+func _attach_miner_hat(m: Node3D) -> void:
+	var sk := ActorRig.skeleton_of(m)
+	var head := ActorRig.find_bone(sk, "CC_Base_Head") if sk else -1
+	if head < 0:
+		return
+	var head_rest := sk.global_transform * sk.get_bone_global_rest(head)
+	var face := m.global_basis.z.normalized()
+	var up := Vector3.UP
+	var right := face.cross(up).normalized() * -1.0
+	var hat_world := Transform3D(Basis(right, up, face), head_rest.origin + up * 0.155 + face * 0.02)
+	var att := BoneAttachment3D.new()
+	att.bone_idx = head
+	sk.add_child(att)
+	var hat := Node3D.new()
+	hat.name = "Miner hat"
+	hat.transform = head_rest.affine_inverse() * hat_world
+	att.add_child(hat)
+	var felt := Realism.pbr("old_wood_floor", 0.6, Color(0.16, 0.13, 0.11), 0.0, 1.0, 0.4)
+	var crown := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.095
+	cm.bottom_radius = 0.115
+	cm.height = 0.12
+	cm.radial_segments = 20
+	crown.mesh = cm
+	crown.material_override = felt
+	crown.position = Vector3(0, 0.03, -0.01)
+	crown.scale = Vector3(1.0, 1.0, 1.15)
+	hat.add_child(crown)
+	var brim := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.19
+	bm.bottom_radius = 0.2
+	bm.height = 0.014
+	bm.radial_segments = 24
+	brim.mesh = bm
+	brim.material_override = felt
+	brim.position = Vector3(0, -0.03, 0.0)
+	brim.rotation = Vector3(-0.12, 0, 0)
+	brim.scale = Vector3(1.0, 1.0, 1.1)
+	hat.add_child(brim)
+	var brass := Realism.pbr("metal_plate_02", 0.3, Color(0.85, 0.62, 0.32), 0.85, 0.6)
+	var lamp := MeshInstance3D.new()
+	var lm := CylinderMesh.new()
+	lm.top_radius = 0.022
+	lm.bottom_radius = 0.03
+	lm.height = 0.06
+	lamp.mesh = lm
+	lamp.material_override = brass
+	lamp.position = Vector3(0, 0.04, 0.125)
+	hat.add_child(lamp)
+	var reflector := MeshInstance3D.new()
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.045
+	rm.bottom_radius = 0.02
+	rm.height = 0.025
+	reflector.mesh = rm
+	reflector.material_override = brass
+	reflector.position = Vector3(0, 0.06, 0.15)
+	reflector.rotation = Vector3(PI * 0.5, 0, 0)
+	hat.add_child(reflector)
+	var flame_mat := StandardMaterial3D.new()
+	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame_mat.albedo_color = Color(1.0, 0.85, 0.55)
+	flame_mat.emission_enabled = true
+	flame_mat.emission = Color(1.0, 0.7, 0.35)
+	flame_mat.emission_energy_multiplier = 8.0
+	var flame := MeshInstance3D.new()
+	var fm := SphereMesh.new()
+	fm.radius = 0.016
+	fm.height = 0.03
+	flame.mesh = fm
+	flame.material_override = flame_mat
+	flame.position = Vector3(0, 0.06, 0.162)
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hat.add_child(flame)
+	var beam := SpotLight3D.new()
+	beam.name = "Carbide beam"
+	beam.light_color = Color(1.0, 0.78, 0.5)
+	beam.light_energy = 3.5
+	beam.spot_range = 14.0
+	beam.spot_angle = 22.0
+	beam.spot_attenuation = 0.8
+	beam.shadow_enabled = true
+	beam.light_volumetric_fog_energy = 0.12
+	beam.position = Vector3(0, 0.06, 0.17)
+	# SpotLight shines down -Z; the hat's +Z is the face.
+	beam.rotation = Vector3(-0.12, PI, 0)
+	hat.add_child(beam)
+
+
 ## The Foreman's lamp hangs from his right hand.
 func _attach_lantern(m: Node3D) -> void:
 	var sk := ActorRig.skeleton_of(m)
@@ -405,10 +500,11 @@ func _attach_lantern(m: Node3D) -> void:
 		holder.add_child(lamp)
 	var flame := OmniLight3D.new()
 	flame.light_color = Color(1.0, 0.55, 0.22)
-	flame.light_energy = 1.3
+	flame.light_energy = 0.75
 	flame.omni_range = 6.0
+	flame.light_size = 0.05
 	flame.shadow_enabled = true
-	flame.light_volumetric_fog_energy = 0.15
+	flame.light_volumetric_fog_energy = 0.03
 	flame.position = Vector3(0.0, -0.12, 0.0)
 	holder.add_child(flame)
 
@@ -428,11 +524,13 @@ func _attach_character(model: Node3D, glow_color: Color, glow_energy: float, glo
 				continue
 			for surface_index in range(mesh_node.mesh.get_surface_count()):
 				var source_material: Material = mesh_node.get_active_material(surface_index)
-				if source_material is StandardMaterial3D:
-					var weathered_material := source_material.duplicate() as StandardMaterial3D
+				if source_material is BaseMaterial3D:
+					var weathered_material := source_material.duplicate() as BaseMaterial3D
 					weathered_material.albedo_color *= Color(tint, tint * 0.86, tint * 0.78, 1.0)
 					weathered_material.roughness = maxf(weathered_material.roughness, 0.7)
 					weathered_material.metallic = minf(weathered_material.metallic, 0.28)
+					weathered_material.emission_enabled = false
+					weathered_material.subsurf_scatter_enabled = false
 					mesh_node.set_surface_override_material(surface_index, weathered_material)
 	cinder_overlay = _cinder_overlay(glow_color)
 	for mesh_node in character_meshes:

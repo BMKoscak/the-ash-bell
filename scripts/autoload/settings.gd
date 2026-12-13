@@ -98,7 +98,7 @@ func apply_environment(env: Environment) -> void:
 	env.ssao_enabled = q >= 1
 	env.ssil_enabled = q >= 2
 	env.ssr_enabled = q >= 2
-	env.sdfgi_enabled = q >= 3
+	env.sdfgi_enabled = q >= 2 and env.sdfgi_enabled
 	env.volumetric_fog_enabled = q >= 1 and env.has_meta("wants_volumetric_fog")
 	env.glow_enabled = true
 	env.adjustment_enabled = true

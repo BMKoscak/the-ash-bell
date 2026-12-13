@@ -282,8 +282,8 @@ func _controls_page(holder: Control) -> Control:
 	list.add_theme_constant_override("separation", 4)
 	scroll.add_child(list)
 	var binds := [
-		["Move", "W A S D"], ["Look", "Mouse"], ["Fire", "Left mouse"], ["Parry", "Right mouse"],
-		["Reload", "R"], ["Quickstep / sprint", "Shift"], ["Jump", "Space"], ["Interact", "E"], ["Pause", "Esc"],
+		["Move", "W A S D"], ["Look", "Mouse"], ["Fire", "Left mouse"], ["Aim down the sights", "Right mouse (hold)"],
+		["Fan the hammer", "F"], ["Pistol-whip parry", "Q"], ["Reload", "R"], ["Inspect revolver", "V"], ["Quickstep / sprint", "Shift"], ["Jump", "Space"], ["Interact", "E"], ["Pause", "Esc"],
 	]
 	for b in binds:
 		var row := PanelContainer.new()
