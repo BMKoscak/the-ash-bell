@@ -16,6 +16,11 @@
   Two chapters · two boss fights · in-engine cutscenes.
 </p>
 
+<p align="center">
+  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell trailer" width="80%"></a><br>
+  <sub>81 seconds, captured in-engine. Music, voices and sound from the game.</sub>
+</p>
+
 ---
 
 ## The story
