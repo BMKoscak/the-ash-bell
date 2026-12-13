@@ -1,0 +1,330 @@
+extends Control
+## In-game HUD: vitality, revolver cylinder, objective, boss bar, crosshair, prompts, messages.
+
+var _health := 100.0
+var _health_max := 100.0
+var _health_ghost := 100.0
+var _clip := 6
+var _clip_size := 6
+var _reserve := 24
+var _reloading := false
+var _reload_t := 0.0
+var _boss_visible := false
+var _boss_name := ""
+var _boss_value := 1.0
+var _boss_max := 1.0
+var _boss_ghost := 1.0
+var _boss_alpha := 0.0
+var _spread := 0.0
+var _hit_t := 10.0
+var _hit_kill := false
+var _hurt_flash := 0.0
+var _t := 0.0
+
+var _objective_box: VBoxContainer
+var _objective_label: Label
+var _objective_kicker: Label
+var _location_label: Label
+var _prompt_row: HBoxContainer
+var _prompt_key: PanelContainer
+var _prompt_text: Label
+var _message: Label
+var _message_timer := 0.0
+var _boss_label: Label
+var _reserve_label: Label
+var _health_label: Label
+var _objective_flash := 0.0
+var _title_card: VBoxContainer
+var _card_t := -1.0
+var _crosshair_alpha := 1.0
+
+
+func _ready() -> void:
+	UIKit.full_rect(self)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = UIKit.theme()
+
+	_objective_box = VBoxContainer.new()
+	_objective_box.position = Vector2(64, 52)
+	_objective_box.add_theme_constant_override("separation", 7)
+	add_child(_objective_box)
+	_location_label = UIKit.shadowed(UIKit.caps("", 15, UIKit.MUTED, 5))
+	_objective_box.add_child(_location_label)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 12
+	_objective_box.add_child(gap)
+	_objective_kicker = UIKit.shadowed(UIKit.caps("Objective", 14, UIKit.BRASS, 5))
+	_objective_box.add_child(_objective_kicker)
+	_objective_label = UIKit.shadowed(UIKit.label("", 22, UIKit.BONE, UIKit.BODY_MEDIUM), 0.9)
+	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective_label.custom_minimum_size.x = 520
+	_objective_box.add_child(_objective_label)
+
+	_boss_label = UIKit.shadowed(UIKit.title("", 24, UIKit.BONE, 8), 0.9)
+	_boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_label.anchor_left = 0.5
+	_boss_label.anchor_right = 0.5
+	_boss_label.offset_left = -400
+	_boss_label.offset_right = 400
+	_boss_label.anchor_top = 1.0
+	_boss_label.anchor_bottom = 1.0
+	_boss_label.offset_top = -150
+	_boss_label.offset_bottom = -118
+	add_child(_boss_label)
+
+	_health_label = UIKit.shadowed(UIKit.caps("Vitality", 14, UIKit.MUTED, 5))
+	_health_label.anchor_top = 1.0
+	_health_label.anchor_bottom = 1.0
+	_health_label.offset_left = 64
+	_health_label.offset_top = -92
+	_health_label.offset_right = 400
+	add_child(_health_label)
+
+	_reserve_label = UIKit.shadowed(UIKit.label("24", 30, UIKit.BONE, UIKit.CONDENSED_BOLD), 0.9)
+	_reserve_label.anchor_left = 1.0
+	_reserve_label.anchor_right = 1.0
+	_reserve_label.anchor_top = 1.0
+	_reserve_label.anchor_bottom = 1.0
+	_reserve_label.offset_left = -200
+	_reserve_label.offset_right = -64
+	_reserve_label.offset_top = -82
+	_reserve_label.offset_bottom = -42
+	_reserve_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(_reserve_label)
+
+	_prompt_row = HBoxContainer.new()
+	_prompt_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_prompt_row.add_theme_constant_override("separation", 12)
+	_prompt_row.anchor_left = 0.0
+	_prompt_row.anchor_right = 1.0
+	_prompt_row.anchor_top = 0.62
+	_prompt_row.anchor_bottom = 0.62
+	_prompt_row.offset_bottom = 34
+	add_child(_prompt_row)
+	_prompt_key = UIKit.key_cap("E", 17)
+	_prompt_row.add_child(_prompt_key)
+	_prompt_text = UIKit.shadowed(UIKit.caps("", 18, UIKit.BONE, 3), 0.95)
+	_prompt_row.add_child(_prompt_text)
+	_prompt_row.modulate.a = 0.0
+
+	_message = UIKit.shadowed(UIKit.label("", 28, UIKit.PARCHMENT, UIKit.SERIF_ITALIC), 0.95)
+	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_message.anchor_left = 0.2
+	_message.anchor_right = 0.8
+	_message.anchor_top = 0.74
+	_message.anchor_bottom = 0.74
+	_message.offset_bottom = 80
+	_message.modulate.a = 0.0
+	add_child(_message)
+
+	_title_card = VBoxContainer.new()
+	_title_card.alignment = BoxContainer.ALIGNMENT_CENTER
+	_title_card.add_theme_constant_override("separation", 6)
+	_title_card.anchor_right = 1.0
+	_title_card.anchor_top = 0.3
+	_title_card.anchor_bottom = 0.3
+	_title_card.offset_bottom = 200
+	_title_card.modulate.a = 0.0
+	add_child(_title_card)
+
+
+# ------------------------------------------------------------ API
+
+func set_location(text: String) -> void:
+	_location_label.text = text.to_upper()
+
+
+func set_objective(text: String, announce: bool = true) -> void:
+	if text == _objective_label.text:
+		return
+	_objective_label.text = text
+	if announce:
+		_objective_flash = 1.0
+		UISound.play("objective", -10.0)
+
+
+func set_health(current: float, maximum: float) -> void:
+	if current < _health:
+		_hurt_flash = 1.0
+	_health = current
+	_health_max = maximum
+
+
+func set_ammo(clip: int, reserve: int) -> void:
+	_clip = clip
+	_reserve = reserve
+	_reserve_label.text = str(reserve)
+
+
+func set_reloading(value: bool) -> void:
+	if value and not _reloading:
+		_reload_t = 0.0
+	_reloading = value
+
+
+func set_boss(visible_value: bool, name_text: String = "", value: float = 0.0, maximum: float = 1.0) -> void:
+	if visible_value and not _boss_visible:
+		_boss_ghost = value
+	_boss_visible = visible_value
+	if name_text != "":
+		_boss_name = name_text
+		_boss_label.text = name_text
+	_boss_value = value
+	_boss_max = maxf(maximum, 1.0)
+
+
+func set_prompt(key: String, text: String) -> void:
+	if text == "" or not Settings.get_value("show_hints") and key == "":
+		_prompt_text.text = ""
+		return
+	_prompt_key.visible = key != ""
+	if key != "":
+		(_prompt_key.get_child(0) as Label).text = key
+	_prompt_text.text = text.to_upper()
+
+
+func show_message(text: String, seconds: float = 3.5) -> void:
+	_message.text = text
+	_message_timer = seconds
+
+
+func fired() -> void:
+	_spread = 1.0
+
+
+func hit_marker(killed: bool) -> void:
+	_hit_t = 0.0
+	_hit_kill = killed
+
+
+func show_title_card(kicker: String, title_text: String) -> void:
+	for c in _title_card.get_children():
+		c.queue_free()
+	var k := UIKit.shadowed(UIKit.caps(kicker, 20, UIKit.BRASS, 10))
+	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_card.add_child(k)
+	var t := UIKit.shadowed(UIKit.title(title_text, 64, UIKit.BONE, 12), 0.9)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_card.add_child(t)
+	var r := UIKit.rule(220, Color(UIKit.BRASS, 0.7), 1)
+	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_title_card.add_child(r)
+	_card_t = 0.0
+
+
+# ------------------------------------------------------------ frame
+
+func _process(delta: float) -> void:
+	_t += delta
+	_spread = move_toward(_spread, 0.0, delta * 5.0)
+	_hit_t += delta
+	_hurt_flash = move_toward(_hurt_flash, 0.0, delta * 2.0)
+	_health_ghost = move_toward(_health_ghost, _health, delta * (_health_max * 0.5) * (0.0 if _hurt_flash > 0.6 else 1.0))
+	if _health_ghost < _health:
+		_health_ghost = _health
+	_boss_ghost = move_toward(_boss_ghost, _boss_value, delta * _boss_max * 0.35)
+	if _boss_ghost < _boss_value:
+		_boss_ghost = _boss_value
+	_boss_alpha = move_toward(_boss_alpha, 1.0 if _boss_visible else 0.0, delta * 2.0)
+	_boss_label.modulate.a = _boss_alpha
+	if _reloading:
+		_reload_t += delta
+	_objective_flash = move_toward(_objective_flash, 0.0, delta * 0.5)
+	_objective_kicker.add_theme_color_override("font_color", UIKit.BRASS.lerp(Color.WHITE, _objective_flash))
+	_objective_box.position.x = 64 - 12.0 * pow(_objective_flash, 3.0)
+	_objective_box.modulate.a = 1.0 if _objective_label.text != "" else 0.0
+	var want_prompt := 1.0 if _prompt_text.text != "" else 0.0
+	_prompt_row.modulate.a = move_toward(_prompt_row.modulate.a, want_prompt, delta * 6.0)
+	if _message_timer > 0.0:
+		_message_timer -= delta
+		_message.modulate.a = move_toward(_message.modulate.a, 1.0, delta * 3.0)
+	else:
+		_message.modulate.a = move_toward(_message.modulate.a, 0.0, delta * 1.5)
+	if _card_t >= 0.0:
+		_card_t += delta
+		_title_card.modulate.a = smoothstep(0.0, 1.0, _card_t) * (1.0 - smoothstep(4.0, 5.5, _card_t))
+		if _card_t > 5.5:
+			_card_t = -1.0
+	_health_label.text = "VITALITY"
+	queue_redraw()
+
+
+func _draw() -> void:
+	var s := size
+	var c := s * 0.5
+	# Crosshair: a dot and four short ticks that open when firing.
+	var gap := 7.0 + _spread * 12.0
+	var col := Color(1, 1, 1, 0.85)
+	var shadow := Color(0, 0, 0, 0.45)
+	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_line(c + d * gap + Vector2(1, 1), c + d * (gap + 7.0) + Vector2(1, 1), shadow, 2.0, true)
+		draw_line(c + d * gap, c + d * (gap + 7.0), col, 1.6, true)
+	draw_circle(c, 1.6, col)
+	# Hit marker.
+	if _hit_t < 0.3:
+		var a := 1.0 - _hit_t / 0.3
+		var hc := (Color(1.0, 0.45, 0.25, a) if _hit_kill else Color(1, 1, 1, a))
+		var r0 := 9.0 + _hit_t * 20.0
+		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			var n: Vector2 = d.normalized()
+			draw_line(c + n * r0, c + n * (r0 + 9.0), hc, 2.2, true)
+
+	# Vitality bar, bottom-left.
+	var hx := 64.0
+	var hy := s.y - 64.0
+	var hw := 320.0
+	var frac := _health / maxf(_health_max, 1.0)
+	var ghost := _health_ghost / maxf(_health_max, 1.0)
+	draw_rect(Rect2(hx, hy, hw, 6), Color(0, 0, 0, 0.45))
+	draw_rect(Rect2(hx, hy, hw * ghost, 6), Color(0.95, 0.85, 0.7, 0.55))
+	var hcol := Color(0.86, 0.80, 0.70).lerp(UIKit.EMBER, clampf(1.0 - frac * 1.6, 0.0, 1.0))
+	if frac < 0.3:
+		hcol = hcol.lerp(Color(1, 0.25, 0.15), 0.5 + 0.5 * sin(_t * 8.0))
+	draw_rect(Rect2(hx, hy, hw * frac, 6), hcol.lerp(Color.WHITE, _hurt_flash * 0.6))
+	for i in range(1, 10):
+		draw_line(Vector2(hx + hw * i / 10.0, hy), Vector2(hx + hw * i / 10.0, hy + 6), Color(0, 0, 0, 0.5), 1.0)
+	draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + hw + 14, hy + 8), str(int(ceil(_health))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(UIKit.BONE, 0.9))
+
+	# Revolver cylinder, bottom-right.
+	var cc := Vector2(s.x - 250.0, s.y - 62.0)
+	var cr := 30.0
+	draw_circle(cc, cr + 7, Color(0, 0, 0, 0.35))
+	draw_arc(cc, cr + 7, 0, TAU, 48, Color(UIKit.BRASS, 0.45), 1.5, true)
+	var spin := 0.0
+	if _reloading:
+		spin = _reload_t * 5.0
+		draw_arc(cc, cr + 12, -PI * 0.5, -PI * 0.5 + TAU * clampf(_reload_t / 1.25, 0.0, 1.0), 48, UIKit.BRASS, 2.5, true)
+	for i in _clip_size:
+		var ang := -PI * 0.5 + TAU * i / _clip_size + spin
+		var p := cc + Vector2(cos(ang), sin(ang)) * (cr - 11.0)
+		if i < _clip:
+			draw_circle(p, 7.5, Color(0.82, 0.66, 0.38))
+			draw_circle(p, 3.2, Color(0.45, 0.32, 0.16))
+		else:
+			draw_arc(p, 7.0, 0, TAU, 20, Color(1, 1, 1, 0.3), 1.4, true)
+	draw_circle(cc, 4.0, Color(UIKit.BRASS, 0.6))
+	draw_string(UIKit.CONDENSED_BOLD, Vector2(s.x - 200.0, s.y - 50.0), "%d" % _clip, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, UIKit.BONE if _clip > 1 else UIKit.EMBER)
+	draw_string(UIKit.CONDENSED, Vector2(s.x - 160.0, s.y - 52.0), "/", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 1, 1, 0.35))
+	if _reloading:
+		draw_string(UIKit.CONDENSED_BOLD, Vector2(s.x - 330.0, s.y - 112.0), "RELOADING", HORIZONTAL_ALIGNMENT_CENTER, 160, 15, Color(UIKit.BRASS, 0.6 + 0.4 * sin(_t * 9.0)))
+	elif _clip == 0 and _reserve > 0:
+		draw_string(UIKit.CONDENSED_BOLD, Vector2(s.x - 330.0, s.y - 112.0), "R  ·  RELOAD", HORIZONTAL_ALIGNMENT_CENTER, 160, 15, Color(UIKit.EMBER, 0.6 + 0.4 * sin(_t * 6.0)))
+
+	# Boss bar, bottom-centre: long hairline with ornamental ends.
+	if _boss_alpha > 0.01:
+		var bw := minf(s.x * 0.5, 900.0)
+		var bx := c.x - bw * 0.5
+		var by := s.y - 108.0
+		var a := _boss_alpha
+		var bf := _boss_value / _boss_max
+		var bg := _boss_ghost / _boss_max
+		draw_rect(Rect2(bx, by, bw, 8), Color(0, 0, 0, 0.55 * a))
+		draw_rect(Rect2(bx, by, bw * bg, 8), Color(0.95, 0.80, 0.55, 0.6 * a))
+		draw_rect(Rect2(bx, by, bw * bf, 8), Color(0.70, 0.16, 0.08, a))
+		draw_rect(Rect2(bx, by, bw * bf, 2), Color(1.0, 0.45, 0.25, 0.7 * a))
+		draw_rect(Rect2(bx - 1, by - 1, bw + 2, 10), Color(UIKit.BRASS, 0.5 * a), false, 1.0)
+		for side in [-1.0, 1.0]:
+			var ex: float = c.x + side * (bw * 0.5 + 12.0)
+			var pts := PackedVector2Array([Vector2(ex, by - 2), Vector2(ex + side * 8, by + 4), Vector2(ex, by + 10), Vector2(ex - side * 8, by + 4)])
+			draw_colored_polygon(pts, Color(UIKit.BRASS, 0.85 * a))

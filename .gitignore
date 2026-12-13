@@ -1,0 +1,13 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+# Export output and scratch
+/build/
+*.tmp
+# Working files not shipped with the game
+*.blend1
+assets/models/red_hollow_revolver.glb
+assets/models/red_hollow_cinder_marshal.glb
+assets/models/red_hollow_bell_wraith_foreman.glb
+assets/models/sk/cowboy_western.glb
+assets/models/sk/revolver_animated.glb

@@ -1,0 +1,618 @@
+extends CharacterBody3D
+
+signal died
+
+const GRAVITY := 22.0
+const BOSS_WINDUP_SFX = preload("res://audio/sfx/boss_windup.wav")
+const BOSS_IMPACT_SFX = preload("res://audio/sfx/boss_impact.wav")
+var player: CharacterBody3D
+var health := 120
+var archetype := "marshal"
+var approach_speed := 2.15
+var attack_damage := 22
+var windup_duration := 0.82
+var state := "approach"
+var timer := 0.0
+var dead := false
+var active := false
+var pivot: Node3D
+var character_model: Node3D
+var boss_audio: AudioStreamPlayer3D
+var boss_glow: OmniLight3D
+var base_boss_glow_energy := 0.0
+var warning_ring: MeshInstance3D
+var warning_material: StandardMaterial3D
+var character_meshes: Array[MeshInstance3D] = []
+var hurt_overlay: StandardMaterial3D
+var _hurt_flash_id := 0
+var cinder_overlay: ShaderMaterial
+var anim: AnimationPlayer
+var anim_names := {}
+var _anim_now := ""
+var scripted := false  # a cutscene is steering the animation
+var husk_model := "creepy_villager.glb"
+## Husks whose walk bows the head (hiding the eyes under a hat brim) get it lifted, in degrees.
+const HEAD_LIFT := {"western_cowboy_rigged.glb": 26.0}
+
+func _add_head_lift(m: Node3D, deg: float) -> void:
+	var sk := ActorRig.skeleton_of(m)
+	if sk == null:
+		return
+	var lift := HeadLift.new()
+	lift.name = "Head lift"
+	lift.angle_deg = deg
+	lift.face_node = m
+	lift.neck = ActorRig.find_bone(sk, "CC_Base_NeckTwist01")
+	lift.head = ActorRig.find_bone(sk, "CC_Base_Head")
+	sk.add_child(lift)
+
+
+## Eye offset from the head bone (up, forward) in metres, per model: rigs put the bone differently.
+const EYE_OFFSETS := {"creepy_villager.glb": Vector2(0.09, 0.112), "western_cowboy_rigged.glb": Vector2(0.075, 0.122)}
+var _eyes: Node3D
+var _eye_head := -1
+var _eye_sk: Skeleton3D
+var _lamp_att: Node3D
+var _lamp: Node3D
+var _rng := RandomNumberGenerator.new()
+
+func _ready() -> void:
+	add_to_group("enemy")
+	_rng.randomize()
+	if archetype == "husk":
+		health = 55
+		approach_speed = _rng.randf_range(1.15, 1.7)
+		attack_damage = 9
+		windup_duration = 0.95
+	if archetype == "foreman":
+		health = 180
+		approach_speed = 1.8
+		attack_damage = 24
+		windup_duration = 0.96
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.44
+	capsule.height = 1.86
+	var collision := CollisionShape3D.new()
+	collision.shape = capsule
+	collision.position.y = 0.93
+	add_child(collision)
+	boss_audio = AudioStreamPlayer3D.new()
+	boss_audio.name = "Boss combat sound"
+	boss_audio.volume_db = -4.0
+	boss_audio.bus = "SFX"
+	boss_audio.unit_size = 8.0
+	boss_audio.max_distance = 42.0
+	add_child(boss_audio)
+	pivot = Node3D.new()
+	pivot.position.y = 0.93
+	add_child(pivot)
+	_build_marshal()
+	_create_attack_telegraph()
+
+func setup(target: CharacterBody3D) -> void:
+	player = target
+
+func set_active(value: bool) -> void:
+	active = value
+
+func _physics_process(delta: float) -> void:
+	if not active or dead or not is_instance_valid(player) or player.health <= 0:
+		return
+	var flat_to_player := player.global_position - global_position
+	flat_to_player.y = 0.0
+	var distance := flat_to_player.length()
+	if distance > 0.05:
+		look_at(global_position + flat_to_player, Vector3.UP)
+
+	timer = maxf(0.0, timer - delta)
+	if state == "stunned":
+		velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
+		pivot.rotation.z = sin(Time.get_ticks_msec() * 0.018) * 0.12
+		if timer <= 0.0:
+			state = "approach"
+	elif state == "windup":
+		velocity.x = 0.0
+		velocity.z = 0.0
+		pivot.rotation.x = -0.16 - 0.12 * sin(Time.get_ticks_msec() * 0.035)
+		if timer <= 0.0:
+			pivot.rotation.x = 0.0
+			if player.has_method("is_parrying") and player.is_parrying() and distance < 3.3:
+				_countered()
+			else:
+				_play_boss_sound(BOSS_IMPACT_SFX, 0.95, 1.05)
+				if distance < 2.75:
+					player.take_damage(attack_damage)
+				state = "recover"
+				timer = 0.85
+	elif state == "recover":
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if timer <= 0.0:
+			state = "approach"
+	else:
+		pivot.rotation.x = 0.0
+		if distance > 2.25:
+			var direction := flat_to_player.normalized()
+			velocity.x = direction.x * approach_speed
+			velocity.z = direction.z * approach_speed
+		else:
+			velocity.x = 0.0
+			velocity.z = 0.0
+			state = "windup"
+			timer = windup_duration
+			pivot.rotation.x = -0.18
+			_play_boss_sound(BOSS_WINDUP_SFX, 0.97, 1.03)
+
+	if is_on_floor():
+		velocity.y = 0.0
+	else:
+		velocity.y -= GRAVITY * delta
+	move_and_slide()
+	_update_attack_telegraph()
+	_update_anim()
+
+func _countered() -> void:
+	state = "stunned"
+	timer = 1.9
+	pivot.rotation.x = 0.0
+	pivot.rotation.z = 0.24
+	health -= 42
+	_play_boss_sound(BOSS_IMPACT_SFX, 0.88, 0.96)
+	if player.has_method("play_parry_success"):
+		player.play_parry_success()
+	_flash_hurt()
+	if health <= 0:
+		_die()
+
+func take_damage(amount: int) -> void:
+	if dead:
+		return
+	health -= amount
+	_play_boss_sound(BOSS_IMPACT_SFX, 0.98, 1.06)
+	_flash_hurt()
+	if state == "windup":
+		state = "recover"
+		timer = 0.35
+		pivot.rotation.x = 0.0
+	if health <= 0:
+		_die()
+
+func _flash_hurt() -> void:
+	if character_meshes.is_empty():
+		return
+	if hurt_overlay == null:
+		hurt_overlay = StandardMaterial3D.new()
+		hurt_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hurt_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		hurt_overlay.albedo_color = Color(1.0, 0.20, 0.045, 0.48)
+		hurt_overlay.emission_enabled = true
+		hurt_overlay.emission = Color(1.0, 0.10, 0.015)
+		hurt_overlay.emission_energy_multiplier = 0.65
+	_hurt_flash_id += 1
+	var flash_id := _hurt_flash_id
+	for mesh in character_meshes:
+		if is_instance_valid(mesh):
+			mesh.material_overlay = hurt_overlay
+	get_tree().create_timer(0.13).timeout.connect(func():
+		if flash_id != _hurt_flash_id:
+			return
+		for mesh in character_meshes:
+			if is_instance_valid(mesh):
+				mesh.material_overlay = cinder_overlay
+	)
+
+func _play_boss_sound(stream: AudioStream, pitch_min: float, pitch_max: float) -> void:
+	if boss_audio == null:
+		return
+	boss_audio.stop()
+	boss_audio.stream = stream
+	boss_audio.pitch_scale = _rng.randf_range(pitch_min, pitch_max)
+	boss_audio.play()
+
+func _die() -> void:
+	if dead:
+		return
+	dead = true
+	state = "dead"
+	velocity = Vector3.ZERO
+	set_collision_layer_value(1, false)
+	set_collision_mask_value(1, false)
+	if warning_ring != null:
+		warning_ring.visible = false
+	pivot.rotation.z = -1.22
+	pivot.position.y = 0.48
+	if anim:
+		anim.pause()
+	died.emit()
+	if archetype == "husk":
+		var tw := create_tween()
+		tw.tween_interval(0.9)
+		tw.tween_property(pivot, "scale", Vector3(1.15, 0.05, 1.15), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(queue_free)
+
+func _create_attack_telegraph() -> void:
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.50
+	torus.outer_radius = 0.55
+	torus.rings = 32
+	torus.ring_segments = 8
+	warning_ring = MeshInstance3D.new()
+	warning_ring.name = "Wind-up ember ring"
+	warning_ring.mesh = torus
+	warning_ring.position.y = 0.055
+	warning_ring.visible = false
+	warning_material = StandardMaterial3D.new()
+	warning_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	warning_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	warning_material.albedo_color = Color(1.0, 0.11, 0.025, 0.38)
+	warning_material.emission_enabled = true
+	warning_material.emission = Color(1.0, 0.045, 0.008)
+	warning_material.emission_energy_multiplier = 1.4
+	warning_ring.material_override = warning_material
+	add_child(warning_ring)
+
+func _update_attack_telegraph() -> void:
+	if warning_ring == null:
+		return
+	var winding_up := state == "windup" and not dead
+	warning_ring.visible = winding_up
+	if not winding_up:
+		if boss_glow != null:
+			boss_glow.light_energy = base_boss_glow_energy
+		return
+	var progress := 1.0 - timer / maxf(windup_duration, 0.001)
+	var pulse := 0.9 + 0.1 * sin(Time.get_ticks_msec() * 0.024)
+	warning_ring.scale = Vector3.ONE * (0.91 + 0.20 * progress) * pulse
+	warning_material.albedo_color.a = 0.30 + 0.35 * progress
+	warning_material.emission_energy_multiplier = 1.2 + progress * 1.8
+	if boss_glow != null:
+		boss_glow.light_energy = base_boss_glow_energy * (1.0 + 0.65 * progress + 0.15 * sin(Time.get_ticks_msec() * 0.03))
+
+func _build_marshal() -> void:
+	if archetype == "husk":
+		_build_husk()
+		return
+	if archetype == "foreman":
+		_build_foreman()
+		return
+	# Gunnar the Gunslinger (CC-BY, tegnemaskin): a rigged lawman, burnt through by the bell.
+	var m := ActorRig.load_character("gunnar_gunslinger.glb", 1.92)
+	_attach_character(m, Color(1.0, 0.10, 0.025), 0.9, 2.7, Vector3(0.0, 1.70, 0.20), 0.62)
+	anim_names = {"idle": "03-handonholster", "walk": "02-walk-normal", "taunt": "01-powerpose", "attack": "01-powerpose"}
+	_play_anim("idle")
+
+
+func _build_foreman() -> void:
+	# Zombie (CC-BY, patromes), driven by the gunslinger's walk retargeted onto its skeleton.
+	var m := ActorRig.load_character("zombie.glb", 2.12)
+	var donor := ActorRig.load_character("gunnar_gunslinger.glb", 1.9)
+	ActorRig.retarget(donor, "02-walk-normal", m, "walk")
+	ActorRig.retarget(donor, "03-handonholster", m, "idle")
+	donor.free()
+	_attach_character(m, Color(1.0, 0.24, 0.035), 2.4, 4.8, Vector3(0.0, 1.81, 0.33), 0.5)
+	anim_names = {"idle": "idle", "walk": "walk", "taunt": "AhRarrrr !!!!", "attack": "AhRarrrr !!!!"}
+	_attach_lantern(m)
+	_play_anim("idle")
+
+
+## Townsfolk the bell raised: rigged Mixamo characters walking on the gunslinger's motion,
+## played slower and heavier so they shamble.
+func _build_husk() -> void:
+	var m := ActorRig.load_character(husk_model, _rng.randf_range(1.72, 1.86))
+	ActorRig.retarget_cached("gunnar_gunslinger.glb", "02-walk-normal", m, husk_model, "walk")
+	ActorRig.retarget_cached("gunnar_gunslinger.glb", "03-handonholster", m, husk_model, "idle")
+	_attach_character(m, Color(1.0, 0.2, 0.05), 0.35, 2.0, Vector3(0.0, 1.4, 0.2), 0.48)
+	# Burn marks: charred patches with smouldering edges (also restored after hurt flashes).
+	cinder_overlay = _burn_overlay()
+	for mesh_node in character_meshes:
+		mesh_node.material_overlay = cinder_overlay
+	_add_eyes(m)
+	if HEAD_LIFT.has(husk_model):
+		_add_head_lift(m, HEAD_LIFT[husk_model])
+	anim_names = {"idle": "idle", "walk": "walk", "taunt": "idle", "attack": "idle"}
+	_play_anim("idle")
+	if anim:
+		anim.seek(_rng.randf_range(0.0, 10.0), true)
+
+
+func _burn_overlay() -> ShaderMaterial:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.fractal_octaves = 4
+	noise.frequency = 0.012
+	noise.seed = _rng.randi()
+	var tex := NoiseTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	tex.normalize = true
+	tex.noise = noise
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/burn_overlay.gdshader")
+	m.set_shader_parameter("burn_noise", tex)
+	m.set_shader_parameter("coverage", _rng.randf_range(0.34, 0.44))
+	m.set_shader_parameter("seed", _rng.randf_range(0.0, 50.0))
+	return m
+
+
+## Two ember-red eyes that track the head bone.
+func _add_eyes(m: Node3D) -> void:
+	_eye_sk = ActorRig.skeleton_of(m)
+	_eye_head = ActorRig.find_bone(_eye_sk, "CC_Base_Head") if _eye_sk else -1
+	if _eye_head < 0:
+		return
+	# Measure where the eyes sit at rest, in front of the base of the skull, then ride the head bone.
+	var head_rest := _eye_sk.global_transform * _eye_sk.get_bone_global_rest(_eye_head)
+	var face := m.global_basis.z.normalized()
+	var up := Vector3.UP
+	var right := face.cross(up).normalized() * -1.0
+	var off: Vector2 = EYE_OFFSETS.get(husk_model, Vector2(0.1, 0.112))
+	var eye_world := Transform3D(Basis(right, up, face), head_rest.origin + up * off.x + face * off.y)
+	var att := BoneAttachment3D.new()
+	att.bone_idx = _eye_head
+	_eye_sk.add_child(att)
+	_eyes = Node3D.new()
+	_eyes.name = "Ember eyes"
+	_eyes.transform = head_rest.affine_inverse() * eye_world
+	att.add_child(_eyes)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.42, 0.12)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.28, 0.05)
+	mat.emission_energy_multiplier = 16.0
+	var orb := SphereMesh.new()
+	orb.radius = 0.014
+	orb.height = 0.022
+	orb.radial_segments = 10
+	orb.rings = 6
+	for side in [-1.0, 1.0]:
+		var e := MeshInstance3D.new()
+		e.mesh = orb
+		e.material_override = mat
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		e.position = Vector3(0.031 * side, 0.0, 0.0)
+		_eyes.add_child(e)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.3, 0.08)
+	glow.light_energy = 0.6
+	glow.omni_range = 0.55
+	glow.light_volumetric_fog_energy = 0.0
+	glow.position = Vector3(0.0, 0.0, 0.05)
+	_eyes.add_child(glow)
+
+
+## The Foreman's lamp hangs from his right hand.
+func _attach_lantern(m: Node3D) -> void:
+	var sk := ActorRig.skeleton_of(m)
+	var hand := ActorRig.find_bone(sk, "CC_Base_R_Hand") if sk else -1
+	if hand < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.bone_idx = hand
+	sk.add_child(att)
+	var holder := Node3D.new()
+	holder.top_level = true
+	att.add_child(holder)
+	_lamp_att = att
+	_lamp = holder
+	var path := "res://assets/models/ph/Lantern_01/Lantern_01.gltf"
+	if ResourceLoader.exists(path):
+		var lamp := (load(path) as PackedScene).instantiate() as Node3D
+		lamp.scale = Vector3.ONE * 0.9
+		lamp.position = Vector3(0.0, -0.28, 0.0)
+		holder.add_child(lamp)
+	var flame := OmniLight3D.new()
+	flame.light_color = Color(1.0, 0.55, 0.22)
+	flame.light_energy = 1.3
+	flame.omni_range = 6.0
+	flame.shadow_enabled = true
+	flame.light_volumetric_fog_energy = 0.15
+	flame.position = Vector3(0.0, -0.12, 0.0)
+	holder.add_child(flame)
+
+
+func _attach_character(model: Node3D, glow_color: Color, glow_energy: float, glow_range: float, glow_position: Vector3, tint: float) -> void:
+	character_model = model
+	character_model.name = "Boss character model"
+	character_model.position.y = -0.93
+	# Characters face +Z; the body's look_at points -Z at the player.
+	character_model.rotation.y = PI
+	pivot.add_child(character_model)
+	anim = ActorRig.player_of(character_model)
+	for mesh_node in character_model.find_children("*", "MeshInstance3D", true, false):
+		if mesh_node is MeshInstance3D:
+			character_meshes.append(mesh_node)
+			if mesh_node.mesh == null:
+				continue
+			for surface_index in range(mesh_node.mesh.get_surface_count()):
+				var source_material: Material = mesh_node.get_active_material(surface_index)
+				if source_material is StandardMaterial3D:
+					var weathered_material := source_material.duplicate() as StandardMaterial3D
+					weathered_material.albedo_color *= Color(tint, tint * 0.86, tint * 0.78, 1.0)
+					weathered_material.roughness = maxf(weathered_material.roughness, 0.7)
+					weathered_material.metallic = minf(weathered_material.metallic, 0.28)
+					mesh_node.set_surface_override_material(surface_index, weathered_material)
+	cinder_overlay = _cinder_overlay(glow_color)
+	for mesh_node in character_meshes:
+		(mesh_node as MeshInstance3D).material_overlay = cinder_overlay
+	_add_boss_embers(glow_color)
+	boss_glow = OmniLight3D.new()
+	boss_glow.name = "Boss ember light"
+	boss_glow.position = glow_position
+	boss_glow.light_color = glow_color
+	boss_glow.light_energy = glow_energy
+	boss_glow.omni_range = glow_range
+	boss_glow.shadow_enabled = false
+	# Inside the mine's volumetric fog a body light blooms into a halo that swallows the character.
+	boss_glow.light_volumetric_fog_energy = 0.1
+	base_boss_glow_energy = glow_energy
+	character_model.add_child(boss_glow)
+
+
+## Plays one of "idle", "walk", "taunt", "attack" with a short blend.
+func _process(_delta: float) -> void:
+	if _eyes:
+		_eyes.visible = not dead
+	# The lamp swings from the hand but always hangs plumb.
+	if _lamp and is_instance_valid(_lamp_att):
+		_lamp.global_position = _lamp_att.global_position + Vector3(0.0, -0.06, 0.0)
+		_lamp.global_basis = Basis(Vector3.UP, global_rotation.y)
+
+
+func play_anim(key: String, speed: float = 1.0, from_start: bool = false) -> void:
+	_play_anim(key, speed, from_start)
+
+
+func _play_anim(key: String, speed: float = 1.0, from_start: bool = false) -> void:
+	if anim == null or not anim_names.has(key):
+		return
+	var a: String = anim_names[key]
+	if not anim.has_animation(a):
+		return
+	anim.get_animation(a).loop_mode = Animation.LOOP_NONE if key in ["taunt", "attack"] else Animation.LOOP_LINEAR
+	if _anim_now == key and not from_start:
+		anim.speed_scale = speed
+		return
+	_anim_now = key
+	anim.play(a, 0.25)
+	anim.speed_scale = speed
+	if from_start:
+		anim.seek(0.0, true)
+
+
+func _update_anim() -> void:
+	if scripted or dead or anim == null:
+		return
+	var flat_speed := Vector2(velocity.x, velocity.z).length()
+	if state == "windup":
+		_play_anim("attack", 1.6 if archetype == "foreman" else 1.0)
+	elif state == "stunned":
+		_play_anim("idle", 0.6)
+	elif flat_speed > 0.3:
+		var stride := 1.25 if archetype == "marshal" else (0.62 if archetype == "husk" else 1.0)
+		_play_anim("walk", flat_speed / stride)
+	elif _anim_now != "attack" or not anim.is_playing():
+		_play_anim("idle")
+
+
+func _cinder_overlay(glow_color: Color) -> ShaderMaterial:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+	noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	noise.frequency = 0.035
+	var tex := NoiseTexture2D.new()
+	tex.width = 512
+	tex.height = 512
+	tex.seamless = true
+	tex.invert = true
+	tex.noise = noise
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/cinder_overlay.gdshader")
+	m.set_shader_parameter("crack_noise", tex)
+	m.set_shader_parameter("ember", Color(glow_color.r, maxf(glow_color.g, 0.28), glow_color.b, 1.0))
+	return m
+
+
+func _add_boss_embers(glow_color: Color) -> void:
+	var ember_col := Color(1.0, 0.45, 0.12) if glow_color.r > glow_color.b else glow_color
+	# Rising sparks.
+	var sparks := GPUParticles3D.new()
+	sparks.name = "Boss embers"
+	sparks.amount = 10 if archetype == "husk" else 46
+	sparks.lifetime = 2.2
+	sparks.position = Vector3(0, 1.1, 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(0.35, 0.9, 0.3)
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 25.0
+	pm.initial_velocity_min = 0.3
+	pm.initial_velocity_max = 1.1
+	pm.gravity = Vector3(0, 0.9, 0)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 1.4
+	pm.scale_min = 0.5
+	pm.scale_max = 1.3
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(ember_col * 3.0, 1.0))
+	ramp.set_color(1, Color(ember_col, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = ramp
+	pm.color_ramp = gt
+	sparks.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.03, 0.03)
+	var qm := StandardMaterial3D.new()
+	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.vertex_color_use_as_albedo = true
+	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# Soft round sparks instead of hard squares.
+	var dot := GradientTexture2D.new()
+	dot.width = 32
+	dot.height = 32
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(0.5, 0.0)
+	var dg := Gradient.new()
+	dg.set_color(0, Color(1, 1, 1, 1))
+	dg.add_point(0.35, Color(1, 1, 1, 0.8))
+	dg.set_color(dg.get_point_count() - 1, Color(1, 1, 1, 0))
+	dot.gradient = dg
+	qm.albedo_texture = dot
+	q.material = qm
+	sparks.draw_pass_1 = q
+	pivot.add_child(sparks)
+	# Low smoke that trails off the shoulders.
+	var smoke := GPUParticles3D.new()
+	smoke.name = "Boss smoke"
+	smoke.amount = 6 if archetype == "husk" else 24
+	smoke.lifetime = 3.2
+	smoke.position = Vector3(0, 1.3, 0)
+	var sm := ParticleProcessMaterial.new()
+	sm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	sm.emission_sphere_radius = 0.4
+	sm.direction = Vector3(0, 1, 0)
+	sm.initial_velocity_min = 0.2
+	sm.initial_velocity_max = 0.5
+	sm.gravity = Vector3(0, 0.35, 0)
+	sm.angle_min = -180.0
+	sm.angle_max = 180.0
+	sm.scale_min = 0.8
+	sm.scale_max = 1.6
+	var scurve := CurveTexture.new()
+	var c := Curve.new()
+	c.add_point(Vector2(0, 0.4))
+	c.add_point(Vector2(1, 1.6))
+	scurve.curve = c
+	sm.scale_curve = scurve
+	var sramp := Gradient.new()
+	sramp.set_color(0, Color(0.08, 0.07, 0.07, 0.0))
+	sramp.add_point(0.2, Color(0.09, 0.08, 0.075, 0.22))
+	sramp.set_color(sramp.get_point_count() - 1, Color(0.1, 0.09, 0.085, 0.0))
+	var sgt := GradientTexture1D.new()
+	sgt.gradient = sramp
+	sm.color_ramp = sgt
+	smoke.process_material = sm
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.6, 0.6)
+	var smat := StandardMaterial3D.new()
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	smat.vertex_color_use_as_albedo = true
+	smat.roughness = 1.0
+	var puff := GradientTexture2D.new()
+	puff.fill = GradientTexture2D.FILL_RADIAL
+	puff.fill_from = Vector2(0.5, 0.5)
+	puff.fill_to = Vector2(0.5, 0.0)
+	var pg := Gradient.new()
+	pg.set_color(0, Color(1, 1, 1, 1))
+	pg.set_color(1, Color(1, 1, 1, 0))
+	puff.gradient = pg
+	smat.albedo_texture = puff
+	sq.material = smat
+	smoke.draw_pass_1 = sq
+	pivot.add_child(smoke)

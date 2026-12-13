@@ -1,0 +1,136 @@
+<p align="center">
+  <img src="docs/media/hero.jpg" alt="The Ash Bell: Red Hollow at dusk, a cracked iron bell burning in the sky" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/play%20on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Play on itch.io"></a>
+  <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.8">
+  <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows">
+  <img src="https://img.shields.io/badge/version-1.2.0-c8592a?style=for-the-badge" alt="Version 1.2.0">
+</p>
+
+<h3 align="center"><i>Red Hollow, Arizona Territory, 1891. The bell rang from beneath the earth, and the dead climbed back into town.</i></h3>
+
+<p align="center">
+  A first-person occult Western by <b>Blind Dragon Studios</b>.<br>
+  Two chapters · two boss fights · filmed and in-engine cutscenes.
+</p>
+
+---
+
+## The story
+
+Three nights ago, Mara Harlan walked into the sealed silver mine above Red Hollow and didn't come back. Last night the chapel bell rang on its own, from somewhere far below the town, and the people buried in the boot-hill cemetery got up and walked home.
+
+You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no plan beyond getting her out.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/art_cover.jpg" alt="Eli faces the burning chapel at the end of Main Street"></td>
+    <td width="50%"><img src="docs/media/art_mine.jpg" alt="A burnt foreman waits at the far end of a mine tunnel"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Chapter I: The Ash Bell</b><br><sub>Clear Main Street of the risen dead, face the Cinder Marshal and ring the bell back.</sub></td>
+    <td align="center"><b>Chapter II: The Red Vein</b><br><sub>Descend into the mine, past the husks of the miners, to the Bell-Wraith Foreman and Mara's cage.</sub></td>
+  </tr>
+</table>
+
+## Features
+
+| | |
+|---|---|
+| 🔫 **A revolver that feels like one** | Six rounds, a scanned Colt Single Action Army, a parry that staggers bosses if you read their wind-up. |
+| 💀 **The risen dead of Red Hollow** | Charred, shambling husks with smouldering burn marks and ember eyes. Two shots put one down to ash. |
+| 🔔 **Two boss fights** | The Cinder Marshal on Main Street and the Bell-Wraith Foreman in the mine, each introduced by a live in-engine reveal. |
+| 🎬 **Cutscenes, filmed and live** | Six story scenes: animated film sequences for the prologue, the bell, the descent and the ending, plus in-engine boss reveals with a cinematic camera. |
+| 🌵 **A photographic frontier** | Scanned rocks, plants and props, PBR materials, volumetric dust, AgX tonemapping and a photographed desert sky. |
+| 🎻 **An original score** | Six cues written for the game, from the dusty main-street theme to Mara's return. |
+| 🎛️ **A proper front end** | Studio intro, title screen with continue, pause menu, chapter cards, loading screens and full settings (gameplay, graphics, audio, accessibility, controls). |
+
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/media/shot_menu.jpg" alt="Title screen"></td>
+    <td><img src="docs/media/shot_marshal.jpg" alt="The Cinder Marshal's reveal"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/shot_street.jpg" alt="Husks on Main Street"></td>
+    <td><img src="docs/media/shot_mine.jpg" alt="A husk in the mine tunnel"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/shot_cutscene.jpg" alt="Prologue cutscene"></td>
+    <td><img src="docs/media/shot_church.jpg" alt="The chapel and the bell"></td>
+  </tr>
+</table>
+
+## Play
+
+**Download the Windows build from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)**, unzip it and run `TheAshBell.exe`.
+
+| Action | Key |
+|---|---|
+| Move · Look | <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Mouse |
+| Fire · Reload | Left click · <kbd>R</kbd> |
+| Parry (during a boss wind-up) | Right click |
+| Quickstep · Jump | <kbd>Shift</kbd> · <kbd>Space</kbd> |
+| Take ammo, ring the bell, open the cage | <kbd>E</kbd> |
+| Pause | <kbd>Esc</kbd> |
+
+Both bosses telegraph their attacks. A well-timed parry staggers them and deals heavy damage. Ammunition caches are scattered around town and in the mine.
+
+**Requirements:** 64-bit Windows and a GPU with Vulkan or DirectX 12 support. The game was developed on an RTX 3060 Ti; on weaker hardware, lower *Graphics quality* and *Render resolution* (FSR 2 upscaling) in Settings → Graphics.
+
+## Build from source
+
+1. Install [Godot 4.8](https://godotengine.org/download) and its export templates.
+2. Clone this repository (about 1 GB, mostly art and cutscene video):
+   ```
+   git clone https://github.com/BMKoscak/the-ash-bell.git
+   ```
+3. Open `project.godot` in Godot and press <kbd>F5</kbd>, or export with the included **Windows Desktop** preset.
+
+<details>
+<summary><b>Project layout</b></summary>
+
+```
+scenes/            studio intro, title menu and game scenes
+scripts/           gameplay (player, enemies, level), UI and autoloads
+scripts/world/     character rigs and retargeting, realism pass, set dressing
+shaders/           burn and cinder overlays, dust, sky
+data/              cutscene scripts and timing
+assets/            models, textures, fonts, cutscene video
+audio/             score and sound
+tools/             headless capture and test harnesses (run them muted)
+```
+
+The test harnesses in `tools/` capture screenshots and check flows from the command line:
+
+```
+godot --audio-driver Dummy --path . res://tools/capture_flow.tscn -- <out_dir>
+```
+</details>
+
+## Music
+
+The score was composed for the game with Google Flow Music:
+
+- **The Last Bell of Red Hollow**: [listen](https://www.flowmusic.app/song/64ed8480-e061-420b-8e4d-65a04f903ba3)
+- **Dust on Main Street**: town exploration, [listen](https://www.flowmusic.app/song/78964ae1-8238-4be1-969c-5a9f6676d1fa)
+- **The Cinder Marshal**: first boss, [listen](https://www.flowmusic.app/song/3c37fcf3-c424-4543-a89d-d8e198180409)
+- **Below the Red Vein**: the mine, [listen](https://www.flowmusic.app/song/eecaaf38-6a13-4aef-997f-8d843318f2b8)
+- **The Foreman Below**: second boss, [listen](https://www.flowmusic.app/song/1658a215-3203-42f1-af9b-35ddc7bda2b8)
+- **Mara's Return**: ending, [listen](https://www.flowmusic.app/song/b0b7e4d3-9527-4074-9610-b6ed79e88794)
+
+## Credits
+
+Made by **Blind Dragon Studios** in Godot 4.8.
+
+- Film cutscenes and store art were generated with Veo and Nano Banana 3 in Google Flow.
+- Characters, the Colt and many props are Sketchfab models under **CC BY 4.0**; scanned plants, rocks, skies and materials come from **Poly Haven (CC0)**; fonts are **SIL OFL**.
+- Every third-party asset, its author and its licence is listed in [`ASSET_CREDITS.md`](ASSET_CREDITS.md). Those credits must stay with any copy of the game.
+
+<p align="center">
+  <img src="docs/media/art_banner.jpg" alt="" width="70%"><br>
+  <sub>© 2026 Blind Dragon Studios. Third-party assets are used under the licences listed in ASSET_CREDITS.md.</sub>
+</p>

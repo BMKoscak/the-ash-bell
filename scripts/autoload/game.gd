@@ -1,0 +1,223 @@
+extends Node
+## Game flow: save data, scene changes with fades and loading, cutscenes.
+
+const SAVE_PATH := "user://save.cfg"
+const MAIN_MENU := "res://scenes/main_menu.tscn"
+const GAMEPLAY := "res://main.tscn"
+const CUTSCENE_DATA := "res://data/cutscenes.json"
+const CUTSCENE_PLAYER := preload("res://scripts/ui/cutscene_player.gd")
+const LOADING_SCREEN := preload("res://scripts/ui/loading_screen.gd")
+
+const CHAPTERS := [
+	{
+		"id": 1,
+		"name": "Chapter I",
+		"title": "The Ash Bell",
+		"place": "Red Hollow  ·  1891",
+		"blurb": "The chapel bell rang by itself, and the dead came back into the street. The Cinder Marshal keeps the chapel shut.",
+		"art": "res://assets/ui/chapter_1.jpg",
+		"intro": "prologue",
+	},
+	{
+		"id": 2,
+		"name": "Chapter II",
+		"title": "The Red Vein",
+		"place": "Beneath Red Hollow",
+		"blurb": "The bell answered. Something knocked back from under the chapel floor. Mara is down there, and so is the Foreman.",
+		"art": "res://assets/ui/chapter_2.jpg",
+		"intro": "descent",
+	},
+]
+
+## Chapter the gameplay scene should build when it loads.
+var chapter_to_load := 1
+## Whether the gameplay scene should play the chapter's intro cutscene first.
+var play_intro := true
+var unlocked_chapter := 1
+var completed := false
+var deaths := 0
+
+var _fade_layer: CanvasLayer
+var _fade: ColorRect
+var _overlay_layer: CanvasLayer
+var _cutscenes := {}
+var busy := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_load_save()
+	_overlay_layer = CanvasLayer.new()
+	_overlay_layer.layer = 60
+	add_child(_overlay_layer)
+	_fade_layer = CanvasLayer.new()
+	_fade_layer.layer = 120
+	add_child(_fade_layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.full_rect(_fade)
+	_fade_layer.add_child(_fade)
+	if FileAccess.file_exists(CUTSCENE_DATA):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(CUTSCENE_DATA))
+		if parsed is Dictionary:
+			_cutscenes = parsed
+
+
+# ---------------------------------------------------------------- save data
+
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+
+func _load_save() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK:
+		return
+	unlocked_chapter = cfg.get_value("progress", "chapter", 1)
+	completed = cfg.get_value("progress", "completed", false)
+	deaths = cfg.get_value("progress", "deaths", 0)
+
+
+func save_progress(chapter: int, finished: bool = false) -> void:
+	unlocked_chapter = maxi(unlocked_chapter, chapter)
+	completed = completed or finished
+	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "chapter", unlocked_chapter)
+	cfg.set_value("progress", "completed", completed)
+	cfg.set_value("progress", "deaths", deaths)
+	cfg.set_value("progress", "saved_at", Time.get_datetime_string_from_system())
+	cfg.save(SAVE_PATH)
+
+
+func last_saved_text() -> String:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK:
+		return ""
+	var c: int = cfg.get_value("progress", "chapter", 1)
+	var ch: Dictionary = CHAPTERS[clampi(c, 1, CHAPTERS.size()) - 1]
+	return "%s  ·  %s" % [ch.name, ch.title]
+
+
+func chapter_info(n: int) -> Dictionary:
+	return CHAPTERS[clampi(n, 1, CHAPTERS.size()) - 1]
+
+
+# ---------------------------------------------------------------- flow
+
+func new_game() -> void:
+	unlocked_chapter = maxi(unlocked_chapter, 1)
+	start_chapter(1, true)
+
+
+func continue_game() -> void:
+	start_chapter(unlocked_chapter, false)
+
+
+func start_chapter(n: int, with_intro: bool = true) -> void:
+	chapter_to_load = n
+	play_intro = with_intro
+	save_progress(n)
+	change_scene(GAMEPLAY, chapter_info(n))
+
+
+func retry_chapter() -> void:
+	deaths += 1
+	save_progress(chapter_to_load)
+	chapter_to_load = chapter_to_load
+	play_intro = false
+	change_scene(GAMEPLAY, chapter_info(chapter_to_load), 0.6)
+
+
+func goto_main_menu() -> void:
+	change_scene(MAIN_MENU, {}, 0.8)
+
+
+func quit_game() -> void:
+	if busy:
+		return
+	busy = true
+	await fade_to(1.0, 0.6)
+	get_tree().quit()
+
+
+func fade_to(alpha: float, seconds: float) -> void:
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(_fade, "color:a", alpha, seconds).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+
+## Fade out, show a loading screen while the next scene streams in, fade back up.
+func change_scene(path: String, loading_info: Dictionary = {}, fade_seconds: float = 0.9) -> void:
+	if busy:
+		return
+	busy = true
+	await fade_to(1.0, fade_seconds)
+	get_tree().paused = false
+	var loader: Control = null
+	if not loading_info.is_empty():
+		loader = LOADING_SCREEN.new()
+		loader.info = loading_info
+		_overlay_layer.add_child(loader)
+		await fade_to(0.0, 0.5)
+	ResourceLoader.load_threaded_request(path, "", true)
+	var started := Time.get_ticks_msec()
+	var progress := []
+	while true:
+		var status := ResourceLoader.load_threaded_get_status(path, progress)
+		if loader:
+			loader.set_progress(progress[0] if progress.size() > 0 else 0.0)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			break
+		if status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			push_error("Failed to load " + path)
+			busy = false
+			return
+		await get_tree().process_frame
+	var packed := ResourceLoader.load_threaded_get(path) as PackedScene
+	if loader:
+		loader.set_progress(1.0)
+		# Let the art breathe a moment; long enough to read the line, short enough not to annoy.
+		while Time.get_ticks_msec() - started < 2600:
+			await get_tree().process_frame
+		await fade_to(1.0, 0.45)
+		loader.queue_free()
+	get_tree().change_scene_to_packed(packed)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	busy = false
+	# The new scene may start a cutscene first; it fades itself in that case.
+	if not get_tree().current_scene or not get_tree().current_scene.has_meta("manages_fade"):
+		fade_to(0.0, 0.9)
+
+
+# ---------------------------------------------------------------- cutscenes
+
+func has_cutscene(id: String) -> bool:
+	return _cutscenes.has(id)
+
+
+## Plays a cutscene over everything. Await it: `await Game.play_cutscene("prologue")`.
+func play_cutscene(id: String) -> void:
+	if not _cutscenes.has(id):
+		return
+	var live := bool(_cutscenes[id].get("live", false))
+	var was_paused := get_tree().paused
+	if not live:
+		get_tree().paused = true
+	var mouse_mode := Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	var player := CUTSCENE_PLAYER.new()
+	player.data = _cutscenes[id]
+	player.cutscene_id = id
+	_overlay_layer.add_child(player)
+	fade_to(0.0, 0.6)
+	await player.finished
+	if live:
+		player.queue_free()
+		Input.mouse_mode = mouse_mode
+		return
+	await fade_to(1.0, 0.35)
+	player.queue_free()
+	get_tree().paused = was_paused
+	Input.mouse_mode = mouse_mode

@@ -1,0 +1,53 @@
+# Asset credits
+
+## Third-party assets
+
+The following assets are from Poly Haven and are released under the [Poly Haven CC0 license](https://polyhaven.com/license), which allows use in commercial projects without attribution. Credits are included here as a courtesy.
+
+- **Lantern 01** — Rajil Jose Macatangay, [asset page](https://polyhaven.com/a/Lantern_01). 2K glTF package, used in the mine.
+- **Wine Barrel 01** — James Ray Cock, [asset page](https://polyhaven.com/a/wine_barrel_01). 2K glTF package, used in Red Hollow.
+- **Namaqualand Boulder 02** — model by Rico Cilliers, scan/photos by Greg Zaal, [asset page](https://polyhaven.com/a/namaqualand_boulder_02). 2K glTF with diffuse, normal, and packed AO/roughness/metallic maps, used as desert edge landmarks.
+- **Wild Rooibos Bush** — modeling by James Ray Cock, photography by Jenelle van Heerden, [asset page](https://polyhaven.com/a/wild_rooibos_bush). 2K glTF group of five scanned desert shrubs, used in varied roadside and canyon-edge clusters. CC0.
+- **Quarry 01 (Pure Sky)** — Jarod Guest, based on a panorama by Sergej Majboroda, [asset page](https://polyhaven.com/a/quarry_01_puresky). 2K HDR panorama retained as an optional environment asset; the town currently uses the original dusk panorama generated for this project.
+- **Dry Ground 01**, **Red Sand**, and **Dark Wooden Planks** — Poly Haven, [Dry Ground 01](https://polyhaven.com/a/dry_ground_01), [Red Sand](https://polyhaven.com/a/red_sand), and [Dark Wooden Planks](https://polyhaven.com/a/dark_wooden_planks). 2K diffuse, OpenGL normal, roughness, and AO maps used on the desert floor, street, and frontier storefronts. CC0.
+- **Wild West Town** — vinish.dev, [asset page](https://vinish.dev/free-3d-models/wild-west-town), [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The saloon, sheriff's office, general store, hotel, church, stable, blacksmith, bank, barber shop, depot, water tower, and outhouse are arranged across Red Hollow. The included `assets/models/vinish_cc_by/wild-west-town/LICENSE.txt` and `CREDITS.txt` preserve the downloaded license and creator credit.
+
+## Original project assets
+
+- `assets/models/red_hollow_revolver.glb`, `red_hollow_ash_bell.glb`, `red_hollow_ore_cart.glb`, `red_hollow_cinder_marshal.glb`, and `red_hollow_bell_wraith_foreman.glb` were authored for The Ash Bell in Blender 5.3.1. Editable source scenes are in the adjacent `red_hollow_prop_workshop.blend` and `red_hollow_boss_workshop.blend` files.
+- `assets/textures/` contains ten original Nano Banana 3 base-color material scans generated in Google Flow for this project, including oiled walnut and blued steel for the revolver, striped awning canvas, and seamless duster canvas and saddle leather used by the boss models.
+- `assets/textures/dust_plume_atlas.jpg` is an original 4×4 animated western dust plume atlas generated in Google Flow with Nano Banana 3. A custom Godot shader removes its black background for the ambient ground-level dust animation.
+- `assets/textures/revolver_walnut_albedo.jpg` is an original Nano Banana 3 oiled-walnut material scan generated in Google Flow and applied to the custom revolver's grip panels.
+- `assets/textures/revolver_steel_albedo.jpg` is an original Nano Banana 3 blued-steel material scan generated in Google Flow and applied to the custom revolver's steel surfaces.
+- `assets/ui/the_ash_bell_title_art.jpg` is original Nano Banana 3 key art generated in Google Flow for the title screen.
+- `assets/environments/red_hollow_dusk_360.jpg` is an original Nano Banana 3 dusk panorama generated in Google Flow. The 21:9 source was resampled to the 2:1 equirectangular aspect expected by Godot's panorama sky material.
+- `assets/models/mint_cc0/cowgirl_character.glb` and `western_stagecoach.glb` are Mint's [Cowgirl Character](https://mint.gg/free-3d-models/cowgirl-character) and [Western Stagecoach](https://mint.gg/free-3d-models/western-stagecoach), released under CC0 1.0. They are used for Mara and street dressing. The Mint sheriff office and Grab3D saloon downloads are retained in the project as unused alternatives.
+- Storefront facade details, canvas awnings, warm lantern lighting, mine support fasteners, and red ore-seam accents are original procedural environment art in `scripts/main.gd`.
+- `audio/sfx/` contains original synthesized gameplay sounds and looping ambience for gunfire, reloads, footsteps, quicksteps, parries, boss attacks, player damage, town wind, and mine rumble.
+- The six-cue instrumental soundtrack was created in Google Flow Music: “The Last Bell of Red Hollow,” “Dust on Main Street,” “The Cinder Marshal,” “Below the Red Vein,” “The Foreman Below,” and “Mara’s Return.” Flow Music track links and in-game cue roles are listed in `README.md`.
+
+## Remaster pass (v1.1, Blind Dragon Studios)
+
+- Studio intro `assets/video/studio_intro.ogv`: Blind Dragon Studios logo sting, supplied by the studio.
+- Fonts in `assets/fonts/`: Cinzel, Barlow, Barlow Condensed and Cormorant from Google Fonts, under the SIL Open Font License 1.1 (licence texts sit alongside the fonts).
+- PBR textures in `assets/textures/pbr/`, from [Poly Haven](https://polyhaven.com), CC0: distressed_painted_planks, raw_plank_wall, old_wood_floor, planks_brown_10, corrugated_iron_02, metal_plate_02, red_sandstone_wall, factory_brick, muddy_tracks, red_mud_stones, dry_ground_rocks, gravelly_sand, rock_face_03, rock_wall_10, rocks_ground_05, raw_wooden_floor_01.
+- Photoscanned models in `assets/models/ph/`, from [Poly Haven](https://polyhaven.com), CC0: Namaqualand boulders, rocks, stones and cliffs; rock_07 and rock_09; searsia_burchellii, othonna_cerarioides, quiver tree, dead quiver trunk and branch, dead_tree_trunk_02, tree_stump_01, dry branches, bark debris, cheiridopsis, didelta, leipoldtia, wild rooibos; wooden crates, buckets, ladder, rusted wheel rim, rocking chair, table, painted bench, folding stool, lanterns, oil lamp, axe, pickaxe and stone fire pit.
+- Sky `assets/hdri/belfast_sunset_puresky.hdr`: Poly Haven, CC0.
+- Cutscene stills in `assets/cutscenes/` and the chapter art: original images generated for this project in Google Flow (Nano Banana 3).
+- UI sounds in `audio/ui/`: original, synthesized for this project.
+- Original procedural art made in code: the first-person revolver (`scripts/world/revolver_model.gd`), the building weathering shader, the cinder ember shader on the bosses, the desert terrain shader and the terrain mesh.
+
+## Characters, weapon and cinematics (v1.2, Blind Dragon Studios)
+
+Downloaded from Sketchfab under Creative Commons Attribution 4.0 (CC BY 4.0). Changes: re-scaled, re-tinted (charred), re-lit, and animations retargeted between rigs in `scripts/world/actor_rig.gd`.
+
+- `assets/models/sk/colt_saa.glb`: [Colt Single Action Army .45](https://sketchfab.com/3d-models/colt-single-action-army-45-b02548a3ecb84e3cbcfc6f4e2cf03992) by Guy in a Poncho (@ponchoguy). Eli's revolver.
+- `assets/models/sk/gunnar_gunslinger.glb`: [Gunnar the Gunslinger (rigged, motions)](https://sketchfab.com/3d-models/gunnar-the-gunslinger-rigged-motions-1bb1864f3e414215850e3b37d3c65db2) by tegnemaskin. The Cinder Marshal, and the donor of the walk and idle motions.
+- `assets/models/sk/zombie.glb`: [Zombie](https://sketchfab.com/3d-models/zombie-d90abce6a5134cc4a853d4ae925d2c03) by patromes. The Bell-Wraith Foreman.
+- `assets/models/sk/mara/`: [.Fuse Woman 1](https://sketchfab.com/3d-models/fuse-woman-1-c6436897da494b4e8e1f8188aea620c6) by Leonardo Carvalho (@livrosparacriancas). Mara.
+- `assets/models/sk/creepy_villager.glb`: [Creepy Village Man - Horror Character](https://sketchfab.com/3d-models/creepy-village-man-horror-character-148bfb493e3047b9a593695688ed10ce) by atomizr. Undead townsfolk (husks).
+- `assets/models/sk/western_cowboy_rigged.glb`: [Western Cowboy (Rigged)](https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9) by human being (@stevedaman). Undead townsfolk (husks).
+- `assets/models/sk/zombie_miner.glb`: [zombie miner](https://sketchfab.com/3d-models/zombie-miner-3ab54aae47d047febe704b6ad8cd182e) by velesi (@velesiperun). Dead miners lying in the mine.
+- Downloaded and kept for later use, not yet in the game: [Cowboy - western 01](https://sketchfab.com/3d-models/cowboy-western-01-9df692aa75c24fbe9ec695f5626a1cb7) by ALTEREGO (v.a.c.u.u.m.), [revolver animated](https://sketchfab.com/3d-models/revolver-animated-a34b6d0ddc774744bc3567d6afc0878f) by DJMaesen (@bumstrum). Both CC BY 4.0.
+
+Filmed cutscenes (`assets/video/cutscenes/*.ogv`) are Veo clips generated in Google Flow from the studio's own cutscene stills, then cut and graded for the game. The Marshal and Foreman reveals are played live in the engine with the characters above.
