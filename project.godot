@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="The Ash Bell"
 run/main_scene="res://scenes/studio_intro.tscn"
-config/version="1.3.0"
+config/version="1.4.0"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/description="An original occult Western first-person action game. Blind Dragon Studios."
 boot_splash/bg_color=Color(0, 0, 0, 1)

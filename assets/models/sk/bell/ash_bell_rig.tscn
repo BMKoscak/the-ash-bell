@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/sk/bell/bell_beam.res" id="1_f1w7e"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sk/bell/bell_body.res" id="2_cafws"]
+[ext_resource type="ArrayMesh" path="res://assets/models/sk/bell/bell_clapper.res" id="3_r2irq"]
+
+[node name="AshBellRig" type="Node3D" unique_id=247983824]
+
+[node name="Beam" type="MeshInstance3D" parent="." unique_id=1122975105]
+mesh = ExtResource("1_f1w7e")
+
+[node name="Swing" type="Node3D" parent="." unique_id=472921258]
+
+[node name="Body" type="MeshInstance3D" parent="Swing" unique_id=893255834]
+mesh = ExtResource("2_cafws")
+
+[node name="ClapperPivot" type="Node3D" parent="Swing" unique_id=129395784]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.448, 0)
+
+[node name="Clapper" type="MeshInstance3D" parent="Swing/ClapperPivot" unique_id=59165472]
+mesh = ExtResource("3_r2irq")

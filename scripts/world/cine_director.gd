@@ -7,6 +7,9 @@ extends Node
 
 signal done
 
+## Longest step the cutscene clock takes in one frame; see also cutscene_player.gd.
+const MAX_STEP := 1.0 / 20.0
+
 var camera: Camera3D
 var _shots: Array = []      # {at, dur, p0, l0, p1, l1, fov0, fov1, ease}
 var _beats: Array = []      # {at, fn}
@@ -58,6 +61,11 @@ func sound(at: float, stream: AudioStream, pitch: float = 1.0, db: float = 0.0) 
 	)
 
 
+## Immediate camera shake, for events the timeline can't predict (a bell strike).
+func kick(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
 func shake(at: float, amount: float) -> void:
 	beat(at, func() -> void: _shake = maxf(_shake, amount))
 
@@ -66,6 +74,22 @@ func shake(at: float, amount: float) -> void:
 func hand_off_to(cam: Camera3D, seconds: float) -> void:
 	_handoff = cam
 	_handoff_len = seconds
+
+
+## Points the camera at the start and end of every shot for a couple of frames each, so the
+## renderer compiles every material and streams every texture the scene will show before it
+## plays. Call while the screen is black.
+func prewarm() -> void:
+	camera.current = true
+	for sh in _shots:
+		for end in [0, 1]:
+			var pos: Vector3 = _point(sh.p0 if end == 0 else sh.p1)
+			var look: Vector3 = _point(sh.l0 if end == 0 else sh.l1)
+			camera.fov = sh.fov0 if end == 0 else sh.fov1
+			if not pos.is_equal_approx(look):
+				camera.global_transform = Transform3D(Basis(), pos).looking_at(look, Vector3.UP)
+			for f in 2:
+				await RenderingServer.frame_post_draw
 
 
 func run() -> void:
@@ -88,7 +112,8 @@ func length() -> float:
 func _process(delta: float) -> void:
 	if not _running:
 		return
-	_t += delta
+	# A hitch (shader compile, streaming) pauses the scene instead of skipping past it.
+	_t += minf(delta, MAX_STEP)
 	for b in _beats:
 		if not b.fired and _t >= b.at:
 			b.fired = true

@@ -143,7 +143,7 @@ static func retarget(source: Node3D, anim_name: String, target: Node3D, new_name
 		var c := Quaternion.IDENTITY
 		var dc := _first_mapped_child(dst_sk, i, src_by_stem)
 		var limb := false
-		for part in ["Clavicle", "Upperarm", "Forearm", "Thigh", "Calf"]:
+		for part in ["Clavicle", "Upperarm", "Forearm", "Thigh", "Calf", "Foot"]:
 			if key.ends_with(part):
 				limb = true
 		if dc >= 0 and limb:
@@ -152,9 +152,19 @@ static func retarget(source: Node3D, anim_name: String, target: Node3D, new_name
 			var sd := _rest_dir(src_sk, sb, sc, src_m)
 			if dd.length() > 0.0001 and sd.length() > 0.0001:
 				c = Quaternion(dd.normalized(), sd.normalized())
+				# Forearms also need their roll matched, or palms turn out/up: aim the
+				# across-the-knuckles line (index base to pinky base) the same way in both rigs.
+				if key.ends_with("Forearm"):
+					var side := "L" if "_L_" in key else "R"
+					var dk := _knuckles(dst_sk, side, dst_m)
+					var sk2 := _knuckles(src_sk, side, src_m)
+					if dk.length() > 0.0001 and sk2.length() > 0.0001:
+						c = _frame(sd.normalized(), sk2) * _frame(dd.normalized(), dk).inverse()
 		# Twist and share helpers carry much of a limb's skin: turn them with their limb.
+		# Hands and toes have no reliable child to aim by: they ride on their limb's correction,
+		# otherwise a T-pose hand stays pointing out sideways while the arm hangs (flared "duck" hands).
 		var parent := dst_sk.get_bone_parent(i)
-		if ("Twist" in key or "Share" in key) and corr.has(parent):
+		if ("Twist" in key or "Share" in key or key.ends_with("Hand") or key.ends_with("ToeBase")) and corr.has(parent):
 			c = corr[parent]
 		corr[i] = c
 	var out := Animation.new()
@@ -202,6 +212,30 @@ static func retarget(source: Node3D, anim_name: String, target: Node3D, new_name
 		dst_ap.add_animation_library("", lib)
 	lib.add_animation(new_name, out)
 	return true
+
+
+## Model-space rest vector from the index finger's base to the pinky's base (zero if not found).
+static func _knuckles(sk: Skeleton3D, side: String, base: Quaternion) -> Vector3:
+	var long := "Left" if side == "L" else "Right"
+	var idx := -1
+	var pky := -1
+	for i in sk.get_bone_count():
+		var k := canon(sk.get_bone_name(i))
+		if k == "CC_Base_%s_Index1" % side or k == "mixamo_%sHandIndex1" % long:
+			idx = i
+		elif k == "CC_Base_%s_Pinky1" % side or k == "mixamo_%sHandPinky1" % long:
+			pky = i
+	if idx < 0 or pky < 0:
+		return Vector3.ZERO
+	return base * (sk.get_bone_global_rest(pky).origin - sk.get_bone_global_rest(idx).origin)
+
+
+## Rotation whose basis has `primary` as Y and `secondary` (made orthogonal) as X.
+static func _frame(primary: Vector3, secondary: Vector3) -> Quaternion:
+	var y := primary.normalized()
+	var z := secondary.cross(y).normalized()
+	var x := y.cross(z).normalized()
+	return Basis(x, y, z).get_rotation_quaternion()
 
 
 static func _world_rest(sk: Skeleton3D, base: Quaternion) -> Array[Quaternion]:

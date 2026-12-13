@@ -6,7 +6,7 @@
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/play%20on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Play on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows">
-  <img src="https://img.shields.io/badge/version-1.3.0-c8592a?style=for-the-badge" alt="Version 1.3.0">
+  <img src="https://img.shields.io/badge/version-1.4.0-c8592a?style=for-the-badge" alt="Version 1.4.0">
 </p>
 
 <h3 align="center"><i>Red Hollow, Arizona Territory, 1891. The bell rang from beneath the earth, and the dead climbed back into town.</i></h3>
@@ -44,8 +44,11 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | 🔔 **Two boss fights** | The Cinder Marshal on Main Street and the Bell-Wraith Foreman in the mine, each introduced by a live in-engine reveal. |
 | ⛪ **Hold the chapel** | Before the bell can ring, three waves of the dead come for it, the last clawing up out of Boot Hill. |
 | 🎬 **In-engine cutscenes** | Six story scenes played live in the real levels with a cinematic camera: the prologue, both boss reveals, the bell, the descent and the ending. |
-| 🌵 **A photographic frontier** | Scanned rocks, plants and props, PBR materials, volumetric dust, AgX tonemapping and a photographed desert sky. |
-| 🎻 **An original score** | Six cues written for the game, from the dusty main-street theme to Mara's return. |
+| 🌙 **Red Hollow after dark** | The town at dusk: lanterns along the boardwalks, lamplit windows, fire barrels, embers on the wind, smoke and wet mud. |
+| 🗣️ **Voiced, and loud** | Every cutscene line is spoken. Real recorded gunfire, footsteps on dirt and boards, and the dead groan, shuffle and scream. |
+| 🔔 **A bell that rings** | A scanned bronze bell that swings, with a clapper that strikes it. |
+| 🌵 **A photographic frontier** | Scanned rocks, plants and props, PBR materials, volumetric fog, AgX tonemapping and a photographed sky. |
+| 🎻 **An original score** | Ten tracks, playable from the Soundtrack screen and included as MP3s you can keep. |
 | 🎛️ **A proper front end** | Studio intro, title screen with continue, pause menu, chapter cards, loading screens and full settings (gameplay, graphics, audio, accessibility, controls). |
 
 ## Screenshots
@@ -114,7 +117,11 @@ godot --audio-driver Dummy --path . res://tools/capture_flow.tscn -- <out_dir>
 
 ## Music
 
-The score was composed for the game with Google Flow Music:
+The full soundtrack plays from **Soundtrack** in the main menu, and ships as tagged MP3s in the `Soundtrack` folder next to the game (also a separate download on itch.io).
+
+v1.4 adds four cues composed with ElevenLabs Music: **Ash on the Wind** (the town at night), **Six Chambers** (when the dead come in numbers), **Boot Hill Rises** (holding the chapel) and **The Red Vein** (the mine).
+
+The original cues were composed for the game with Google Flow Music:
 
 - **The Last Bell of Red Hollow**: [listen](https://www.flowmusic.app/song/64ed8480-e061-420b-8e4d-65a04f903ba3)
 - **Dust on Main Street**: town exploration, [listen](https://www.flowmusic.app/song/78964ae1-8238-4be1-969c-5a9f6676d1fa)

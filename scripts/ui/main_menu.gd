@@ -5,6 +5,7 @@ const MENU_VIDEO := "res://assets/video/menu_loop.ogv"
 const MENU_ART := "res://assets/ui/the_ash_bell_title_art.jpg"
 const MENU_MUSIC := "res://audio/red_hollow_theme.wav"
 const SETTINGS_PANEL := preload("res://scripts/ui/settings_panel.gd")
+const SOUNDTRACK_PANEL := preload("res://scripts/ui/soundtrack_panel.gd")
 
 static var _attract_done := false
 
@@ -171,6 +172,7 @@ func _build_main() -> void:
 	if ch.disabled:
 		ch.tooltip_text = "Finish Chapter I to unlock chapter select."
 	_entry("Settings", _open_settings)
+	_entry("Soundtrack", _open_soundtrack)
 	_entry("Credits", func(): _open(_credits))
 	_entry("Quit", Game.quit_game)
 
@@ -329,7 +331,10 @@ func _build_credits() -> void:
 		["head", "A Blind Dragon Studios game"],
 		["gap"],
 		["role", "Game direction"], ["name", "Blind Dragon Studios"],
-		["role", "Score"], ["name", "Original cues composed with Google Flow Music"],
+		["role", "Score"], ["name", "Original cues composed with Google Flow Music and ElevenLabs Music"],
+		["role", "Voices"], ["name", "Performed with ElevenLabs voices"],
+		["role", "Sound design"], ["name", "ElevenLabs sound effects"],
+		["role", "The Ash Bell"], ["name", "\"Bell near Udzo Monastery\" by Nik (CC BY 4.0)"],
 		["role", "Cinematics & key art"], ["name", "Generated with Google Flow"],
 		["role", "Boss, revolver and prop modelling"], ["name", "Blender"],
 		["role", "Western town kit"], ["name", "\"Wild West Town\" by vinish (CC BY 4.0)"],
@@ -420,6 +425,16 @@ func _open_settings() -> void:
 	_logo.visible = false
 	_settings = SETTINGS_PANEL.new()
 	add_child(_settings)
+	_settings.closed.connect(func(): _show_main())
+
+
+func _open_soundtrack() -> void:
+	_main.visible = false
+	_logo.visible = false
+	_settings = SOUNDTRACK_PANEL.new()
+	add_child(_settings)
+	_settings.playing_changed.connect(func(on: bool):
+		create_tween().tween_property(_music, "volume_db", -60.0 if on else -8.0, 0.8))
 	_settings.closed.connect(func(): _show_main())
 
 

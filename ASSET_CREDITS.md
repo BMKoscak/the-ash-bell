@@ -23,7 +23,7 @@ The following assets are from Poly Haven and are released under the [Poly Haven 
 - `assets/environments/red_hollow_dusk_360.jpg` is an original Nano Banana 3 dusk panorama generated in Google Flow. The 21:9 source was resampled to the 2:1 equirectangular aspect expected by Godot's panorama sky material.
 - `assets/models/mint_cc0/cowgirl_character.glb` and `western_stagecoach.glb` are Mint's [Cowgirl Character](https://mint.gg/free-3d-models/cowgirl-character) and [Western Stagecoach](https://mint.gg/free-3d-models/western-stagecoach), released under CC0 1.0. They are used for Mara and street dressing. The Mint sheriff office and Grab3D saloon downloads are retained in the project as unused alternatives.
 - Storefront facade details, canvas awnings, warm lantern lighting, mine support fasteners, and red ore-seam accents are original procedural environment art in `scripts/main.gd`.
-- `audio/sfx/` contains original synthesized gameplay sounds and looping ambience for gunfire, reloads, footsteps, quicksteps, parries, boss attacks, player damage, town wind, and mine rumble.
+- (Replaced in v1.4, see below.) `audio/sfx/` originally contained synthesized gameplay sounds and looping ambience for gunfire, reloads, footsteps, quicksteps, parries, boss attacks, player damage, town wind, and mine rumble.
 - The six-cue instrumental soundtrack was created in Google Flow Music: “The Last Bell of Red Hollow,” “Dust on Main Street,” “The Cinder Marshal,” “Below the Red Vein,” “The Foreman Below,” and “Mara’s Return.” Flow Music track links and in-game cue roles are listed in `README.md`.
 
 ## Remaster pass (v1.1, Blind Dragon Studios)
@@ -53,3 +53,12 @@ Downloaded from Sketchfab under Creative Commons Attribution 4.0 (CC BY 4.0). Ch
 - Revolver mechanism sounds in `audio/sfx/colt_*.wav` (hammer, cylinder, gate, ejector, rounds, brass, shot tail): original, synthesized for this project by `tools/synth_sfx.py`.
 
 All cutscenes play live in the engine (`scripts/world/cine_director.gd`): camera work across the real levels with the characters above. No generated video is used. The bell toll and the knocks are original, synthesized by `tools/synth_cine_sfx.py`.
+
+## Sound, voice, night and the Ash Bell (v1.4, Blind Dragon Studios)
+
+- `assets/models/sk/bell_src/` and the rig in `assets/models/sk/bell/`: [Bell near Udzo Monastery](https://sketchfab.com/3d-models/bell-near-udzo-monastery-07e610e8be7444ba89fb7a6f6a404c86) by Nik (@nikska), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The chapel's Ash Bell. Changes: cut into beam, bell body and clapper by `tools/bake_bell.gd` so the bell swings and the clapper strikes on its own.
+- Sky `assets/hdri/qwantani_dusk_2_puresky.hdr`: Poly Haven, CC0. Red Hollow after sundown.
+- `audio/sfx/`: gunfire, revolver mechanics, footsteps on dirt and boards, husk groans, hits, attacks and deaths, boss roars, bell tolls, grave rising, lantern and fire crackle, crows, wind and mine ambience were generated with ElevenLabs sound effects for this project, then trimmed, levelled and split into variations. These replace the earlier synthesized sounds.
+- `audio/vo/`: all spoken lines (Eli, Mara, the Cinder Marshal, the Foreman) were performed with ElevenLabs voices for this project.
+- Music added in v1.4: "Ash on the Wind," "Six Chambers," "Boot Hill Rises" and "The Red Vein," composed with ElevenLabs Music for this project. The full score, with track notes, is in `data/soundtrack.json` and ships as MP3s through `tools/build_ost.py`.
+- Night dressing in `scripts/world/night_town.gd` (street lanterns, lamplit interiors, fire barrels, embers, smoke and wet-mud decals) is original procedural art.

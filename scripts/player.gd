@@ -16,7 +16,12 @@ const SHOT_SFX = preload("res://audio/sfx/revolver_shot.wav")
 const RELOAD_SFX = preload("res://audio/sfx/revolver_reload.wav")
 const PARRY_SFX = preload("res://audio/sfx/parry_clang.wav")
 const DASH_SFX = preload("res://audio/sfx/quickstep_whoosh.wav")
-const FOOTSTEP_SFX = preload("res://audio/sfx/boots_on_dust.wav")
+const DUST_STEPS := ["step_dust_0", "step_dust_1", "step_dust_2", "step_dust_3", "step_dust_4", "step_dust_5"]
+const WOOD_STEPS := ["step_wood_0", "step_wood_1", "step_wood_2", "step_wood_3", "step_wood_4"]
+const HEARTBEAT_SFX = preload("res://audio/sfx/heartbeat_low.wav")
+var _heartbeat: AudioStreamPlayer
+var _dust_steps: AudioStreamRandomizer
+var _wood_steps: AudioStreamRandomizer
 const HURT_SFX = preload("res://audio/sfx/player_hurt.wav")
 
 var health := MAX_HEALTH
@@ -158,7 +163,11 @@ func _physics_process(delta: float) -> void:
 		var step_spacing := 1.08 if planar_speed > WALK_SPEED + 0.35 else 1.34
 		if footstep_distance >= step_spacing:
 			footstep_distance = 0.0
-			_play_sfx("footstep", 0.92, 1.08)
+			var fs := sfx_players.get("footstep") as AudioStreamPlayer
+			if fs:
+				fs.stream = _wood_steps if _on_planks() else _dust_steps
+			_play_sfx("footstep", 0.94, 1.06)
+	_update_heartbeat(delta)
 
 func reset_view() -> void:
 	rotation = Vector3.ZERO
@@ -230,20 +239,70 @@ func _tune_revolver_materials(revolver: Node3D) -> void:
 				metal_tuned.roughness = 0.39 if forged_metal else 0.36
 				mesh_instance.set_surface_override_material(surface_index, metal_tuned)
 
+func _step_pool(names: Array) -> AudioStreamRandomizer:
+	var r := AudioStreamRandomizer.new()
+	r.random_pitch = 1.0
+	r.random_volume_offset_db = 2.0
+	for n in names:
+		r.add_stream(-1, load("res://audio/sfx/%s.wav" % n))
+	return r
+
+## True when standing on wood: porches, plank floors, sleepers, steps.
+func _on_planks() -> bool:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y < 0.6:
+			continue
+		var n := c.get_collider() as Node
+		var path := ""
+		while n != null and path.length() < 200:
+			path += String(n.name).to_lower() + "/"
+			n = n.get_parent()
+			if n is Window:
+				break
+		for k in ["plank", "porch", "floor", "deck", "sleeper", "step", "boardwalk", "stage", "bridge"]:
+			if path.contains(k):
+				return true
+		return false
+	return false
+
+func _update_heartbeat(delta: float) -> void:
+	if _heartbeat == null:
+		return
+	var want := clampf((45.0 - float(health)) / 30.0, 0.0, 1.0) if health > 0 else 0.0
+	var vol := lerpf(-40.0, -4.0, want)
+	_heartbeat.volume_db = move_toward(_heartbeat.volume_db, vol, 30.0 * delta)
+	if want > 0.0 and not _heartbeat.playing:
+		_heartbeat.play()
+	elif want <= 0.0 and _heartbeat.playing and _heartbeat.volume_db <= -39.0:
+		_heartbeat.stop()
+
 func _build_audio() -> void:
+	_dust_steps = _step_pool(DUST_STEPS)
+	_wood_steps = _step_pool(WOOD_STEPS)
+	_heartbeat = AudioStreamPlayer.new()
+	_heartbeat.name = "Heartbeat"
+	_heartbeat.stream = HEARTBEAT_SFX
+	_heartbeat.volume_db = -40.0
+	_heartbeat.bus = "SFX"
+	add_child(_heartbeat)
+	if _heartbeat.stream is AudioStreamWAV:
+		var w := _heartbeat.stream as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = int(w.get_length() * w.mix_rate)
 	var streams := {
 		"shot": SHOT_SFX,
 		"reload": RELOAD_SFX,
 		"parry": PARRY_SFX,
 		"dash": DASH_SFX,
-		"footstep": FOOTSTEP_SFX,
+		"footstep": _step_pool(DUST_STEPS),
 		"hurt": HURT_SFX
 	}
 	for key in streams:
 		var sound := AudioStreamPlayer.new()
 		sound.name = "SFX_" + key
 		sound.stream = streams[key]
-		sound.volume_db = -3.0 if key != "footstep" else -8.0
+		sound.volume_db = -3.0 if key != "footstep" else -6.0
 		sound.bus = "SFX"
 		add_child(sound)
 		sfx_players[key] = sound
@@ -370,6 +429,16 @@ func _spawn_impact(point: Vector3, normal: Vector3, hit_enemy: bool) -> void:
 
 func _reload() -> void:
 	hero.request_reload()
+	if hero.busy == "reload" and randf() < 0.4 and _enemy_near(12.0):
+		var scene := get_tree().current_scene
+		if scene and scene.has_method("eli_says"):
+			scene.eli_says("eli_reload")
+
+func _enemy_near(radius: float) -> bool:
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e.get("active") and not e.get("dead") and global_position.distance_to(e.global_position) < radius:
+			return true
+	return false
 
 func add_reserve(amount: int) -> void:
 	reserve_ammo += amount

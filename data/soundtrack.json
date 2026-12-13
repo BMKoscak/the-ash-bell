@@ -1,0 +1,62 @@
+[
+ {
+  "title": "The Ash Bell",
+  "file": "res://audio/red_hollow_theme.wav",
+  "ost": "01 - The Ash Bell.mp3",
+  "note": "Main theme. Title screen."
+ },
+ {
+  "title": "Ash on the Wind",
+  "file": "res://audio/ash_on_the_wind.ogg",
+  "ost": "02 - Ash on the Wind.mp3",
+  "note": "Red Hollow after dark."
+ },
+ {
+  "title": "Dust on Main Street",
+  "file": "res://audio/dust_on_main_street.mp3",
+  "ost": "03 - Dust on Main Street.mp3",
+  "note": "The long walk into town."
+ },
+ {
+  "title": "Six Chambers",
+  "file": "res://audio/six_chambers.ogg",
+  "ost": "04 - Six Chambers.mp3",
+  "note": "When the dead come in numbers."
+ },
+ {
+  "title": "The Cinder Marshal",
+  "file": "res://audio/the_cinder_marshal.mp3",
+  "ost": "05 - The Cinder Marshal.mp3",
+  "note": "Boss: the law that would not stay buried."
+ },
+ {
+  "title": "Boot Hill Rises",
+  "file": "res://audio/boot_hill_rises.ogg",
+  "ost": "06 - Boot Hill Rises.mp3",
+  "note": "Holding the chapel."
+ },
+ {
+  "title": "Below the Red Vein",
+  "file": "res://audio/below_the_red_vein.wav",
+  "ost": "07 - Below the Red Vein.mp3",
+  "note": "The cage goes down."
+ },
+ {
+  "title": "The Red Vein",
+  "file": "res://audio/the_red_vein.ogg",
+  "ost": "08 - The Red Vein.mp3",
+  "note": "Deep in the Tolland mine."
+ },
+ {
+  "title": "The Foreman Below",
+  "file": "res://audio/the_foreman_below.mp3",
+  "ost": "09 - The Foreman Below.mp3",
+  "note": "Boss: the shift that never ended."
+ },
+ {
+  "title": "Mara Is Alive",
+  "file": "res://audio/mara_is_alive.mp3",
+  "ost": "10 - Mara Is Alive.mp3",
+  "note": "Three knocks."
+ }
+]

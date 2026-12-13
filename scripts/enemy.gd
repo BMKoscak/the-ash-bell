@@ -5,6 +5,21 @@ signal died
 const GRAVITY := 22.0
 const BOSS_WINDUP_SFX = preload("res://audio/sfx/boss_windup.wav")
 const BOSS_IMPACT_SFX = preload("res://audio/sfx/boss_impact.wav")
+const HUSK_GROANS := [preload("res://audio/sfx/husk_groan_0.wav"), preload("res://audio/sfx/husk_groan_1.wav")]
+const HUSK_ATTACK_SFX = preload("res://audio/sfx/husk_attack.wav")
+const HUSK_HIT_SFX = preload("res://audio/sfx/husk_hit.wav")
+const HUSK_DEATH_SFX = preload("res://audio/sfx/husk_death.wav")
+const FOREMAN_ROAR_SFX = preload("res://audio/sfx/foreman_roar.wav")
+const HUSK_STEPS := [preload("res://audio/sfx/husk_step_0.wav"), preload("res://audio/sfx/husk_step_1.wav"), preload("res://audio/sfx/husk_step_2.wav"), preload("res://audio/sfx/husk_step_3.wav")]
+const BOOT_STEPS := [preload("res://audio/sfx/step_dust_0.wav"), preload("res://audio/sfx/step_dust_1.wav"), preload("res://audio/sfx/step_dust_2.wav"), preload("res://audio/sfx/step_dust_3.wav"), preload("res://audio/sfx/step_dust_4.wav"), preload("res://audio/sfx/step_dust_5.wav")]
+var voice_audio: AudioStreamPlayer3D
+var step_audio: AudioStreamPlayer3D
+var _groan_timer := 0.0
+var _taunt_timer := 9.0
+## Spoken lines per boss: taunts mid-fight, one line as they fall.
+const TAUNTS := {"marshal": ["res://audio/vo/marshal_taunt_0.ogg", "res://audio/vo/marshal_taunt_1.ogg"], "foreman": ["res://audio/vo/foreman_taunt_0.ogg"]}
+const DEATH_LINES := {"marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg"}
+var _step_dist := 0.0
 var player: CharacterBody3D
 var health := 120
 var archetype := "marshal"
@@ -83,6 +98,9 @@ func _ready() -> void:
 	boss_audio.unit_size = 8.0
 	boss_audio.max_distance = 42.0
 	add_child(boss_audio)
+	voice_audio = _make_emitter("Voice", -2.0, 9.0, 48.0)
+	step_audio = _make_emitter("Footsteps", -9.0, 4.0, 22.0)
+	_groan_timer = _rng.randf_range(1.0, 6.0)
 	pivot = Node3D.new()
 	pivot.position.y = 0.93
 	add_child(pivot)
@@ -142,13 +160,14 @@ func _physics_process(delta: float) -> void:
 			state = "windup"
 			timer = windup_duration
 			pivot.rotation.x = -0.18
-			_play_boss_sound(BOSS_WINDUP_SFX, 0.97, 1.03)
+			_say(_attack_voice())
 
 	if is_on_floor():
 		velocity.y = 0.0
 	else:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
+	_sound_tick(delta, Vector2(velocity.x, velocity.z).length())
 	_update_attack_telegraph()
 	_update_anim()
 
@@ -169,7 +188,10 @@ func take_damage(amount: int) -> void:
 	if dead:
 		return
 	health -= amount
-	_play_boss_sound(BOSS_IMPACT_SFX, 0.98, 1.06)
+	if archetype == "husk":
+		_play_boss_sound(HUSK_HIT_SFX, 0.92, 1.1)
+	else:
+		_play_boss_sound(HUSK_HIT_SFX, 0.7, 0.8)
 	_flash_hurt()
 	if state == "windup":
 		state = "recover"
@@ -210,9 +232,72 @@ func _play_boss_sound(stream: AudioStream, pitch_min: float, pitch_max: float) -
 	boss_audio.pitch_scale = _rng.randf_range(pitch_min, pitch_max)
 	boss_audio.play()
 
+func _make_emitter(n: String, db: float, unit: float, max_d: float) -> AudioStreamPlayer3D:
+	var a := AudioStreamPlayer3D.new()
+	a.name = n
+	a.volume_db = db
+	a.bus = "SFX"
+	a.unit_size = unit
+	a.max_distance = max_d
+	a.attenuation_filter_cutoff_hz = 6000.0
+	add_child(a)
+	return a
+
+## Voice pitch per archetype: bosses sit lower and heavier than husks.
+func _voice_pitch() -> float:
+	match archetype:
+		"marshal": return _rng.randf_range(0.72, 0.8)
+		"foreman": return _rng.randf_range(0.85, 0.95)
+	return _rng.randf_range(0.88, 1.12)
+
+func _say(stream: AudioStream, interrupt := true, pitch := -1.0) -> void:
+	if voice_audio == null or (voice_audio.playing and not interrupt):
+		return
+	voice_audio.stream = stream
+	voice_audio.pitch_scale = pitch if pitch > 0.0 else _voice_pitch()
+	voice_audio.play()
+
+func _attack_voice() -> AudioStream:
+	match archetype:
+		"husk": return HUSK_ATTACK_SFX
+		"foreman": return FOREMAN_ROAR_SFX
+	return BOSS_WINDUP_SFX
+
+func _sound_tick(delta: float, moving_speed: float) -> void:
+	if dead:
+		return
+	if TAUNTS.has(archetype):
+		_taunt_timer -= delta
+		if _taunt_timer <= 0.0 and state == "approach" and not voice_audio.playing:
+			_taunt_timer = _rng.randf_range(14.0, 22.0)
+			var pick: String = TAUNTS[archetype][_rng.randi() % TAUNTS[archetype].size()]
+			_say(load(pick), false, 1.0)
+			return
+	_groan_timer -= delta
+	if _groan_timer <= 0.0 and state == "approach" and archetype == "husk":
+		_groan_timer = _rng.randf_range(4.0, 9.0) if archetype == "husk" else _rng.randf_range(7.0, 12.0)
+		var g: AudioStream = HUSK_GROANS[_rng.randi() % HUSK_GROANS.size()] if archetype != "foreman" else FOREMAN_ROAR_SFX
+		_say(g, false)
+	if moving_speed > 0.3 and is_on_floor():
+		_step_dist += moving_speed * delta
+		var stride := 0.75 if archetype == "husk" else 0.95
+		if _step_dist >= stride:
+			_step_dist = 0.0
+			var pool: Array = HUSK_STEPS if archetype == "husk" else BOOT_STEPS
+			step_audio.stream = pool[_rng.randi() % pool.size()]
+			step_audio.pitch_scale = _rng.randf_range(0.85, 1.0) if archetype != "husk" else _rng.randf_range(0.9, 1.1)
+			step_audio.volume_db = -9.0 if archetype == "husk" else -5.0
+			step_audio.play()
+
 func _die() -> void:
 	if dead:
 		return
+	if archetype == "husk":
+		_say(HUSK_DEATH_SFX, true)
+	else:
+		_play_boss_sound(HUSK_DEATH_SFX, 0.62, 0.7)
+		if DEATH_LINES.has(archetype):
+			_say(load(DEATH_LINES[archetype]), true, 1.0)
 	dead = true
 	state = "dead"
 	velocity = Vector3.ZERO

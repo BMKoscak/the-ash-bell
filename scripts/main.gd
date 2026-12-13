@@ -46,18 +46,28 @@ const FRONTIER_BARBER_SCENE = preload("res://assets/models/vinish_cc_by/wild-wes
 const FRONTIER_DEPOT_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/train-depot.glb")
 const FRONTIER_WATER_TOWER_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/water-tower.glb")
 const FRONTIER_OUTHOUSE_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/outhouse.glb")
-const ASH_BELL_SCENE = preload("res://assets/models/red_hollow_ash_bell.glb")
 const ORE_CART_SCENE = preload("res://assets/models/red_hollow_ore_cart.glb")
 const BELL_TOLL_SFX = preload("res://audio/sfx/bell_toll.wav")
 const DEEP_KNOCK_SFX = preload("res://audio/sfx/deep_knock.wav")
 const TITLE_MUSIC_PATH := "res://audio/red_hollow_theme.wav"
-const TOWN_MUSIC_PATH := "res://audio/dust_on_main_street.mp3"
+const TOWN_MUSIC_PATH := "res://audio/ash_on_the_wind.ogg"
+const HUSK_COMBAT_MUSIC_PATH := "res://audio/six_chambers.ogg"
+const SIEGE_MUSIC_PATH := "res://audio/boot_hill_rises.ogg"
 const MARSHAL_MUSIC_PATH := "res://audio/the_cinder_marshal.mp3"
-const MINE_MUSIC_PATH := "res://audio/below_the_red_vein.wav"
+const MINE_MUSIC_PATH := "res://audio/the_red_vein.ogg"
 const FOREMAN_MUSIC_PATH := "res://audio/the_foreman_below.mp3"
 const ENDING_MUSIC_PATH := "res://audio/mara_is_alive.mp3"
 const TOWN_AMBIENCE_PATH := "res://audio/sfx/red_hollow_wind_loop.wav"
 const MINE_AMBIENCE_PATH := "res://audio/sfx/red_vein_mine_loop.wav"
+const GRAVE_RISE_SFX = preload("res://audio/sfx/grave_rise.wav")
+const AMMO_PICKUP_SFX = preload("res://audio/sfx/ammo_pickup.wav")
+const CROW_SFX = preload("res://audio/sfx/crow_caws.wav")
+const DISTANT_MOANS_SFX = preload("res://audio/sfx/husk_groan_2.wav")
+const LANTERN_FIRE_SFX = preload("res://audio/sfx/lantern_fire.wav")
+var _ambient_timer := 8.0
+var _eli_voice: AudioStreamPlayer
+var _eli_cooldown := 0.0
+var _lowhp_said := false
 
 var player: CharacterBody3D
 var marshal: CharacterBody3D
@@ -66,6 +76,9 @@ var world_environment: WorldEnvironment
 var sun_light: DirectionalLight3D
 var mara_actor: Node3D
 var ash_bell_node: Node3D
+var bell_pitch := 1.0
+var _bell_light: OmniLight3D
+var _bell_light_base := 1.0
 var canvas: CanvasLayer
 var hud: Control
 var pause_menu: Control
@@ -123,6 +136,7 @@ func _ready() -> void:
 		_setup_mine()
 	else:
 		_build_town()
+		NightTown.apply(self, world_environment.environment, sun_light, level_root)
 	_begin_chapter()
 
 func _register_inputs() -> void:
@@ -361,19 +375,42 @@ func _build_ash_bell_display() -> void:
 	_add_box("Ash Bell stone plinth", Vector3(1.8, 0.38, 1.55), bell_position + Vector3(0.0, 0.19, 0.0), Color(0.34, 0.29, 0.24), false)
 	_add_box("Bell oak support", Vector3(0.16, 2.55, 0.16), bell_position + Vector3(-0.88, 1.45, 0.0), Color(0.23, 0.15, 0.10), false)
 	_add_box("Bell oak support", Vector3(0.16, 2.55, 0.16), bell_position + Vector3(0.88, 1.45, 0.0), Color(0.23, 0.15, 0.10), false)
-	_add_box("Bell crossbeam", Vector3(2.0, 0.18, 0.18), bell_position + Vector3(0.0, 2.7, 0.0), Color(0.23, 0.15, 0.10), false)
-	var ash_bell := ASH_BELL_SCENE.instantiate() as Node3D
-	ash_bell.name = "Ash Bell · custom Blender asset"
-	ash_bell.position = bell_position + Vector3(0.0, 1.9, 0.0)
-	level_root.add_child(ash_bell)
-	ash_bell_node = ash_bell
-	_add_box("Bell rope", Vector3(0.045, 1.0, 0.045), bell_position + Vector3(0.0, 1.05, 0.0), Color(0.36, 0.20, 0.09), false)
+	_spawn_ash_bell(bell_position + Vector3(0.0, 2.725, 0.0))
 	var bell_light := OmniLight3D.new()
 	bell_light.position = bell_position + Vector3(0.0, 2.05, 0.0)
 	bell_light.light_color = PALETTE.glow
 	bell_light.light_energy = 1.1
 	bell_light.omni_range = 6.0
 	add_child(bell_light)
+	_bell_light = bell_light
+	_bell_light_base = bell_light.light_energy
+
+## The scanned bronze bell on its oak beam; every strike of its clapper tolls, flares the
+## bell light and shakes a running cutscene camera.
+func _spawn_ash_bell(at: Vector3) -> void:
+	var bell := AshBell.new()
+	bell.name = "Ash Bell"
+	bell.position = at
+	level_root.add_child(bell)
+	ash_bell_node = bell
+	var voice := AudioStreamPlayer3D.new()
+	voice.stream = BELL_TOLL_SFX
+	voice.bus = "SFX"
+	voice.unit_size = 14.0
+	voice.max_distance = 160.0
+	voice.position = Vector3(0, -0.6, 0)
+	bell.add_child(voice)
+	bell.struck.connect(func(strength: float) -> void:
+		voice.pitch_scale = bell_pitch * randf_range(0.985, 1.015)
+		voice.volume_db = linear_to_db(clampf(0.35 + strength, 0.35, 1.3))
+		voice.play()
+		if is_instance_valid(_director):
+			_director.kick(0.08 + strength * 0.16)
+		if is_instance_valid(_bell_light):
+			_bell_light.light_energy = _bell_light_base * (1.0 + strength * 1.6)
+			create_tween().tween_property(_bell_light, "light_energy", _bell_light_base, 0.9)
+	)
+
 
 func _build_sheriff_office() -> void:
 	var office := SHERIFF_OFFICE_SCENE.instantiate() as Node3D
@@ -489,12 +526,7 @@ func _build_chapel() -> void:
 	_add_box("Chapel steeple", Vector3(2.0, 4.3, 2.0), Vector3(0.0, 11.0, z + 5.2), Color(0.38, 0.33, 0.27))
 	_add_box("Steeple cap", Vector3(3.1, 0.3, 3.1), Vector3(0.0, 13.2, z + 5.2), roof)
 	_add_cylinder("Chapel cross", 0.10, 2.2, Vector3(0.0, 14.2, z + 5.2), Color(0.71, 0.57, 0.34), null, 8)
-	var ash_bell := ASH_BELL_SCENE.instantiate() as Node3D
-	ash_bell.name = "Ash Bell · custom Blender asset"
-	ash_bell.position = bell_position + Vector3(0.0, 1.85, 0.0)
-	level_root.add_child(ash_bell)
-	ash_bell_node = ash_bell
-	_add_box("Bell rope", Vector3(0.06, 1.15, 0.06), bell_position + Vector3(0.0, 1.15, 0.0), Color(0.36, 0.20, 0.09), false)
+	_spawn_ash_bell(bell_position + Vector3(0.0, 2.725, 0.0))
 	_add_box("Altar", Vector3(3.2, 1.0, 1.0), Vector3(0.0, 0.5, -38.5), Color(0.25, 0.17, 0.12))
 	var bell_light := OmniLight3D.new()
 	bell_light.position = bell_position + Vector3(0.0, 2.0, 0.0)
@@ -502,6 +534,8 @@ func _build_chapel() -> void:
 	bell_light.light_energy = 1.7
 	bell_light.omni_range = 8.0
 	add_child(bell_light)
+	_bell_light = bell_light
+	_bell_light_base = bell_light.light_energy
 	_add_sign("CHAPEL", Vector3(0.0, 7.15, z + 9.15), 48, Color(0.91, 0.73, 0.49))
 
 func _build_water_tower() -> void:
@@ -981,6 +1015,7 @@ func _add_lantern(position_value: Vector3) -> void:
 	light.shadow_enabled = true
 	level_root.add_child(light)
 	_register_lantern_light(light)
+	_attach_lantern_sound(lantern)
 
 func _register_lantern_light(light: OmniLight3D) -> void:
 	light.set_meta("base_energy", light.light_energy)
@@ -1247,6 +1282,8 @@ func _start_game() -> void:
 	hud.visible = true
 	hud.set_location("%s  ·  %s" % [info.name, info.place])
 	hud.show_title_card(info.name, info.title)
+	if chapter == 2:
+		get_tree().create_timer(6.0).timeout.connect(func(): eli_says("eli_mara_call", true))
 	if chapter == 1:
 		_set_objective("Defeat the Cinder Marshal", false)
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
@@ -1320,6 +1357,26 @@ func _resume() -> void:
 func _on_enemy_hit_confirmed(killed: bool) -> void:
 	if game_started:
 		hud.hit_marker(killed)
+		if killed and randf() < 0.3:
+			eli_says("eli_kill_%d" % (randi() % 2))
+
+## Eli's own voice, in his head: one line at a time, never chattering.
+func eli_says(line: String, force := false) -> void:
+	var path := "res://audio/vo/%s.ogg" % line
+	if not ResourceLoader.exists(path):
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if not force and (now < _eli_cooldown or (_eli_voice and _eli_voice.playing)):
+		return
+	if _eli_voice == null:
+		_eli_voice = AudioStreamPlayer.new()
+		_eli_voice.name = "Eli voice"
+		_eli_voice.bus = "Cinematic"
+		_eli_voice.volume_db = -1.0
+		add_child(_eli_voice)
+	_eli_voice.stream = load(path)
+	_eli_voice.play()
+	_eli_cooldown = now + 8.0
 
 func _process(_delta: float) -> void:
 	_update_lantern_flicker(_delta)
@@ -1330,6 +1387,8 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(marshal):
 		return
 	_update_husks()
+	_update_ambient_events(_delta)
+	_update_pack_music(_delta)
 	if not boss_revealed and not bool(marshal.get("dead")):
 		if player.global_position.distance_to(marshal.global_position) <= (15.0 if chapter == 1 else 22.0):
 			_reveal_boss()
@@ -1371,6 +1430,7 @@ func _process(_delta: float) -> void:
 func _take_ammo(index: int) -> void:
 	if ammo_cache_taken[index]:
 		return
+	play_sfx_at(AMMO_PICKUP_SFX, ammo_cache_positions[index] + Vector3(0, 1, 0), -2.0)
 	ammo_cache_taken[index] = true
 	player.add_reserve(12)
 	var cache := level_root.get_node_or_null("Ammo cache %d" % (index + 1))
@@ -1403,8 +1463,8 @@ func _ring_bell() -> void:
 
 var husks: Array = []
 const HUSK_POINTS := {
-	1: [Vector3(-4.0, 1.0, 7.0), Vector3(4.5, 1.0, 4.0), Vector3(-3.0, 1.0, -7.0), Vector3(3.5, 1.0, -10.0), Vector3(-5.5, 1.0, 1.0)],
-	2: [Vector3(-2.0, 1.0, 9.0), Vector3(2.5, 1.0, 4.0), Vector3(-1.5, 1.0, -3.0), Vector3(2.0, 1.0, -8.0)],
+	1: [Vector3(-4.0, 0.0, 7.0), Vector3(4.5, 0.0, 4.0), Vector3(-3.0, 0.0, -7.0), Vector3(3.5, 0.0, -10.0), Vector3(-5.5, 0.0, 1.0)],
+	2: [Vector3(-2.0, 0.0, 9.0), Vector3(2.5, 0.0, 4.0), Vector3(-1.5, 0.0, -3.0), Vector3(2.0, 0.0, -8.0)],
 }
 
 ## "The dead got up to listen": shambling townsfolk between Eli and the boss.
@@ -1424,12 +1484,21 @@ func _make_husk(pt: Vector3, i: int) -> Node3D:
 	e.set("archetype", "husk")
 	e.set("husk_model", models[i % models.size()])
 	add_child(e)
-	e.global_position = pt
+	e.global_position = _ground_at(pt)
 	e.rotation.y = randf() * TAU
 	e.setup(player)
 	e.set_active(false)
 	husks.append(e)
 	return e
+
+
+## Drops a point onto whatever floor is under it, so nothing hovers before it wakes.
+func _ground_at(pt: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(pt + Vector3(0, 2.0, 0), pt - Vector3(0, 6.0, 0))
+	q.collision_mask = 1
+	var hit := space.intersect_ray(q)
+	return hit.position if hit else Vector3(pt.x, 0.0, pt.z)
 
 
 func _live_husks() -> Array:
@@ -1573,7 +1642,7 @@ func _update_siege(delta: float) -> void:
 	if siege_state == 0:
 		if player.global_position.distance_to(bell_position) < 13.0:
 			siege_state = 1
-			_set_music_track(MARSHAL_MUSIC_PATH, TOWN_MUSIC_PATH)
+			_set_music_track(SIEGE_MUSIC_PATH, MARSHAL_MUSIC_PATH)
 			_set_objective("Hold the chapel: the dead are coming for the bell (1/3)")
 			hud.show_message("The street fills with the dead.", 3.0)
 			_spawn_siege_wave(1)
@@ -1598,6 +1667,8 @@ func _update_siege(delta: float) -> void:
 	_siege_pause = 2.5
 	_set_objective("Hold the chapel: the dead are coming for the bell (%d/3)" % siege_state)
 	hud.show_message("Boot Hill is moving." if siege_state == 2 else "All of them. Every grave.", 3.0)
+	if siege_state == 2:
+		eli_says("eli_graves", true)
 	get_tree().create_timer(2.5).timeout.connect(func() -> void:
 		if game_started:
 			_spawn_siege_wave(siege_state))
@@ -1628,6 +1699,68 @@ func _spawn_siege_wave(n: int) -> void:
 		k += 1
 
 
+var _pack_calm := 0.0
+## Outside boss fights and the siege, a pack of hunting husks gets its own fight music.
+func _update_pack_music(delta: float) -> void:
+	if combat_music_started or (siege_state >= 1 and siege_state < SIEGE_DONE):
+		return
+	var hunting := 0
+	for e in _live_husks():
+		if e.get("active") and player.global_position.distance_to(e.global_position) < 18.0:
+			hunting += 1
+	var explore := TOWN_MUSIC_PATH if chapter == 1 else MINE_MUSIC_PATH
+	if hunting >= 2:
+		_pack_calm = 0.0
+		_set_music_track(HUSK_COMBAT_MUSIC_PATH, explore)
+	elif active_music_path == HUSK_COMBAT_MUSIC_PATH:
+		_pack_calm += delta
+		if _pack_calm > 6.0:
+			_set_music_track(explore, TITLE_MUSIC_PATH)
+
+## One-shot positional sound that frees itself when done.
+func play_sfx_at(stream: AudioStream, pos: Vector3, db := 0.0, pitch := 1.0, unit := 10.0) -> void:
+	var a := AudioStreamPlayer3D.new()
+	a.stream = stream
+	a.bus = "SFX"
+	a.volume_db = db
+	a.pitch_scale = pitch
+	a.unit_size = unit
+	a.max_distance = 120.0
+	add_child(a)
+	a.global_position = pos
+	a.finished.connect(a.queue_free)
+	a.play()
+
+## Life in the background: crows in town, the dead moaning somewhere out of sight.
+func _update_ambient_events(delta: float) -> void:
+	_ambient_timer -= delta
+	if _ambient_timer > 0.0 or not is_instance_valid(player):
+		return
+	_ambient_timer = randf_range(14.0, 30.0)
+	var ang := randf() * TAU
+	var far := player.global_position + Vector3(cos(ang), 0.0, sin(ang)) * randf_range(18.0, 34.0)
+	var husks_alive := get_tree().get_nodes_in_group("enemy").filter(func(n): return n.get("archetype") == "husk" and not n.get("dead")).size()
+	if husks_alive > 0 and randf() < 0.55:
+		play_sfx_at(DISTANT_MOANS_SFX, far + Vector3(0, 2, 0), -6.0, randf_range(0.85, 1.05), 16.0)
+	elif chapter == 1:
+		play_sfx_at(CROW_SFX, far + Vector3(0, 7, 0), -8.0, randf_range(0.95, 1.05), 14.0)
+
+## Gives a lantern its hiss and crackle, heard only up close.
+func _attach_lantern_sound(lamp: Node3D) -> void:
+	var a := AudioStreamPlayer3D.new()
+	a.name = "Lantern hiss"
+	var w := LANTERN_FIRE_SFX as AudioStreamWAV
+	if w and w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = int(w.get_length() * w.mix_rate)
+	a.stream = LANTERN_FIRE_SFX
+	a.bus = "SFX"
+	a.volume_db = -16.0
+	a.unit_size = 1.6
+	a.max_distance = 9.0
+	a.autoplay = true
+	lamp.add_child(a)
+
 ## A husk claws up out of its grave: starts below the dirt, rises with a burst of dust.
 func _rise_from_grave(e: Node3D, delay: float) -> void:
 	var final := e.global_position
@@ -1635,7 +1768,9 @@ func _rise_from_grave(e: Node3D, delay: float) -> void:
 	_face(e, player.global_position)
 	var tw := create_tween()
 	tw.tween_interval(delay)
-	tw.tween_callback(func() -> void: _dust_puff(final))
+	tw.tween_callback(func() -> void:
+		_dust_puff(final)
+		play_sfx_at(GRAVE_RISE_SFX, final, -2.0, randf_range(0.9, 1.1)))
 	tw.tween_property(e, "global_position", final, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(e) and not e.dead:
@@ -1812,6 +1947,9 @@ func _cine_start() -> CineDirector:
 
 
 func _play_cine(id: String, d: CineDirector) -> void:
+	# Behind black: render every shot once so nothing compiles or streams mid-scene.
+	await Game.fade_to(1.0, 0.25)
+	await d.prewarm()
 	d.run()
 	await Game.play_cutscene(id)
 
@@ -1882,17 +2020,12 @@ func _dust_puff(at: Vector3) -> void:
 
 
 func _swing_bell(start: float, d: CineDirector, swings: int, amp: float, pitch: float) -> void:
-	for k in swings:
-		var at := start + k * 2.1
-		d.sound(at + 0.35, BELL_TOLL_SFX, pitch, 0.0)
-		d.shake(at + 0.35, 0.18)
-		d.beat(at, func() -> void:
-			if is_instance_valid(ash_bell_node):
-				var tw := create_tween()
-				tw.tween_property(ash_bell_node, "rotation:x", amp, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-				tw.tween_property(ash_bell_node, "rotation:x", -amp * 0.8, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-				tw.tween_property(ash_bell_node, "rotation:x", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
-		)
+	# The rope is pulled; the clapper's strikes do the tolling (see AshBell).
+	d.beat(start, func() -> void:
+		bell_pitch = pitch
+		if ash_bell_node is AshBell:
+			(ash_bell_node as AshBell).ring(amp * 1.6, swings * 1.7)
+	)
 
 
 ## Prologue, 34 s: the road into Red Hollow at dusk, the dead standing in the street,
@@ -2032,6 +2165,7 @@ func _on_marshal_died() -> void:
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_objective("Reach the chapel and ring the Ash Bell")
 		hud.show_message("The Marshal falls. The chapel door stands open.", 4.0)
+		get_tree().create_timer(4.5).timeout.connect(func(): eli_says("eli_chapel", true))
 		siege_state = 0
 	else:
 		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
@@ -2041,6 +2175,11 @@ func _on_marshal_died() -> void:
 func _on_health_changed(current: int, maximum: int) -> void:
 	if hud:
 		hud.set_health(current, maximum)
+	if current > 0 and current <= 30 and not _lowhp_said:
+		_lowhp_said = true
+		eli_says("eli_lowhp", true)
+	elif current > 60:
+		_lowhp_said = false
 
 func _on_ammo_changed(clip: int, reserve: int) -> void:
 	if hud:

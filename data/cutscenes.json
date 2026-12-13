@@ -1,429 +1,429 @@
 {
-	"prologue": {
-		"music": "res://audio/red_hollow_theme.wav",
-		"shots": [
-			{
-				"image": "res://assets/cutscenes/prologue_1.jpg",
-				"seconds": 9.0,
-				"zoom": [
-					1.0,
-					1.1
-				],
-				"pan": [
-					[
-						0.0,
-						0.0
-					],
-					[
-						-0.02,
-						0.0
-					]
-				]
-			},
-			{
-				"image": "res://assets/cutscenes/prologue_2.jpg",
-				"seconds": 8.0,
-				"zoom": [
-					1.12,
-					1.02
-				],
-				"pan": [
-					[
-						0.01,
-						0.0
-					],
-					[
-						0.0,
-						0.0
-					]
-				]
-			},
-			{
-				"image": "res://assets/cutscenes/prologue_3.jpg",
-				"seconds": 8.0,
-				"zoom": [
-					1.0,
-					1.14
-				],
-				"pan": [
-					[
-						0.0,
-						0.02
-					],
-					[
-						0.0,
-						-0.01
-					]
-				]
-			},
-			{
-				"image": "res://assets/cutscenes/prologue_4.jpg",
-				"seconds": 11.0,
-				"zoom": [
-					1.02,
-					1.1
-				],
-				"pan": [
-					[
-						0.0,
-						0.0
-					],
-					[
-						0.0,
-						0.0
-					]
-				]
-			}
-		],
-		"lines": [
-			{
-				"at": 1.0,
-				"for": 4.0,
-				"who": "Eli",
-				"text": "Mara's letter came three days late."
-			},
-			{
-				"at": 5.2,
-				"for": 3.4,
-				"who": "Eli",
-				"text": "\"Don't come,\" it said. \"The bell is wrong.\""
-			},
-			{
-				"at": 9.6,
-				"for": 6.6,
-				"who": "Eli",
-				"text": "Three nights ago my sister walked into the old Tolland mine. Nobody followed her."
-			},
-			{
-				"at": 17.4,
-				"for": 6.2,
-				"who": "Eli",
-				"text": "Last night the chapel bell rang. Nobody was pulling the rope."
-			},
-			{
-				"at": 25.6,
-				"for": 3.6,
-				"who": "Eli",
-				"text": "And the dead got up to listen."
-			}
-		],
-		"card": {
-			"at": 27.5,
-			"for": 6.0,
-			"kicker": "Chapter I",
-			"title": "The Ash Bell",
-			"sub": "Red Hollow, Arizona Territory  ·  1891"
-		},
-		"length": 34.0,
-		"live": true
-	},
-	"marshal_reveal": {
-		"shots": [
-			{
-				"image": "res://assets/cutscenes/marshal_reveal_1.jpg",
-				"seconds": 8.0,
-				"zoom": [
-					1.18,
-					1.0
-				],
-				"pan": [
-					[
-						0.0,
-						0.0
-					],
-					[
-						0.0,
-						0.0
-					]
-				]
-			}
-		],
-		"lines": [
-			{
-				"at": 3.4,
-				"for": 4.6,
-				"who": "The Cinder Marshal",
-				"text": "Chapel's closed, stranger. That bell is spoken for."
-			}
-		],
-		"length": 8.5,
-		"live": true
-	},
-	"bell_rung": {
-		"music": "res://audio/red_hollow_theme.wav",
-		"music_from": 30.0,
-		"shots": [
-			{
-				"image": "res://assets/cutscenes/bell_rung_1.jpg",
-				"seconds": 7.0,
-				"zoom": [
-					1.0,
-					1.08
-				],
-				"pan": [
-					[
-						0.0,
-						0.0
-					],
-					[
-						0.0,
-						0.01
-					]
-				]
-			},
-			{
-				"image": "res://assets/cutscenes/bell_rung_2.jpg",
-				"seconds": 7.0,
-				"zoom": [
-					1.1,
-					1.0
-				],
-				"pan": [
-					[
-						0.0,
-						0.0
-					],
-					[
-						0.0,
-						0.0
-					]
-				]
-			},
-			{
-				"image": "res://assets/cutscenes/bell_rung_3.jpg",
-				"seconds": 8.0,
-				"zoom": [
-					1.0,
-					1.12
-				],
-				"pan": [
-					[
-						0.0,
-						0.0
-					],
-					[
-						0.0,
-						0.0
-					]
-				]
-			}
-		],
-		"lines": [
-			{
-				"at": 7.5,
-				"for": 4.0,
-				"who": "",
-				"text": "Every dead thing in the street folds to ash."
-			},
-			{
-				"at": 15.0,
-				"for": 3.0,
-				"who": "Eli",
-				"text": "Three knocks."
-			},
-			{
-				"at": 18.2,
-				"for": 4.0,
-				"who": "Eli",
-				"text": "Like when we were kids. She's alive."
-			}
-		],
-		"length": 23.0,
-		"live": true
-	},
-	"descent": {
-		"music": "res://audio/below_the_red_vein.wav",
-		"shots": [
-			{
-				"image": "res://assets/cutscenes/descent_1.jpg",
-				"seconds": 8.0,
-				"zoom": [
-					1.0,
-					1.1
-				],
-				"pan": [
-					[
-						0.0,
-						-0.02
-					],
-					[
-						0.0,
-						0.02
-					]
-				]
-			},
-			{
-				"image": "res://assets/cutscenes/descent_2.jpg",
-				"seconds": 9.0,
-				"zoom": [
-					1.08,
-					1.0
-				],
-				"pan": [
-					[
-						0.0,
-						0.0
-					],
-					[
-						0.0,
-						0.0
-					]
-				]
-			}
-		],
-		"lines": [
-			{
-				"at": 2.0,
-				"for": 4.6,
-				"who": "Eli",
-				"text": "Whatever rang that bell, it's down here with her."
-			}
-		],
-		"card": {
-			"at": 9.5,
-			"for": 6.5,
-			"kicker": "Chapter II",
-			"title": "The Red Vein",
-			"sub": "Beneath Red Hollow"
-		},
-		"length": 16.5,
-		"live": true
-	},
-	"foreman_reveal": {
-		"shots": [
-			{
-				"image": "res://assets/cutscenes/foreman_reveal_1.jpg",
-				"seconds": 8.0,
-				"zoom": [
-					1.0,
-					1.15
-				],
-				"pan": [
-					[
-						0.0,
-						0.0
-					],
-					[
-						0.0,
-						0.0
-					]
-				]
-			}
-		],
-		"lines": [
-			{
-				"at": 1.5,
-				"for": 3.0,
-				"who": "Mara",
-				"text": "Eli! Behind the lamp!"
-			},
-			{
-				"at": 4.8,
-				"for": 3.0,
-				"who": "Mara",
-				"text": "Don't let him ring it!"
-			}
-		],
-		"length": 8.5,
-		"live": true
-	},
-	"ending": {
-		"music": "res://audio/mara_is_alive.mp3",
-		"shots": [
-			{
-				"image": "res://assets/cutscenes/ending_1.jpg",
-				"seconds": 8.0,
-				"zoom": [
-					1.0,
-					1.08
-				],
-				"pan": [
-					[
-						0.0,
-						0.0
-					],
-					[
-						0.0,
-						0.0
-					]
-				]
-			},
-			{
-				"image": "res://assets/cutscenes/ending_2.jpg",
-				"seconds": 10.0,
-				"zoom": [
-					1.1,
-					1.0
-				],
-				"pan": [
-					[
-						0.0,
-						0.0
-					],
-					[
-						0.0,
-						0.0
-					]
-				]
-			},
-			{
-				"image": "res://assets/cutscenes/ending_3.jpg",
-				"seconds": 12.0,
-				"zoom": [
-					1.0,
-					1.15
-				],
-				"pan": [
-					[
-						0.0,
-						0.0
-					],
-					[
-						0.0,
-						0.0
-					]
-				]
-			}
-		],
-		"lines": [
-			{
-				"at": 1.5,
-				"for": 2.4,
-				"who": "Mara",
-				"text": "You came."
-			},
-			{
-				"at": 4.2,
-				"for": 2.8,
-				"who": "Eli",
-				"text": "You told me not to."
-			},
-			{
-				"at": 8.4,
-				"for": 4.6,
-				"who": "Mara",
-				"text": "This was in the Foreman's hand. Same mark as the chapel bell."
-			},
-			{
-				"at": 13.4,
-				"for": 4.4,
-				"who": "Mara",
-				"text": "It isn't under the town, Eli. It's under the town that was here first."
-			},
-			{
-				"at": 19.5,
-				"for": 3.5,
-				"who": "",
-				"text": "Somewhere deep in the rock, a bell rings once."
-			}
-		],
-		"card": {
-			"at": 23.0,
-			"for": 5.5,
-			"kicker": "The Ash Bell",
-			"title": "To Be Continued"
-		},
-		"length": 29.0,
-		"live": true
-	}
+ "prologue": {
+  "music": "res://audio/red_hollow_theme.wav",
+  "shots": [
+   {
+    "image": "res://assets/cutscenes/prologue_1.jpg",
+    "seconds": 9.0,
+    "zoom": [
+     1.0,
+     1.1
+    ],
+    "pan": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      -0.02,
+      0.0
+     ]
+    ]
+   },
+   {
+    "image": "res://assets/cutscenes/prologue_2.jpg",
+    "seconds": 8.0,
+    "zoom": [
+     1.12,
+     1.02
+    ],
+    "pan": [
+     [
+      0.01,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "image": "res://assets/cutscenes/prologue_3.jpg",
+    "seconds": 8.0,
+    "zoom": [
+     1.0,
+     1.14
+    ],
+    "pan": [
+     [
+      0.0,
+      0.02
+     ],
+     [
+      0.0,
+      -0.01
+     ]
+    ]
+   },
+   {
+    "image": "res://assets/cutscenes/prologue_4.jpg",
+    "seconds": 11.0,
+    "zoom": [
+     1.02,
+     1.1
+    ],
+    "pan": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "lines": [
+   {
+    "at": 1.0,
+    "for": 4.0,
+    "who": "Eli",
+    "text": "Mara's letter came three days late."
+   },
+   {
+    "at": 5.2,
+    "for": 3.4,
+    "who": "Eli",
+    "text": "\"Don't come,\" it said. \"The bell is wrong.\""
+   },
+   {
+    "at": 9.6,
+    "for": 7.0,
+    "who": "Eli",
+    "text": "Three nights ago my sister walked into the old Tolland mine. Nobody followed her."
+   },
+   {
+    "at": 17.4,
+    "for": 6.2,
+    "who": "Eli",
+    "text": "Last night the chapel bell rang. Nobody was pulling the rope."
+   },
+   {
+    "at": 25.6,
+    "for": 3.6,
+    "who": "Eli",
+    "text": "And the dead got up to listen."
+   }
+  ],
+  "card": {
+   "at": 27.5,
+   "for": 6.0,
+   "kicker": "Chapter I",
+   "title": "The Ash Bell",
+   "sub": "Red Hollow, Arizona Territory  ·  1891"
+  },
+  "length": 34.0,
+  "live": true
+ },
+ "marshal_reveal": {
+  "shots": [
+   {
+    "image": "res://assets/cutscenes/marshal_reveal_1.jpg",
+    "seconds": 8.0,
+    "zoom": [
+     1.18,
+     1.0
+    ],
+    "pan": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "lines": [
+   {
+    "at": 3.4,
+    "for": 5.4,
+    "who": "The Cinder Marshal",
+    "text": "Chapel's closed, stranger. That bell is spoken for."
+   }
+  ],
+  "length": 8.5,
+  "live": true
+ },
+ "bell_rung": {
+  "music": "res://audio/red_hollow_theme.wav",
+  "music_from": 30.0,
+  "shots": [
+   {
+    "image": "res://assets/cutscenes/bell_rung_1.jpg",
+    "seconds": 7.0,
+    "zoom": [
+     1.0,
+     1.08
+    ],
+    "pan": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.01
+     ]
+    ]
+   },
+   {
+    "image": "res://assets/cutscenes/bell_rung_2.jpg",
+    "seconds": 7.0,
+    "zoom": [
+     1.1,
+     1.0
+    ],
+    "pan": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "image": "res://assets/cutscenes/bell_rung_3.jpg",
+    "seconds": 8.0,
+    "zoom": [
+     1.0,
+     1.12
+    ],
+    "pan": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "lines": [
+   {
+    "at": 7.5,
+    "for": 4.0,
+    "who": "",
+    "text": "Every dead thing in the street folds to ash."
+   },
+   {
+    "at": 15.0,
+    "for": 3.0,
+    "who": "Eli",
+    "text": "Three knocks."
+   },
+   {
+    "at": 18.2,
+    "for": 4.0,
+    "who": "Eli",
+    "text": "Like when we were kids. She's alive."
+   }
+  ],
+  "length": 23.0,
+  "live": true
+ },
+ "descent": {
+  "music": "res://audio/below_the_red_vein.wav",
+  "shots": [
+   {
+    "image": "res://assets/cutscenes/descent_1.jpg",
+    "seconds": 8.0,
+    "zoom": [
+     1.0,
+     1.1
+    ],
+    "pan": [
+     [
+      0.0,
+      -0.02
+     ],
+     [
+      0.0,
+      0.02
+     ]
+    ]
+   },
+   {
+    "image": "res://assets/cutscenes/descent_2.jpg",
+    "seconds": 9.0,
+    "zoom": [
+     1.08,
+     1.0
+    ],
+    "pan": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "lines": [
+   {
+    "at": 2.0,
+    "for": 4.6,
+    "who": "Eli",
+    "text": "Whatever rang that bell, it's down here with her."
+   }
+  ],
+  "card": {
+   "at": 9.5,
+   "for": 6.5,
+   "kicker": "Chapter II",
+   "title": "The Red Vein",
+   "sub": "Beneath Red Hollow"
+  },
+  "length": 16.5,
+  "live": true
+ },
+ "foreman_reveal": {
+  "shots": [
+   {
+    "image": "res://assets/cutscenes/foreman_reveal_1.jpg",
+    "seconds": 8.0,
+    "zoom": [
+     1.0,
+     1.15
+    ],
+    "pan": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "lines": [
+   {
+    "at": 1.5,
+    "for": 3.0,
+    "who": "Mara",
+    "text": "Eli! Behind the lamp!"
+   },
+   {
+    "at": 4.8,
+    "for": 3.0,
+    "who": "Mara",
+    "text": "Don't let him ring it!"
+   }
+  ],
+  "length": 8.5,
+  "live": true
+ },
+ "ending": {
+  "music": "res://audio/mara_is_alive.mp3",
+  "shots": [
+   {
+    "image": "res://assets/cutscenes/ending_1.jpg",
+    "seconds": 8.0,
+    "zoom": [
+     1.0,
+     1.08
+    ],
+    "pan": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "image": "res://assets/cutscenes/ending_2.jpg",
+    "seconds": 10.0,
+    "zoom": [
+     1.1,
+     1.0
+    ],
+    "pan": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   },
+   {
+    "image": "res://assets/cutscenes/ending_3.jpg",
+    "seconds": 12.0,
+    "zoom": [
+     1.0,
+     1.15
+    ],
+    "pan": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   }
+  ],
+  "lines": [
+   {
+    "at": 1.5,
+    "for": 2.4,
+    "who": "Mara",
+    "text": "You came."
+   },
+   {
+    "at": 4.2,
+    "for": 2.8,
+    "who": "Eli",
+    "text": "You told me not to."
+   },
+   {
+    "at": 8.4,
+    "for": 4.6,
+    "who": "Mara",
+    "text": "This was in the Foreman's hand. Same mark as the chapel bell."
+   },
+   {
+    "at": 13.4,
+    "for": 5.2,
+    "who": "Mara",
+    "text": "It isn't under the town, Eli. It's under the town that was here first."
+   },
+   {
+    "at": 19.5,
+    "for": 3.5,
+    "who": "",
+    "text": "Somewhere deep in the rock, a bell rings once."
+   }
+  ],
+  "card": {
+   "at": 23.0,
+   "for": 5.5,
+   "kicker": "The Ash Bell",
+   "title": "To Be Continued"
+  },
+  "length": 29.0,
+  "live": true
+ }
 }

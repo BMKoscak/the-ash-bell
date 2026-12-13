@@ -35,6 +35,8 @@ var _skip_hold := 0.0
 var _skip_visible_t := -10.0
 var _done := false
 var _bars: Array[ColorRect] = []
+var _voice: AudioStreamPlayer
+var _spoken := {}
 
 
 func _ready() -> void:
@@ -198,7 +200,7 @@ func _layout() -> void:
 func _process(delta: float) -> void:
 	if _done:
 		return
-	_t += delta
+	_t += minf(delta, CineDirector.MAX_STEP)
 	# Stills: crossfade and drift.
 	for i in _shot_rects.size():
 		var start: float = _shot_starts[i]
@@ -229,9 +231,17 @@ func _process(delta: float) -> void:
 		var at := float(c.get("at", 1.0))
 		var dur := float(c.get("for", 4.0))
 		_card.modulate.a = smoothstep(at, at + 1.2, _t) * (1.0 - smoothstep(at + dur - 1.0, at + dur, _t))
+	# Voice: each line speaks once, from audio/vo/<cutscene>_<index>.ogg when it exists.
+	var lines: Array = data.get("lines", [])
+	for i in lines.size():
+		if not _spoken.has(i) and _t >= float(lines[i].at):
+			_spoken[i] = true
+			_speak("res://audio/vo/%s_%d.ogg" % [cutscene_id, i])
+	if _music and _voice and _voice.playing:
+		_music.volume_db = move_toward(_music.volume_db, -22.0, delta * 30.0)
 	# Subtitles.
 	var line: Dictionary = {}
-	for l in data.get("lines", []):
+	for l in lines:
 		if _t >= float(l.at) and _t < float(l.at) + float(l.get("for", 3.5)):
 			line = l
 	if Settings.get_value("subtitles") and not line.is_empty():
@@ -277,10 +287,25 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _speak(path: String) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	if _voice == null:
+		_voice = AudioStreamPlayer.new()
+		_voice.name = "Voice"
+		_voice.bus = "Cinematic"
+		_voice.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_voice)
+	_voice.stream = load(path)
+	_voice.play()
+
+
 func _finish() -> void:
 	if _done:
 		return
 	_done = true
+	if _voice:
+		_voice.stop()
 	if _video:
 		_video.paused = true
 	finished.emit()

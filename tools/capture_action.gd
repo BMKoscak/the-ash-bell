@@ -58,9 +58,9 @@ func _process(d: float) -> void:
 					p.global_position = best.global_position + Vector3(0, 0, 7.0)
 					p.look_at(Vector3(best.global_position.x, p.global_position.y, best.global_position.z), Vector3.UP)
 					p.rotation.x = 0.0; p.rotation.z = 0.0
-					p.set("look_pitch", 0.02); p.camera.rotation.x = 0.02
-					best.set("process_mode", Node.PROCESS_MODE_DISABLED)
-					print("TARGET ", best.name, " hp=", best.get("health"))
+					p.set("look_pitch", -0.07); p.camera.rotation.x = -0.07
+					best.set_active(false)
+					print("TARGET ", best.name, " hp=", best.get("health"), " at ", best.global_position, " arch=", best.get("archetype"), " player ", p.global_position)
 			"cap": _snap(e[2])
 			"fire": h.request_fire()
 			"ads": h.want_ads = e[2]
