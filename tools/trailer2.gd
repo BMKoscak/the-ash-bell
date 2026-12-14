@@ -1,0 +1,296 @@
+extends Node
+## Trailer shot recorder, take two: keyframed cameras, staged events (graves opening, fires
+## lit, bosses moving, the revolver firing in first person) and no HUD. Record muted with the
+## movie writer so every frame renders at a fixed rate:
+##   Godot --audio-driver Dummy --path . --write-movie shot.avi --fixed-fps 30 \
+##     --resolution 1920x1080 res://tools/trailer2.tscn -- <shot>
+## Recording that matters starts at the "ROLL frame N" print; trim the frames before it.
+
+const S := {
+	# A slow push down Main Street after dark, the dead standing in it, every lamp out.
+	"dark_street": {"ch": 3, "len": 8.0, "husks": "freeze",
+		"cam": [[0.0, Vector3(0.6, 1.5, 25), Vector3(0, 1.6, -20), 44.0], [8.0, Vector3(0.2, 1.45, 14), Vector3(0, 1.7, -20), 40.0]]},
+	# Ground level: a hand breaks the street and a husk hauls itself upright.
+	"rise_close": {"ch": 1, "len": 7.0, "husks": "hide", "bait": Vector3(2.6, 0, 14),
+		"cam": [[0.0, Vector3(1.9, 0.35, 9.4), Vector3(0, 0.4, 7.6), 38.0], [7.0, Vector3(1.6, 0.9, 9.9), Vector3(0, 1.45, 7.8), 36.0]],
+		"ev": [[0.6, "rise", [Vector3(0, 0, 7.6)], true]]},
+	# Boot Hill wakes: four graves open at once under the BOOT HILL board.
+	"graves": {"ch": 1, "len": 8.0, "husks": "hide", "bait": Vector3(30, 0, 30),
+		"cam": [[0.0, Vector3(-7.5, 1.1, -30.5), Vector3(-12, 0.6, -35), 40.0], [8.0, Vector3(-8.6, 1.8, -31.5), Vector3(-12.5, 1.0, -36), 44.0]],
+		"ev": [[0.8, "rise_graves", 5]]},
+	# A signal fire catching: the flame, then the street lamps coming back down the row.
+	"fire_light": {"ch": 3, "len": 7.0, "husks": "freeze",
+		"cam": [[0.0, Vector3(-1.2, 2.0, 11.5), Vector3(-4.2, 2.4, 8.5), 34.0], [7.0, Vector3(-0.4, 1.6, 13.5), Vector3(-4.2, 2.6, 8.5), 42.0]],
+		"ev": [[1.4, "light", 0]]},
+	# The horde: low wide lens, the dead coming straight down the street at the lens.
+	"horde": {"ch": 1, "len": 7.0, "husks": "hunt", "bait": Vector3(0.3, 0, 19.5),
+		"extra": [Vector3(-2, 0, 8), Vector3(2.5, 0, 6), Vector3(-0.5, 0, 4), Vector3(3.5, 0, 1), Vector3(-3.5, 0, 2), Vector3(1, 0, -1)],
+		"cam": [[0.0, Vector3(0.6, 0.55, 18.5), Vector3(0, 1.3, 2), 50.0], [7.0, Vector3(0.6, 0.5, 19.2), Vector3(0, 1.4, 2), 54.0]]},
+	# First person: the revolver works the street.
+	"fp_street": {"ch": 1, "len": 9.0, "husks": "hunt", "fp": true, "bait": Vector3(0, 0, 16),
+		"extra": [Vector3(-2.5, 0, 6), Vector3(2.0, 0, 4), Vector3(0.5, 0, 1)],
+		"ev": [[1.2, "fire"], [2.0, "fire"], [2.9, "fire"], [4.2, "fan"], [6.6, "fire"], [7.4, "fire"]]},
+	# The hero shot: the Colt turned over in the lamplight.
+	"inspect": {"ch": 1, "len": 6.0, "husks": "hide", "fp": true, "bait": Vector3(-5.2, 0, 6.2), "aim_at": Vector3(-5.6, 1.2, 4.0),
+		"ev": [[0.5, "inspect"]]},
+	# Fanning the hammer in the mine: muzzle flashes light the drift.
+	"fp_mine": {"ch": 2, "len": 7.0, "husks": "hunt", "fp": true, "bait": Vector3(0, 0, 18),
+		"extra": [Vector3(-0.8, 0, 9), Vector3(0.9, 0, 7)],
+		"ev": [[1.4, "fan"], [4.4, "fire"], [5.2, "fire"]]},
+	# The Cinder Marshal steps out of the dust toward a low lens.
+	"marshal": {"ch": 1, "len": 7.0, "husks": "hide", "bait": Vector3(0, 0, 40),
+		"boss_at": Vector3(0, 0, -8), "boss_to": Vector3(0, 0, -2.5),
+		"cam": [[0.0, Vector3(0.5, 0.7, 3.5), Vector3(0, 1.6, -6), 34.0], [7.0, Vector3(0.4, 0.8, 2.6), Vector3(0, 1.8, -3), 30.0]],
+		"ev": [[0.0, "boss_walk", 5.0], [5.1, "anim", "taunt"]]},
+	# The Foreman's roar under his lamp.
+	"foreman": {"ch": 2, "len": 6.0, "husks": "hide", "bait": Vector3(0, 0, 30),
+		"cam": [[0.0, "bossf+0.9,1.0,3.4", "boss+0,1.9,0", 40.0], [6.0, "bossf+0.6,1.2,2.5", "boss+0,2.0,0", 34.0]],
+		"ev": [[0.8, "anim", "taunt"]]},
+	# The Undertaker straightens up from a grave and calls the dead out of it.
+	"undertaker": {"ch": 3, "len": 8.0, "husks": "hide", "bait": Vector3(30, 0, 30),
+		"cam": [[0.0, "bossf+1.2,1.2,4.6", "boss+0,1.5,0", 38.0], [8.0, "bossf+0.7,1.4,3.0", "boss+0,1.8,0", 32.0]],
+		"ev": [[1.0, "anim", "taunt"], [4.2, "anim", "summon"], [4.4, "summon"]]},
+	# The Ash Bell swinging on its own.
+	"bell": {"ch": 1, "len": 6.0, "husks": "hide", "bait": Vector3(30, 0, 30),
+		"cam": [[0.0, Vector3(1.8, 1.6, -25.5), Vector3(0, 2.6, -29), 36.0], [6.0, Vector3(1.0, 2.3, -26.0), Vector3(0, 2.8, -29), 30.0]],
+		"ev": [[0.7, "ring"]]},
+	# Red Hollow from above at night.
+	"aerial": {"ch": 1, "len": 9.0, "husks": "freeze", "bait": Vector3(30, 0, 30),
+		"cam": [[0.0, Vector3(18, 13, 32), Vector3(0, 1, -8), 46.0], [9.0, Vector3(7, 9, 22), Vector3(0, 1, -20), 44.0]]},
+	# Down the Red Vein drift.
+	"mine": {"ch": 2, "len": 7.0, "husks": "freeze", "bait": Vector3(0, 0, 40),
+		"cam": [[0.0, Vector3(0.2, 1.7, 22), Vector3(0, 1.5, -10), 52.0], [7.0, Vector3(0, 1.6, 8), Vector3(0, 1.4, -14), 48.0]]},
+	# Mara behind the cage bars.
+	"mara": {"ch": 2, "len": 6.0, "husks": "hide", "bait": Vector3(0, 0, 40),
+		"cam": [[0.0, "mara+1.0,1.55,2.3", "mara+0,1.5,0", 30.0], [6.0, "mara+0.6,1.55,1.7", "mara+0,1.52,0", 26.0]]},
+	# The crypt doors swing up on an orange glow.
+	"crypt": {"ch": 3, "len": 8.0, "husks": "hide", "bait": Vector3(30, 0, 30),
+		"cam": [[0.0, Vector3(2.6, 1.0, -22.0), Vector3(0, 0.3, -25.8), 42.0], [8.0, Vector3(1.0, 2.6, -23.0), Vector3(0, 0.0, -26.0), 46.0]],
+		"ev": [[0.0, "crypt"], [1.5, "crypt_open"]]},
+}
+
+var shot: Dictionary
+var name_: String
+var t := 0.0
+var roll := -1.0
+var cam: Camera3D
+var m: Node
+var p: Node
+var boss: Node3D
+var _events: Array = []
+var _hatch: Node3D
+var _last_aim := Vector3.ZERO
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	name_ = OS.get_cmdline_user_args()[0]
+	shot = S[name_]
+	Game.chapter_to_load = int(shot.ch)
+	Game.play_intro = false
+	_go.call_deferred()
+
+
+func _go() -> void:
+	var root := get_tree().root
+	get_tree().current_scene = null
+	get_parent().remove_child(self)
+	root.add_child(self)
+	get_tree().change_scene_to_file("res://main.tscn")
+
+
+func _process(d: float) -> void:
+	t += d
+	if m == null:
+		var cs := get_tree().current_scene
+		if cs == null or not cs.get("game_started"):
+			return
+		_setup(cs)
+		return
+	_clean_frame()
+	if t < roll:
+		_frame(0.0)
+		return
+	var st := t - roll
+	if st < d * 1.5:
+		print("ROLL frame ", Engine.get_frames_drawn())
+	while not _events.is_empty() and float(_events[0][0]) <= st:
+		_fire_event(_events.pop_front())
+	_frame(st)
+	if st >= float(shot.len):
+		get_tree().quit()
+
+
+func _setup(cs: Node) -> void:
+	m = cs
+	Game.fade_to(0.0, 0.01)
+	m.get("hud").visible = false
+	m.set("boss_revealed", true)   # no reveal cutscenes mid-shot
+	p = m.get("player")
+	boss = m.get("marshal")
+	if boss:
+		boss.set_active(false)
+		if shot.has("boss_at"):
+			boss.global_position = m._ground_at(shot.boss_at)
+			var to: Vector3 = shot.get("boss_to", shot.boss_at + Vector3(0, 0, 1))
+			boss.look_at(Vector3(to.x, boss.global_position.y, to.z), Vector3.UP)
+	var fp := bool(shot.get("fp", false))
+	var bait: Vector3 = shot.get("bait", Vector3(0, -50, 80))
+	p.global_position = m._ground_at(bait) + Vector3(0, 0.1, 0)
+	if fp:
+		p.set_active(true)
+		p.set("health", 100000)
+		cam = p.camera
+	else:
+		p.process_mode = Node.PROCESS_MODE_DISABLED
+		p.hero.visible = false
+		cam = Camera3D.new()
+		m.add_child(cam)
+		cam.make_current()
+	var mode: String = shot.get("husks", "freeze")
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e == boss:
+			continue
+		match mode:
+			"hide":
+				e.queue_free()
+			"freeze":
+				e.set_active(false)
+			"hunt":
+				e.set_active(true)
+	var k := 0
+	for pt in shot.get("extra", []):
+		var e = m._make_husk(m._ground_at(pt), 300 + k)
+		e.set_active(mode == "hunt")
+		k += 1
+	_events = shot.get("ev", []).duplicate()
+	roll = t + 2.0
+
+
+## Trailer framing: no wind-up rings, no hurt tint, nobody actually hurts Eli.
+func _clean_frame() -> void:
+	if p and p.get("damage_overlay"):
+		p.damage_overlay.visible = false
+	if p:
+		p.set("health", 100000)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var r = e.get("warning_ring")
+		if r:
+			r.visible = false
+
+
+func _resolve(v) -> Vector3:
+	if v is Vector3:
+		return v
+	var s := String(v)
+	var parts := s.split("+")
+	var base := Vector3.ZERO
+	if parts[0] == "boss" and boss:
+		base = boss.global_position
+	elif parts[0] == "bossf" and boss:
+		# In the boss's own frame: x to his left/right, y up, z out in front of him.
+		var f0 := parts[1].split_floats(",")
+		var b := boss.global_basis
+		var fwd := -b.z
+		fwd.y = 0
+		fwd = fwd.normalized()
+		var side := fwd.cross(Vector3.UP)
+		return boss.global_position + side * f0[0] + Vector3.UP * f0[1] + fwd * f0[2]
+	elif parts[0] == "mara" and m.get("mara_actor"):
+		base = (m.get("mara_actor") as Node3D).global_position
+	var f := parts[1].split_floats(",")
+	return base + Vector3(f[0], f[1], f[2])
+
+
+func _frame(st: float) -> void:
+	if shot.get("fp", false):
+		_aim_fp(st)
+		return
+	var keys: Array = shot.cam
+	var a: Array = keys[0]
+	var b: Array = keys[keys.size() - 1]
+	for i in keys.size() - 1:
+		if st >= float(keys[i][0]) and st <= float(keys[i + 1][0]):
+			a = keys[i]
+			b = keys[i + 1]
+	var span := maxf(0.001, float(b[0]) - float(a[0]))
+	var k := clampf((st - float(a[0])) / span, 0.0, 1.0)
+	var e := k * k * (3.0 - 2.0 * k) * 0.4 + k * 0.6
+	cam.global_position = _resolve(a[1]).lerp(_resolve(b[1]), e)
+	cam.fov = lerpf(float(a[3]), float(b[3]), e)
+	cam.look_at(_resolve(a[2]).lerp(_resolve(b[2]), e), Vector3.UP)
+
+
+## First person: turn Eli toward the nearest of the dead (or a fixed point) with a little lag.
+func _aim_fp(_st: float) -> void:
+	var target := Vector3.INF
+	if shot.has("aim_at"):
+		target = shot.aim_at
+	else:
+		var best := 1e9
+		for e in get_tree().get_nodes_in_group("enemy"):
+			if e == boss or e.dead:
+				continue
+			var dd: float = e.global_position.distance_to(p.global_position)
+			if dd < best:
+				best = dd
+				target = e.global_position + Vector3(0, 1.35, 0)
+	if target == Vector3.INF:
+		return
+	if _last_aim == Vector3.ZERO:
+		_last_aim = target
+	_last_aim = _last_aim.lerp(target, 0.12)
+	var dir: Vector3 = (_last_aim - p.camera.global_position).normalized()
+	p.rotation.y = atan2(-dir.x, -dir.z)
+	p.set("look_pitch", asin(clampf(dir.y, -0.9, 0.9)))
+	p.camera.rotation.x = asin(clampf(dir.y, -0.9, 0.9))
+
+
+func _fire_event(ev: Array) -> void:
+	match String(ev[1]):
+		"rise":
+			var k := 0
+			for pt in ev[2]:
+				var e = m._make_husk(m._ground_at(pt), 400 + k)
+				m._rise_from_grave(e, k * 0.4)
+				if ev.size() > 3 and ev[3]:
+					# Stand up and stay: sway in place facing the lens instead of walking off.
+					get_tree().create_timer(3.4).timeout.connect(func() -> void:
+						if is_instance_valid(e):
+							e.set_active(false)
+							e.look_at(Vector3(cam.global_position.x, e.global_position.y, cam.global_position.z), Vector3.UP))
+				k += 1
+		"rise_graves":
+			var spots: Array = m.get("_grave_spots")
+			for k in int(ev[2]):
+				var e = m._make_husk(spots[(k * 2) % spots.size()], 420 + k)
+				m._rise_from_grave(e, k * 0.35)
+		"light":
+			m.get("ch3").light_fire(int(ev[2]))
+		"ring":
+			var b = m.get("ash_bell_node")
+			if b:
+				b.ring(0.8, 2.5)
+		"anim":
+			boss.call("play_anim", String(ev[2]), 1.0, true)
+		"boss_walk":
+			boss.call("play_anim", "walk", 0.9)
+			var tw := create_tween()
+			tw.tween_property(boss, "global_position", m._ground_at(shot.boss_to), float(ev[2]))
+			tw.tween_callback(func() -> void: boss.call("play_anim", "idle"))
+		"summon":
+			m.get("ch3").summon_from_graves(4)
+		"crypt":
+			_hatch = m._build_crypt_hatch(m.get("bell_position") + Vector3(0, 0, 3.2))
+		"crypt_open":
+			var tw := create_tween().set_parallel(true)
+			tw.tween_property(_hatch.get_node("Door L"), "rotation:z", deg_to_rad(-118.0), 4.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(_hatch.get_node("Door R"), "rotation:z", deg_to_rad(118.0), 4.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(_hatch.get_node("Below"), "light_energy", 7.0, 5.0)
+			tw.tween_property((_hatch.get_node("Glow floor") as MeshInstance3D).material_override, "emission_energy_multiplier", 1.4, 5.0)
+		"fire":
+			p.call("_fire")
+		"fan":
+			p.hero.request_fan()
+		"inspect":
+			p.hero.request_inspect()

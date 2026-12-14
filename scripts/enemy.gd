@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 signal died
+signal summon_requested(count: int)
 
 const GRAVITY := 22.0
 const BOSS_WINDUP_SFX = preload("res://audio/sfx/boss_windup.wav")
@@ -17,8 +18,11 @@ var step_audio: AudioStreamPlayer3D
 var _groan_timer := 0.0
 var _taunt_timer := 9.0
 ## Spoken lines per boss: taunts mid-fight, one line as they fall.
-const TAUNTS := {"marshal": ["res://audio/vo/marshal_taunt_0.ogg", "res://audio/vo/marshal_taunt_1.ogg"], "foreman": ["res://audio/vo/foreman_taunt_0.ogg"]}
-const DEATH_LINES := {"marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg"}
+const TAUNTS := {"marshal": ["res://audio/vo/marshal_taunt_0.ogg", "res://audio/vo/marshal_taunt_1.ogg"], "foreman": ["res://audio/vo/foreman_taunt_0.ogg"],
+	"undertaker": ["res://audio/vo/undertaker_taunt_0.ogg", "res://audio/vo/undertaker_taunt_1.ogg"]}
+const DEATH_LINES := {"marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg", "undertaker": "res://audio/vo/undertaker_death.ogg"}
+## Health fractions at which the Undertaker calls the dead up out of Boot Hill.
+var _summons_left := [0.66, 0.33]
 var _step_dist := 0.0
 var player: CharacterBody3D
 var health := 120
@@ -84,6 +88,11 @@ func _ready() -> void:
 		approach_speed = 1.8
 		attack_damage = 24
 		windup_duration = 0.96
+	if archetype == "undertaker":
+		health = 240
+		approach_speed = 2.0
+		attack_damage = 26
+		windup_duration = 1.05
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.44
 	capsule.height = 1.86
@@ -123,7 +132,12 @@ func _physics_process(delta: float) -> void:
 		look_at(global_position + flat_to_player, Vector3.UP)
 
 	timer = maxf(0.0, timer - delta)
-	if state == "stunned":
+	if state == "summon":
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if timer <= 0.0:
+			state = "approach"
+	elif state == "stunned":
 		velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
 		pivot.rotation.z = sin(Time.get_ticks_msec() * 0.018) * 0.12
@@ -132,7 +146,7 @@ func _physics_process(delta: float) -> void:
 	elif state == "windup":
 		velocity.x = 0.0
 		velocity.z = 0.0
-		pivot.rotation.x = -0.16 - 0.12 * sin(Time.get_ticks_msec() * 0.035)
+		pivot.rotation.x = 0.0 if anim_names.has("attack") and anim_names["attack"].begins_with("ual_") else -0.16 - 0.12 * sin(Time.get_ticks_msec() * 0.035)
 		if timer <= 0.0:
 			pivot.rotation.x = 0.0
 			if player.has_method("is_parrying") and player.is_parrying() and distance < 3.3:
@@ -159,7 +173,8 @@ func _physics_process(delta: float) -> void:
 			velocity.z = 0.0
 			state = "windup"
 			timer = windup_duration
-			pivot.rotation.x = -0.18
+			pivot.rotation.x = 0.0
+			_play_anim("attack", _attack_speed(), true)
 			_say(_attack_voice())
 
 	if is_on_floor():
@@ -170,6 +185,27 @@ func _physics_process(delta: float) -> void:
 	_sound_tick(delta, Vector2(velocity.x, velocity.z).length())
 	_update_attack_telegraph()
 	_update_anim()
+
+## Plays the attack so its blow lands as the wind-up ends.
+func _attack_speed() -> float:
+	if anim == null or not anim_names.has("attack") or not anim.has_animation(anim_names["attack"]):
+		return 1.0
+	var hit_frac := 0.55 if archetype == "husk" else 0.5
+	return clampf(anim.get_animation(anim_names["attack"]).length * hit_frac / maxf(windup_duration, 0.1), 0.6, 2.2)
+
+
+## Lies the husk down, then plays it climbing to its feet.
+func rise_up() -> float:
+	if not anim_names.has("rise"):
+		return 0.0
+	scripted = true
+	_play_anim("rise", 1.0, true)
+	var len := anim.get_animation(anim_names["rise"]).length
+	get_tree().create_timer(len).timeout.connect(func() -> void:
+		scripted = false
+		_anim_now = "")
+	return len
+
 
 func _countered() -> void:
 	state = "stunned"
@@ -197,8 +233,24 @@ func take_damage(amount: int) -> void:
 		state = "recover"
 		timer = 0.35
 		pivot.rotation.x = 0.0
+	if health > 0 and anim_names.has("hit") and (archetype == "husk" or _rng.randf() < 0.35):
+		_play_anim("hit", 1.3, true)
+		if archetype == "husk":
+			state = "recover"
+			timer = maxf(timer, 0.45)
 	if health <= 0:
 		_die()
+	elif archetype == "undertaker" and not _summons_left.is_empty() and float(health) / 240.0 <= _summons_left[0]:
+		_summons_left.pop_front()
+		state = "summon"
+		timer = 2.4
+		_play_anim("summon", 0.8, true)
+		var line := "res://audio/vo/undertaker_summon.ogg"
+		if ResourceLoader.exists(line):
+			_say(load(line), true, 1.0)
+		else:
+			_play_boss_sound(BOSS_WINDUP_SFX, 0.7, 0.8)
+		summon_requested.emit(3 if _summons_left.size() == 1 else 4)
 
 func _flash_hurt() -> void:
 	if character_meshes.is_empty():
@@ -271,8 +323,9 @@ func _sound_tick(delta: float, moving_speed: float) -> void:
 		if _taunt_timer <= 0.0 and state == "approach" and not voice_audio.playing:
 			_taunt_timer = _rng.randf_range(14.0, 22.0)
 			var pick: String = TAUNTS[archetype][_rng.randi() % TAUNTS[archetype].size()]
-			_say(load(pick), false, 1.0)
-			return
+			if ResourceLoader.exists(pick):
+				_say(load(pick), false, 1.0)
+				return
 	_groan_timer -= delta
 	if _groan_timer <= 0.0 and state == "approach" and archetype == "husk":
 		_groan_timer = _rng.randf_range(4.0, 9.0) if archetype == "husk" else _rng.randf_range(7.0, 12.0)
@@ -296,7 +349,7 @@ func _die() -> void:
 		_say(HUSK_DEATH_SFX, true)
 	else:
 		_play_boss_sound(HUSK_DEATH_SFX, 0.62, 0.7)
-		if DEATH_LINES.has(archetype):
+		if DEATH_LINES.has(archetype) and ResourceLoader.exists(DEATH_LINES[archetype]):
 			_say(load(DEATH_LINES[archetype]), true, 1.0)
 	dead = true
 	state = "dead"
@@ -305,14 +358,18 @@ func _die() -> void:
 	set_collision_mask_value(1, false)
 	if warning_ring != null:
 		warning_ring.visible = false
-	pivot.rotation.z = -1.22
-	pivot.position.y = 0.48
-	if anim:
-		anim.pause()
+	pivot.rotation = Vector3.ZERO
+	if anim and anim_names.has("death"):
+		_play_anim("death", 1.0 if archetype == "husk" else 0.8, true)
+	else:
+		pivot.rotation.z = -1.22
+		pivot.position.y = 0.48
+		if anim:
+			anim.pause()
 	died.emit()
 	if archetype == "husk":
 		var tw := create_tween()
-		tw.tween_interval(0.9)
+		tw.tween_interval(2.1)
 		tw.tween_property(pivot, "scale", Vector3(1.15, 0.05, 1.15), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(queue_free)
 
@@ -361,34 +418,90 @@ func _build_marshal() -> void:
 	if archetype == "foreman":
 		_build_foreman()
 		return
+	if archetype == "undertaker":
+		_build_undertaker()
+		return
 	# Gunnar the Gunslinger (CC-BY, tegnemaskin): a rigged lawman, burnt through by the bell.
 	var m := ActorRig.load_character("gunnar_gunslinger.glb", 1.92)
+	_give(m, "gunnar_gunslinger.glb", {"attack": [UAL2, "Melee_Hook"], "hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "aim": [UAL1, "Pistol_Aim_Neutral"]})
 	_attach_character(m, Color(1.0, 0.10, 0.025), 0.9, 2.7, Vector3(0.0, 1.70, 0.20), 0.62)
-	anim_names = {"idle": "03-handonholster", "walk": "02-walk-normal", "taunt": "01-powerpose", "attack": "01-powerpose"}
+	anim_names.merge({"idle": "03-handonholster", "walk": "02-walk-normal", "taunt": "01-powerpose"}, true)
 	_play_anim("idle")
 
 
 func _build_foreman() -> void:
 	# Zombie (CC-BY, patromes), driven by the gunslinger's walk retargeted onto its skeleton.
 	var m := ActorRig.load_character("zombie.glb", 2.12)
-	var donor := ActorRig.load_character("gunnar_gunslinger.glb", 1.9)
-	ActorRig.retarget(donor, "02-walk-normal", m, "walk")
-	ActorRig.retarget(donor, "03-handonholster", m, "idle")
-	donor.free()
+	_give(m, "zombie.glb", {"idle": [UAL2, "Idle_Lantern"], "walk": [UAL2, "Zombie_Walk_Fwd"], "attack": [UAL2, "Sword_Regular_A"],
+		"hit": [UAL2, "Hit_Knockback"], "death": [UAL1, "Death01"]})
 	_attach_character(m, Color(1.0, 0.24, 0.035), 0.7, 3.0, Vector3(0.0, 1.5, -0.45), 0.09)
 	cinder_overlay.set_shader_parameter("rim_strength", 0.12)
-	anim_names = {"idle": "idle", "walk": "walk", "taunt": "AhRarrrr !!!!", "attack": "AhRarrrr !!!!"}
+	anim_names["taunt"] = "AhRarrrr !!!!"
 	_attach_lantern(m)
 	_attach_miner_hat(m)
 	_play_anim("idle")
+
+
+## The Undertaker: a tall man in black who has buried the same dead every night for a month.
+## Walks like a pallbearer, swings his spade overhand, and calls Boot Hill up when hurt.
+func _build_undertaker() -> void:
+	var file := "western_cowboy_rigged.glb"
+	var m := ActorRig.load_character(file, 2.02)
+	_give(m, file, {"idle": [UAL1, "Idle"], "walk": [UAL1, "Walk_Formal"], "attack": [UAL2, "Sword_Regular_B"],
+		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "taunt": [UAL2, "Idle_No"], "summon": [UAL1, "Spell_Simple_Shoot"]})
+	_attach_character(m, Color(0.55, 0.75, 1.0), 0.5, 2.6, Vector3(0.0, 1.6, 0.25), 0.22)
+	cinder_overlay.set_shader_parameter("rim_strength", 0.05)
+	cinder_overlay.set_shader_parameter("ember", Color(0.45, 0.7, 1.0, 1.0))
+	_attach_spade(m)
+	_play_anim("idle")
+
+
+func _attach_spade(m: Node3D) -> void:
+	var sk := ActorRig.skeleton_of(m)
+	var hand := ActorRig.find_bone(sk, "CC_Base_R_Hand") if sk else -1
+	if hand < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.bone_idx = hand
+	sk.add_child(att)
+	var spade := Node3D.new()
+	spade.name = "Undertaker's spade"
+	att.add_child(spade)
+	# Undo the model's import scale so the spade is sized in metres.
+	var sc := ActorRig._relative_transform(m, sk).basis.get_scale()
+	spade.scale = Vector3(1.0 / maxf(sc.x, 0.0001), 1.0 / maxf(sc.y, 0.0001), 1.0 / maxf(sc.z, 0.0001))
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.28, 0.19, 0.12)
+	wood.roughness = 0.85
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.22, 0.21, 0.2)
+	iron.metallic = 0.85
+	iron.roughness = 0.55
+	var haft := MeshInstance3D.new()
+	var hm := CylinderMesh.new()
+	hm.top_radius = 0.018
+	hm.bottom_radius = 0.022
+	hm.height = 1.25
+	haft.mesh = hm
+	haft.material_override = wood
+	haft.position = Vector3(0, -0.25, 0)
+	spade.add_child(haft)
+	var blade := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.24, 0.3, 0.02)
+	blade.mesh = bm
+	blade.material_override = iron
+	blade.position = Vector3(0, -0.98, 0)
+	spade.add_child(blade)
+	spade.rotation_degrees = Vector3(90, 0, 0)
 
 
 ## Townsfolk the bell raised: rigged Mixamo characters walking on the gunslinger's motion,
 ## played slower and heavier so they shamble.
 func _build_husk() -> void:
 	var m := ActorRig.load_character(husk_model, _rng.randf_range(1.72, 1.86))
-	ActorRig.retarget_cached("gunnar_gunslinger.glb", "02-walk-normal", m, husk_model, "walk")
-	ActorRig.retarget_cached("gunnar_gunslinger.glb", "03-handonholster", m, husk_model, "idle")
+	_give(m, husk_model, {"idle": [UAL2, "Zombie_Idle"], "walk": [UAL2, "Zombie_Walk_Fwd"], "attack": [UAL2, "Zombie_Scratch"],
+		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "rise": [UAL2, "LayToIdle"]})
 	_attach_character(m, Color(1.0, 0.2, 0.05), 0.35, 2.0, Vector3(0.0, 1.4, 0.2), 0.48)
 	# Burn marks: charred patches with smouldering edges (also restored after hurt flashes).
 	cinder_overlay = _burn_overlay()
@@ -397,10 +510,23 @@ func _build_husk() -> void:
 	_add_eyes(m)
 	if HEAD_LIFT.has(husk_model):
 		_add_head_lift(m, HEAD_LIFT[husk_model])
-	anim_names = {"idle": "idle", "walk": "walk", "taunt": "idle", "attack": "idle"}
+	anim_names["taunt"] = anim_names["idle"]
 	_play_anim("idle")
 	if anim:
-		anim.seek(_rng.randf_range(0.0, 10.0), true)
+		anim.seek(_rng.randf_range(0.0, 3.0), true)
+
+
+const UAL1 := "res://assets/anim/ual1.glb"
+const UAL2 := "res://assets/anim/ual2.glb"
+const ONE_SHOT := ["attack", "taunt", "hit", "death", "rise", "summon"]
+
+
+## Retargets Quaternius Universal Animation Library moves onto `m` (cached per model file).
+func _give(m: Node3D, file: String, moves: Dictionary) -> void:
+	for key in moves:
+		var src: Array = moves[key]
+		if ActorRig.retarget_cached(src[0], src[1], m, file, "ual_" + key):
+			anim_names[key] = "ual_" + key
 
 
 func _burn_overlay() -> ShaderMaterial:
@@ -654,7 +780,7 @@ func _play_anim(key: String, speed: float = 1.0, from_start: bool = false) -> vo
 	var a: String = anim_names[key]
 	if not anim.has_animation(a):
 		return
-	anim.get_animation(a).loop_mode = Animation.LOOP_NONE if key in ["taunt", "attack"] else Animation.LOOP_LINEAR
+	anim.get_animation(a).loop_mode = Animation.LOOP_NONE if key in ONE_SHOT else Animation.LOOP_LINEAR
 	if _anim_now == key and not from_start:
 		anim.speed_scale = speed
 		return
@@ -668,13 +794,15 @@ func _play_anim(key: String, speed: float = 1.0, from_start: bool = false) -> vo
 func _update_anim() -> void:
 	if scripted or dead or anim == null:
 		return
+	if _anim_now in ["hit", "rise", "summon"] and anim.is_playing():
+		return
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
-	if state == "windup":
-		_play_anim("attack", 1.6 if archetype == "foreman" else 1.0)
+	if state == "windup" or (state == "recover" and _anim_now == "attack" and anim.is_playing()):
+		_play_anim("attack", _attack_speed())
 	elif state == "stunned":
 		_play_anim("idle", 0.6)
 	elif flat_speed > 0.3:
-		var stride := 1.25 if archetype == "marshal" else (0.62 if archetype == "husk" else 1.0)
+		var stride := 1.25 if archetype == "marshal" else (0.55 if archetype == "husk" else (1.1 if archetype == "undertaker" else 0.75))
 		_play_anim("walk", flat_speed / stride)
 	elif _anim_now != "attack" or not anim.is_playing():
 		_play_anim("idle")

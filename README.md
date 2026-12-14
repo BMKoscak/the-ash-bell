@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="docs/media/logo.png" alt="The Ash Bell" width="46%">
+</p>
+
+<p align="center">
   <img src="docs/media/hero.jpg" alt="The Ash Bell: Red Hollow at dusk, a cracked iron bell burning in the sky" width="100%">
 </p>
 
@@ -6,19 +10,19 @@
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/play%20on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Play on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows">
-  <img src="https://img.shields.io/badge/version-1.4.0-c8592a?style=for-the-badge" alt="Version 1.4.0">
+  <img src="https://img.shields.io/badge/version-1.5.0-c8592a?style=for-the-badge" alt="Version 1.5.0">
 </p>
 
 <h3 align="center"><i>Red Hollow, Arizona Territory, 1891. The bell rang from beneath the earth, and the dead climbed back into town.</i></h3>
 
 <p align="center">
   A first-person occult Western by <b>Blind Dragon Studios</b>.<br>
-  Two chapters · two boss fights · in-engine cutscenes.
+  Three chapters · three boss fights · in-engine cutscenes.
 </p>
 
 <p align="center">
   <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell trailer" width="80%"></a><br>
-  <sub>81 seconds, captured in-engine. Music, voices and sound from the game.</sub>
+  <sub>95 seconds, every shot recorded in the game. Music, voices and sound from the game.</sub>
 </p>
 
 ---
@@ -38,6 +42,12 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
     <td align="center"><b>Chapter I: The Ash Bell</b><br><sub>Clear Main Street of the risen dead, face the Cinder Marshal and ring the bell back.</sub></td>
     <td align="center"><b>Chapter II: The Red Vein</b><br><sub>Descend into the mine, past the husks of the miners, to the Bell-Wraith Foreman and Mara's cage.</sub></td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/media/chapter_3.jpg" alt="Main Street after dark, a signal fire burning"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><b>Chapter III: Lights in Red Hollow</b><br><sub>Every lamp in town is out. Light three signal fires for the survivors while the street breaks open around each one, then climb Boot Hill to stop the Undertaker, and find what's under the chapel.</sub></td>
+  </tr>
 </table>
 
 ## Features
@@ -46,7 +56,8 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 |---|---|
 | 🔫 **A revolver that feels like one** | Six rounds, a scanned Colt Single Action Army, a parry that staggers bosses if you read their wind-up. |
 | 💀 **The risen dead of Red Hollow** | Charred, shambling husks with smouldering burn marks and ember eyes. Two shots put one down to ash. |
-| 🔔 **Two boss fights** | The Cinder Marshal on Main Street and the Bell-Wraith Foreman in the mine, each introduced by a live in-engine reveal. |
+| 🔔 **Three boss fights** | The Cinder Marshal on Main Street, the Bell-Wraith Foreman in the mine and the Undertaker on Boot Hill, who calls the dead out of their graves as he weakens. Each is introduced by a live in-engine reveal. |
+| 🧟 **Motion-captured movement** | Every character runs on a CC0 animation library retargeted at runtime: the dead shamble, claw, stagger when hit, fall when killed and drag themselves up out of the ground. |
 | ⛪ **Hold the chapel** | Before the bell can ring, three waves of the dead come for it, the last clawing up out of Boot Hill. |
 | 🎬 **In-engine cutscenes** | Six story scenes played live in the real levels with a cinematic camera: the prologue, both boss reveals, the bell, the descent and the ending. |
 | 🌙 **Red Hollow after dark** | The town at dusk: lanterns along the boardwalks, lamplit windows, fire barrels, embers on the wind, smoke and wet mud. |

@@ -3,6 +3,7 @@ extends Control
 
 const MENU_VIDEO := "res://assets/video/menu_loop.ogv"
 const MENU_ART := "res://assets/ui/the_ash_bell_title_art.jpg"
+const LOGO := "res://assets/brand/the_ash_bell_logo.png"
 const MENU_MUSIC := "res://audio/red_hollow_theme.wav"
 const SETTINGS_PANEL := preload("res://scripts/ui/settings_panel.gd")
 const SOUNDTRACK_PANEL := preload("res://scripts/ui/soundtrack_panel.gd")
@@ -132,6 +133,17 @@ func _build_logo() -> void:
 	_logo.position = Vector2(110, 120)
 	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_logo)
+	_logo.position = Vector2(84, 70)
+	if ResourceLoader.exists(LOGO):
+		# The game's logo: bell emblem over the Cinzel wordmark (tools/make_logo.py).
+		var img := TextureRect.new()
+		img.texture = load(LOGO)
+		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+		img.custom_minimum_size = Vector2(520, 309)
+		img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_logo.add_child(img)
+		return
 	_logo.add_child(UIKit.shadowed(UIKit.caps("A Red Hollow Story", 18, UIKit.BRASS, 9)))
 	var t := UIKit.shadowed(UIKit.title("THE ASH", 96, UIKit.BONE, 10), 0.9)
 	t.add_theme_constant_override("line_spacing", -20)
@@ -339,6 +351,7 @@ func _build_credits() -> void:
 		["role", "Boss, revolver and prop modelling"], ["name", "Blender"],
 		["role", "Western town kit"], ["name", "\"Wild West Town\" by vinish (CC BY 4.0)"],
 		["role", "Characters and stagecoach"], ["name", "CC0 western assets"],
+		["role", "Character animation"], ["name", "Universal Animation Library 1 & 2 by Quaternius (CC0)"],
 		["role", "Textures, lantern, barrels, boulders, shrubs"], ["name", "Poly Haven (CC0)"],
 		["role", "Typefaces"], ["name", "Cinzel · Barlow · Cormorant (SIL Open Font License)"],
 		["role", "Engine"], ["name", "Godot Engine 4.8"],

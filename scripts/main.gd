@@ -64,6 +64,7 @@ const AMMO_PICKUP_SFX = preload("res://audio/sfx/ammo_pickup.wav")
 const CROW_SFX = preload("res://audio/sfx/crow_caws.wav")
 const DISTANT_MOANS_SFX = preload("res://audio/sfx/husk_groan_2.wav")
 const LANTERN_FIRE_SFX = preload("res://audio/sfx/lantern_fire.wav")
+const BOSS_GRIND_SFX = preload("res://audio/sfx/boss_impact.wav")
 var _ambient_timer := 8.0
 var _eli_voice: AudioStreamPlayer
 var _eli_cooldown := 0.0
@@ -137,6 +138,8 @@ func _ready() -> void:
 	else:
 		_build_town()
 		NightTown.apply(self, world_environment.environment, sun_light, level_root)
+		if chapter == 3:
+			_setup_chapter3()
 	_begin_chapter()
 
 func _register_inputs() -> void:
@@ -1167,7 +1170,7 @@ func _build_mara_cage() -> void:
 	mara_model.name = "Mara (rigged)"
 	mara_model.position = Vector3(0.0, 0.0, -0.24)
 	mara_actor.add_child(mara_model)
-	if ActorRig.retarget_cached("gunnar_gunslinger.glb", "03-handonholster", mara_model, "mara/scene.gltf", "idle"):
+	if ActorRig.retarget_cached("res://assets/anim/ual1.glb", "Idle", mara_model, "mara/scene.gltf", "idle") or ActorRig.retarget_cached("gunnar_gunslinger.glb", "03-handonholster", mara_model, "mara/scene.gltf", "idle"):
 		var ap := ActorRig.player_of(mara_model)
 		ap.play("idle")
 		ap.seek(4.0, true)
@@ -1263,6 +1266,8 @@ func _begin_chapter() -> void:
 			var d := _cine_start()
 			if intro == "prologue":
 				_stage_prologue(d)
+			elif intro == "lights_intro":
+				_stage_lights_intro(d)
 			else:
 				_stage_descent(d)
 			d.hand_off_to(player.camera, 2.2)
@@ -1287,6 +1292,9 @@ func _start_game() -> void:
 	if chapter == 1:
 		_set_objective("Defeat the Cinder Marshal", false)
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
+	elif chapter == 3:
+		_set_objective(ch3.objective_text(), false)
+		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 	else:
 		_set_objective("Find Mara at the lift cage. The Foreman guards the way.", false)
 		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
@@ -1305,7 +1313,7 @@ func _reveal_boss() -> void:
 	_update_husks()
 	player.set_active(false)
 	hud.visible = false
-	var id := "marshal_reveal" if chapter == 1 else "foreman_reveal"
+	var id := "marshal_reveal" if chapter == 1 else ("undertaker_reveal" if chapter == 3 else "foreman_reveal")
 	if Game.has_cutscene(id):
 		await Game.fade_to(1.0, 0.35)
 		_stage_reveal()
@@ -1320,8 +1328,9 @@ func _reveal_boss() -> void:
 	player.set_active(true)
 	marshal.set_active(true)
 	combat_music_started = true
-	_set_music_track(MARSHAL_MUSIC_PATH if chapter == 1 else FOREMAN_MUSIC_PATH, TOWN_MUSIC_PATH if chapter == 1 else MINE_MUSIC_PATH)
-	hud.show_message("The Marshal has seen you. Don't let him close the distance." if chapter == 1 else "The Foreman's lamp swings toward you.", 4.0)
+	_set_music_track(FOREMAN_MUSIC_PATH if chapter == 2 else MARSHAL_MUSIC_PATH, MINE_MUSIC_PATH if chapter == 2 else TOWN_MUSIC_PATH)
+	var msg := {1: "The Marshal has seen you. Don't let him close the distance.", 2: "The Foreman's lamp swings toward you.", 3: "The Undertaker shoulders his spade. Watch for the overhand swing."}
+	hud.show_message(msg.get(chapter, ""), 4.0)
 
 func _toggle_pause() -> void:
 	if not game_started or game_won or _reveal_running:
@@ -1389,16 +1398,19 @@ func _process(_delta: float) -> void:
 	_update_husks()
 	_update_ambient_events(_delta)
 	_update_pack_music(_delta)
-	if not boss_revealed and not bool(marshal.get("dead")):
-		if player.global_position.distance_to(marshal.global_position) <= (15.0 if chapter == 1 else 22.0):
+	if not boss_revealed and not bool(marshal.get("dead")) and (chapter != 3 or ch3.hunt):
+		if player.global_position.distance_to(marshal.global_position) <= {2: 22.0, 3: 19.0}.get(chapter, 15.0):
 			_reveal_boss()
 			return
 	if player.health <= 0:
 		_on_player_died()
 		return
 	var boss_visible: bool = bool(marshal.get("active")) and not bool(marshal.get("dead"))
-	hud.set_boss(boss_visible, current_boss_title, float(marshal.get("health")), 120.0 if chapter == 1 else 180.0)
+	hud.set_boss(boss_visible, current_boss_title, float(marshal.get("health")), {1: 120.0, 2: 180.0, 3: 240.0}.get(chapter, 120.0))
 	hud.set_reloading(player.reloading)
+	if chapter == 3:
+		_chapter3_prompt()
+		return
 	var prompt := ""
 	var key := ""
 	var cache_near := -1
@@ -1426,6 +1438,257 @@ func _process(_delta: float) -> void:
 		key = "Q"
 		prompt = "Pistol-whip his swing aside"
 	hud.set_prompt(key, prompt)
+
+# ------------------------------------------------------------------ Chapter III
+var ch3: Chapter3
+
+func _setup_chapter3() -> void:
+	if marshal:
+		remove_child(marshal)
+		marshal.free()
+	current_boss_title = "THE UNDERTAKER"
+	ch3 = Chapter3.new()
+	add_child(ch3)
+	ch3.setup(self)
+	var u = ENEMY_SCRIPT.new()
+	u.name = "Undertaker"
+	u.set("archetype", "undertaker")
+	add_child(u)
+	marshal = u
+	marshal.global_position = _ground_at(Chapter3.UNDERTAKER_POS)
+	marshal.setup(player)
+	marshal.died.connect(_on_marshal_died)
+	marshal.summon_requested.connect(ch3.summon_from_graves)
+	marshal.set_active(false)
+	_face(marshal, bell_position)
+	player.global_position = Vector3(0.0, 0.0, 18.0)
+
+
+func _chapter3_prompt() -> void:
+	var key := ""
+	var prompt := ""
+	var cache_near := -1
+	for i in range(ammo_cache_positions.size()):
+		if not ammo_cache_taken[i] and player.global_position.distance_to(ammo_cache_positions[i]) < 2.4:
+			cache_near = i
+	var fire := ch3.fire_in_reach(player.global_position)
+	if fire >= 0:
+		key = "E"
+		prompt = "Light the signal fire"
+		if Input.is_action_just_pressed("interact"):
+			ch3.light_fire(fire)
+			if fire == 0:
+				eli_says("eli_light", true)
+	elif marshal.dead and player.global_position.distance_to(bell_position) < Chapter3.CRYPT_PROMPT_RANGE:
+		key = "E"
+		prompt = "Open the chapel crypt"
+		if Input.is_action_just_pressed("interact"):
+			_open_crypt()
+	elif cache_near >= 0:
+		key = "E"
+		prompt = "Take ammunition"
+		if Input.is_action_just_pressed("interact"):
+			_take_ammo(cache_near)
+	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
+		key = "Q"
+		prompt = "Pistol-whip his swing aside"
+	hud.set_prompt(key, prompt)
+
+
+func _chapter3_fires_done() -> void:
+	if not game_started:
+		return
+	ch3.hunt = true
+	_set_objective(ch3.objective_text())
+	_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
+	hud.show_message("Lanterns move in the telegraph office. Up on Boot Hill, a spade bites dirt.", 4.5)
+
+
+## Mara, standing in the street: rigged scan on a Quaternius idle (or `anim`).
+func _spawn_street_mara(at: Vector3, face: Vector3, anim := "Idle_Talking") -> Node3D:
+	var root := Node3D.new()
+	root.name = "Mara (street)"
+	level_root.add_child(root)
+	root.global_position = _ground_at(at)
+	var model := ActorRig.load_character("mara/scene.gltf", 1.66)
+	root.add_child(model)
+	if ActorRig.retarget_cached("res://assets/anim/ual1.glb", anim, model, "mara/scene.gltf", "talk"):
+		var ap := ActorRig.player_of(model)
+		ap.get_animation("talk").loop_mode = Animation.LOOP_LINEAR
+		ap.play("talk")
+	_face(root, face)
+	root.rotate_y(PI)   # the scan faces +Z
+	var fill := OmniLight3D.new()
+	fill.light_color = Color(1.0, 0.62, 0.36)
+	fill.light_energy = 0.9
+	fill.omni_range = 3.0
+	fill.position = Vector3(0.6, 1.8, 1.0)
+	root.add_child(fill)
+	return root
+
+
+## Chapter III intro, 30 s: Main Street with every lamp out, the dead standing in it, the one
+## lit window of the telegraph office, the dark fire posts, and Mara sending Eli on.
+func _stage_lights_intro(d: CineDirector) -> void:
+	_spawn_husks()
+	var eli := Vector3(0.6, 0.0, 19.0)
+	var mara := _spawn_street_mara(Vector3(-0.9, 0.0, 18.2), eli + Vector3(0, 0, -6))
+	var window := Vector3(-12.0, 4.6, 2.0)
+	var f0: Vector3 = Chapter3.FIRES[0]
+	# 1: high over the dark street, sinking toward it.
+	d.shot(9.0, Vector3(9, 14, 34), Vector3(0, 1.5, -8), Vector3(4, 6.5, 26), Vector3(0, 1.4, -12), 40.0, 36.0)
+	# 2: up at the lit telegraph window, a voice from the balcony.
+	d.shot(4.5, window + Vector3(7.0, -3.2, 5.0), window, window + Vector3(6.0, -3.0, 3.6), window + Vector3(0, 0.2, 0), 34.0, 30.0)
+	# 3: slow dolly up the middle of the street past the first fire post and the dead.
+	d.shot(11.5, Vector3(0.4, 1.4, 16.0), f0 + Vector3(0, 2.0, -6.0), Vector3(-0.6, 1.6, 9.5), Vector3(0.5, 1.6, -14.0), 38.0, 34.0)
+	# 4: Mara, close.
+	d.shot(5.5, [mara, Vector3(0.9, 1.55, -1.25)], [mara, Vector3(0, 1.52, 0)], [mara, Vector3(0.6, 1.55, -1.0)], [mara, Vector3(0, 1.54, 0)], 30.0, 27.0)
+	d.sound(0.4, BELL_TOLL_SFX, 0.8, -14.0)
+	d.beat(29.5, func() -> void:
+		if is_instance_valid(mara):
+			mara.queue_free())
+
+
+## Chapter III ending, 34 s: knocks under the chapel, the slabs before its steps grinding apart,
+## a stair going down into orange dark, and the town from above as something knocks back.
+func _stage_crypt(d: CineDirector) -> void:
+	for e in _live_husks():
+		e.queue_free()
+	var c := bell_position + Vector3(0.0, 0.0, 3.2)
+	var hatch := _build_crypt_hatch(c)
+	var mara := _spawn_street_mara(c + Vector3(-2.6, 0.0, 3.4), c, "Idle")
+	d.shot(7.0, c + Vector3(7.5, 2.2, 10.0), c + Vector3(0, 1.0, -3.0), c + Vector3(6.0, 1.8, 8.0), c + Vector3(0, 0.8, -3.0), 40.0, 38.0)
+	for t in [0.9, 1.5, 2.1]:
+		d.sound(t, DEEP_KNOCK_SFX, 1.0, 2.0)
+		d.shake(t, 0.35)
+		d.beat(t, func() -> void: _dust_puff(c))
+	d.shot(7.0, c + Vector3(2.6, 0.9, 3.6), c + Vector3(0, 0.4, 0), c + Vector3(2.0, 1.1, 2.9), c + Vector3(0, 0.3, 0), 44.0, 40.0)
+	d.beat(7.4, func() -> void:
+		_dust_puff(c)
+		var left: Node3D = hatch.get_node("Door L")
+		var right: Node3D = hatch.get_node("Door R")
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(left, "rotation:z", deg_to_rad(-118.0), 4.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(right, "rotation:z", deg_to_rad(118.0), 4.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+		var glow: OmniLight3D = hatch.get_node("Below")
+		tw.tween_property(glow, "light_energy", 7.0, 5.0)
+		var fl: MeshInstance3D = hatch.get_node("Glow floor")
+		tw.tween_property(fl.material_override, "emission_energy_multiplier", 1.4, 5.0))
+	d.sound(7.4, BOSS_GRIND_SFX, 0.7, -2.0)
+	d.shake(7.6, 0.2)
+	d.shot(8.0, c + Vector3(0.4, 3.4, 3.2), c + Vector3(0, 0.2, -0.2), c + Vector3(0.2, 2.4, 2.0), c + Vector3(0, 0.0, -0.4), 46.0, 40.0)
+	d.shot(12.0, c + Vector3(0, 3.0, 6.0), c, c + Vector3(4.0, 22.0, 34.0), c + Vector3(0, 0, -4.0), 42.0, 46.0)
+	d.sound(26.2, DEEP_KNOCK_SFX, 0.8, 4.0)
+	d.shake(26.2, 0.5)
+	d.beat(33.5, func() -> void:
+		if is_instance_valid(mara):
+			mara.queue_free())
+
+
+func _build_crypt_hatch(c: Vector3) -> Node3D:
+	# A sunken stone cellar head before the chapel steps: knee-high walls, two iron-bound doors
+	# lying shut on top. When they swing up, steps drop away into an orange glow.
+	var root := Node3D.new()
+	root.name = "Crypt hatch"
+	level_root.add_child(root)
+	root.global_position = _ground_at(c)
+	var stone := Realism.pbr("rock_face_03", 0.9, Color(0.62, 0.56, 0.5))
+	var wood := Realism.pbr("weathered_planks", 1.2, Color(0.45, 0.36, 0.3)) if ResourceLoader.exists("res://assets/textures/pbr/weathered_planks") else StandardMaterial3D.new()
+	if wood.albedo_texture == null:
+		wood.albedo_color = Color(0.22, 0.15, 0.1)
+		wood.roughness = 0.9
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.1, 0.09, 0.08)
+	iron.metallic = 0.8
+	iron.roughness = 0.6
+	var h := 0.8
+	for w in [[Vector3(0, h / 2, -1.4), Vector3(2.7, h, 0.3)], [Vector3(0, h / 2, 1.4), Vector3(2.7, h, 0.3)],
+			[Vector3(-1.2, h / 2, 0), Vector3(0.3, h, 2.5)], [Vector3(1.2, h / 2, 0), Vector3(0.3, h, 2.5)]]:
+		var wall := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = w[1]
+		wall.mesh = bm
+		wall.material_override = stone
+		wall.position = w[0]
+		root.add_child(wall)
+	# The well inside: black walls, glowing floor far below, the top steps catching the light.
+	var inner := StandardMaterial3D.new()
+	inner.albedo_color = Color(0.05, 0.035, 0.03)
+	inner.roughness = 1.0
+	var floor_glow := MeshInstance3D.new()
+	var fm := PlaneMesh.new()
+	fm.size = Vector2(2.1, 2.5)
+	floor_glow.mesh = fm
+	var fg := StandardMaterial3D.new()
+	fg.albedo_color = Color(0.02, 0.01, 0.005)
+	fg.emission_enabled = true
+	fg.emission = Color(0.85, 0.2, 0.04)
+	fg.emission_energy_multiplier = 0.0
+	floor_glow.material_override = fg
+	floor_glow.name = "Glow floor"
+	floor_glow.position = Vector3(0, 0.03, 0)
+	root.add_child(floor_glow)
+	# Steps run down from the rim and fade into the glow, so the well reads as deep.
+	for k in 5:
+		var step := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(2.0, 0.12, 0.4)
+		step.mesh = sm
+		var sd := stone.duplicate() as StandardMaterial3D
+		sd.albedo_color = sd.albedo_color.darkened(0.18 * k)
+		step.material_override = sd
+		step.position = Vector3(0, 0.68 - k * 0.14, 1.05 - k * 0.38)
+		root.add_child(step)
+	# Two doors hinged on the long outer edges.
+	for side in [-1, 1]:
+		var hinge := Node3D.new()
+		hinge.name = "Door L" if side < 0 else "Door R"
+		hinge.position = Vector3(side * 1.08, h + 0.04, 0)
+		root.add_child(hinge)
+		var door := MeshInstance3D.new()
+		var dm := BoxMesh.new()
+		dm.size = Vector3(1.1, 0.08, 2.6)
+		door.mesh = dm
+		door.material_override = wood
+		door.position = Vector3(-side * 0.55, 0, 0)
+		hinge.add_child(door)
+		for z in [-0.9, 0.0, 0.9]:
+			var band := MeshInstance3D.new()
+			var bb := BoxMesh.new()
+			bb.size = Vector3(1.12, 0.1, 0.09)
+			band.mesh = bb
+			band.material_override = iron
+			band.position = Vector3(-side * 0.55, 0.01, z)
+			hinge.add_child(band)
+	var below := OmniLight3D.new()
+	below.name = "Below"
+	below.light_color = Color(1.0, 0.36, 0.1)
+	below.light_energy = 0.0
+	below.omni_range = 7.0
+	below.light_volumetric_fog_energy = 3.0
+	below.position = Vector3(0, 0.35, 0)
+	root.add_child(below)
+	return root
+
+
+func _open_crypt() -> void:
+	if ch3.crypt_open:
+		return
+	ch3.crypt_open = true
+	_end_play()
+	game_won = true
+	Game.save_progress(3, true)
+	_set_music_track(ENDING_MUSIC_PATH, TOWN_MUSIC_PATH)
+	await Game.fade_to(1.0, 1.2)
+	if Game.has_cutscene("crypt_opens"):
+		var d := _cine_start()
+		_stage_crypt(d)
+		await _play_cine("crypt_opens", d)
+		await Game.fade_to(1.0, 1.2)
+		_cine_finish()
+	Game.busy = false
+	Game.goto_main_menu()
+
 
 func _take_ammo(index: int) -> void:
 	if ammo_cache_taken[index]:
@@ -1465,6 +1728,8 @@ var husks: Array = []
 const HUSK_POINTS := {
 	1: [Vector3(-4.0, 0.0, 7.0), Vector3(4.5, 0.0, 4.0), Vector3(-3.0, 0.0, -7.0), Vector3(3.5, 0.0, -10.0), Vector3(-5.5, 0.0, 1.0)],
 	2: [Vector3(-2.0, 0.0, 9.0), Vector3(2.5, 0.0, 4.0), Vector3(-1.5, 0.0, -3.0), Vector3(2.0, 0.0, -8.0)],
+	3: [Vector3(-2.5, 0.0, 12.0), Vector3(3.0, 0.0, 6.0), Vector3(-5.0, 0.0, -1.0), Vector3(1.5, 0.0, -12.0),
+		Vector3(-1.0, 0.0, -24.0), Vector3(5.0, 0.0, -17.0), Vector3(-6.0, 0.0, 15.0)],
 }
 
 ## "The dead got up to listen": shambling townsfolk between Eli and the boss.
@@ -1497,6 +1762,14 @@ func _ground_at(pt: Vector3) -> Vector3:
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(pt + Vector3(0, 2.0, 0), pt - Vector3(0, 6.0, 0))
 	q.collision_mask = 1
+	# Characters are not ground: skip the player and anyone standing on the spot.
+	var skip: Array[RID] = []
+	if is_instance_valid(player):
+		skip.append(player.get_rid())
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is CollisionObject3D:
+			skip.append(e.get_rid())
+	q.exclude = skip
 	var hit := space.intersect_ray(q)
 	return hit.position if hit else Vector3(pt.x, 0.0, pt.z)
 
@@ -1581,6 +1854,18 @@ func _stage_reveal() -> void:
 		var b0 := start + d * 3.0 + right * 0.9 + Vector3.UP * 0.9
 		var b1 := start + d * 2.3 + right * 0.6 + Vector3.UP * 1.0
 		tw.tween_method(func(k: float) -> void: _set_cam(b0.lerp(b1, k), start + Vector3.UP * 1.75), 0.0, 1.0, 4.2)
+	elif chapter == 3:
+		# The Undertaker doesn't come to you: he straightens up from the grave he's digging.
+		stop = start
+		boss.call("play_anim", "taunt", 0.8, true)
+		var a0 := p - d * 0.4 + right * 0.75 + Vector3.UP * 1.0
+		var a1 := p + d * 2.0 + right * 0.55 + Vector3.UP * 1.1
+		_cine_cam.fov = 34.0
+		tw.tween_method(func(k: float) -> void: _set_cam(a0.lerp(a1, k), start + Vector3.UP * 1.4), 0.0, 1.0, 4.8)
+		tw.tween_callback(func() -> void: _cine_cam.fov = 40.0)
+		var b0 := start + d * 2.8 + right * 0.7 + Vector3.UP * 1.1
+		var b1 := start + d * 2.1 + right * 0.45 + Vector3.UP * 1.25
+		tw.tween_method(func(k: float) -> void: _set_cam(b0.lerp(b1, k), start + Vector3.UP * 1.8), 0.0, 1.0, 4.3)
 	else:
 		boss.call("play_anim", "walk", 0.9)
 		var mover := create_tween()
@@ -1764,17 +2049,24 @@ func _attach_lantern_sound(lamp: Node3D) -> void:
 ## A husk claws up out of its grave: starts below the dirt, rises with a burst of dust.
 func _rise_from_grave(e: Node3D, delay: float) -> void:
 	var final := e.global_position
-	e.global_position = final - Vector3(0, 1.7, 0)
 	_face(e, player.global_position)
+	e.visible = false
 	var tw := create_tween()
 	tw.tween_interval(delay)
 	tw.tween_callback(func() -> void:
+		if not is_instance_valid(e):
+			return
+		e.visible = true
 		_dust_puff(final)
-		play_sfx_at(GRAVE_RISE_SFX, final, -2.0, randf_range(0.9, 1.1)))
-	tw.tween_property(e, "global_position", final, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(e) and not e.dead:
-			e.set_active(true))
+		play_sfx_at(GRAVE_RISE_SFX, final, -2.0, randf_range(0.9, 1.1))
+		var t: float = e.rise_up() if e.has_method("rise_up") else 0.0
+		if t <= 0.0:
+			e.global_position = final - Vector3(0, 1.7, 0)
+			create_tween().tween_property(e, "global_position", final, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			t = 1.5
+		get_tree().create_timer(t * 0.85).timeout.connect(func() -> void:
+			if is_instance_valid(e) and not e.dead:
+				e.set_active(true)))
 
 
 ## Boot Hill: a fenced graveyard beside the chapel. Scanned-texture dirt mounds, weathered
@@ -2143,7 +2435,7 @@ func _setup_mine() -> void:
 func _rescue_mara() -> void:
 	_end_play()
 	game_won = true
-	Game.save_progress(2, true)
+	Game.save_progress(3)
 	if is_instance_valid(mara_actor):
 		mara_actor.position = Vector3(1.0, 0.0, mine_cage_position.z + 2.5)
 	_set_music_track(ENDING_MUSIC_PATH, MINE_MUSIC_PATH)
@@ -2156,7 +2448,7 @@ func _rescue_mara() -> void:
 		await Game.fade_to(1.0, 1.2)
 		_cine_finish()
 	Game.busy = false
-	Game.goto_main_menu()
+	Game.start_chapter(3, true)
 
 func _on_marshal_died() -> void:
 	combat_music_started = false
@@ -2167,6 +2459,12 @@ func _on_marshal_died() -> void:
 		hud.show_message("The Marshal falls. The chapel door stands open.", 4.0)
 		get_tree().create_timer(4.5).timeout.connect(func(): eli_says("eli_chapel", true))
 		siege_state = 0
+	elif chapter == 3:
+		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
+		_set_objective(ch3.objective_text())
+		hud.show_message("The Undertaker lies still at last. Under the chapel, something shifts.", 4.0)
+		for e in _live_husks():
+			e.call("_die")
 	else:
 		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_objective("Reach the lift cage and free Mara")
@@ -2201,8 +2499,10 @@ func _on_player_died() -> void:
 	var death := PAUSE_SCRIPT.new()
 	death.mode = "death"
 	death.chapter = chapter
-	death.death_title = "Dust takes the living" if chapter == 1 else "The mine claims you"
-	death.death_text = "The Cinder Marshal's shadow crosses your last view of Red Hollow. The Ash Bell keeps ringing." if chapter == 1 else "The Bell-Wraith's lamp goes dark. Somewhere beyond the cage, Mara calls your name."
+	death.death_title = {1: "Dust takes the living", 2: "The mine claims you", 3: "The lamps go out"}.get(chapter, "")
+	death.death_text = {1: "The Cinder Marshal's shadow crosses your last view of Red Hollow. The Ash Bell keeps ringing.",
+		2: "The Bell-Wraith's lamp goes dark. Somewhere beyond the cage, Mara calls your name.",
+		3: "Up on Boot Hill a spade keeps working. In the telegraph office, fourteen people wait for a light that doesn't come."}.get(chapter, "")
 	canvas.add_child(death)
 
 func _add_sign(text_value: String, pos: Vector3, font_size: int, color: Color) -> Label3D:

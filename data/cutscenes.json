@@ -420,10 +420,111 @@
   "card": {
    "at": 23.0,
    "for": 5.5,
-   "kicker": "The Ash Bell",
-   "title": "To Be Continued"
+   "kicker": "Next",
+   "title": "Lights in Red Hollow"
   },
   "length": 29.0,
   "live": true
+ },
+ "lights_intro": {
+  "music": "res://audio/ash_on_the_wind.ogg",
+  "shots": [],
+  "live": true,
+  "length": 30.5,
+  "lines": [
+   {
+    "at": 2.0,
+    "for": 3.6,
+    "who": "Mara",
+    "text": "Every window's dark. They've stopped lighting the lamps."
+   },
+   {
+    "at": 7.0,
+    "for": 3.4,
+    "who": "Wren",
+    "text": "Hey! Up here! You two walked out of that mine?"
+   },
+   {
+    "at": 11.0,
+    "for": 2.4,
+    "who": "Eli",
+    "text": "Most of the way. Who's left?"
+   },
+   {
+    "at": 13.8,
+    "for": 4.6,
+    "who": "Wren",
+    "text": "Fourteen of us, holed up in the telegraph office. The dead come out when the lamps go dark."
+   },
+   {
+    "at": 19.0,
+    "for": 5.4,
+    "who": "Wren",
+    "text": "Light the three signal fires on Main Street. Folks see all three, they'll know it's safe to run."
+   },
+   {
+    "at": 25.4,
+    "for": 3.2,
+    "who": "Mara",
+    "text": "I'll keep the wire warm. Go on, Eli."
+   }
+  ]
+ },
+ "undertaker_reveal": {
+  "shots": [],
+  "live": true,
+  "length": 10.5,
+  "lines": [
+   {
+    "at": 1.0,
+    "for": 4.6,
+    "who": "The Undertaker",
+    "text": "Every night I put them back in the ground. Every night they climb out again."
+   },
+   {
+    "at": 5.9,
+    "for": 3.8,
+    "who": "The Undertaker",
+    "text": "But you'll lie still. I think you'll lie still for me."
+   }
+  ]
+ },
+ "crypt_opens": {
+  "music": "res://audio/mara_is_alive.mp3",
+  "shots": [],
+  "live": true,
+  "length": 35.0,
+  "lines": [
+   {
+    "at": 2.6,
+    "for": 3.2,
+    "who": "Mara",
+    "text": "Eli. The chapel floor. It's moving."
+   },
+   {
+    "at": 15.2,
+    "for": 2.8,
+    "who": "Eli",
+    "text": "That's no crypt. That's a road."
+   },
+   {
+    "at": 19.0,
+    "for": 3.0,
+    "who": "Mara",
+    "text": "Under the town that was here first."
+   },
+   {
+    "at": 23.2,
+    "for": 3.2,
+    "who": "Wren",
+    "text": "Whatever's down there... it just knocked."
+   }
+  ],
+  "card": {
+   "at": 28.0,
+   "for": 6.0,
+   "kicker": "End of Act I",
+   "title": "The Town Beneath"
+  }
  }
 }

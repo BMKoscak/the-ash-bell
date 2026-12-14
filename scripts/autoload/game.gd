@@ -27,6 +27,15 @@ const CHAPTERS := [
 		"art": "res://assets/ui/chapter_2.jpg",
 		"intro": "descent",
 	},
+	{
+		"id": 3,
+		"name": "Chapter III",
+		"title": "Lights in Red Hollow",
+		"place": "Red Hollow  ·  After dark",
+		"blurb": "Every lamp in town is out and the dead walk Main Street. Light the signal fires for the survivors, then find out who is digging on Boot Hill.",
+		"art": "res://assets/ui/chapter_3.jpg",
+		"intro": "lights_intro",
+	},
 ]
 
 ## Chapter the gameplay scene should build when it loads.

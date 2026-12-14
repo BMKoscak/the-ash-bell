@@ -1,22 +1,32 @@
-; The Ash Bell — Red Hollow
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [application]
+
 config/name="The Ash Bell"
-run/main_scene="res://scenes/studio_intro.tscn"
-config/version="1.4.0"
-config/features=PackedStringArray("4.8", "Forward Plus")
 config/description="An original occult Western first-person action game. Blind Dragon Studios."
+config/version="1.5.0"
+run/main_scene="res://scenes/studio_intro.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/show_image=false
 config/icon="res://icon.svg"
 
 [autoload]
+
 Settings="*res://scripts/autoload/settings.gd"
 UISound="*res://scripts/autoload/ui_sound.gd"
 Game="*res://scripts/autoload/game.gd"
 
 [display]
+
 window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/size/window_width_override=1600
@@ -24,19 +34,14 @@ window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
-[gui]
-theme/default_font_multichannel_signed_distance_field=false
-
 [physics]
+
 3d/physics_engine="Jolt Physics"
 
 [rendering]
-renderer/rendering_method="forward_plus"
-renderer/rendering_method.mobile="mobile"
-anti_aliasing/quality/use_taa=true
-anti_aliasing/quality/msaa_3d=0
-textures/default_filters/use_nearest_mipmap_filter=false
-textures/default_filters/anisotropic_filtering_level=4
-environment/defaults/default_clear_color=Color(0.0, 0.0, 0.0, 1)
+
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
+textures/default_filters/anisotropic_filtering_level=4
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+anti_aliasing/quality/use_taa=true

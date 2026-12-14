@@ -62,3 +62,8 @@ All cutscenes play live in the engine (`scripts/world/cine_director.gd`): camera
 - `audio/vo/`: all spoken lines (Eli, Mara, the Cinder Marshal, the Foreman) were performed with ElevenLabs voices for this project.
 - Music added in v1.4: "Ash on the Wind," "Six Chambers," "Boot Hill Rises" and "The Red Vein," composed with ElevenLabs Music for this project. The full score, with track notes, is in `data/soundtrack.json` and ships as MP3s through `tools/build_ost.py`.
 - Night dressing in `scripts/world/night_town.gd` (street lanterns, lamplit interiors, fire barrels, embers, smoke and wet-mud decals) is original procedural art.
+
+## Animation and Chapter III (v1.5, Blind Dragon Studios)
+
+- `assets/anim/ual1.glb`, `assets/anim/ual2.glb`: **Universal Animation Library** and **Universal Animation Library 2** by **Quaternius** (quaternius.com), CC0 1.0. Retargeted at runtime onto every character: zombie walk, idle, claw attack, hit reactions, deaths, rising from the grave, spade swings, Mara's idles.
+- Chapter III ("Lights in Red Hollow"): signal fires, the Undertaker, the chapel crypt and the chapter art are original to this project, built and rendered in Godot.

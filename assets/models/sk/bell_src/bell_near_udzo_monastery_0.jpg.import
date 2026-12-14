@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5k6xg5r7sxoo"
-path="res://.godot/imported/bell_near_udzo_monastery_0.jpg-933a76af0974c18e2a2cce4cd0a01cff.ctex"
+path.s3tc="res://.godot/imported/bell_near_udzo_monastery_0.jpg-933a76af0974c18e2a2cce4cd0a01cff.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "215792e7fe3984c60498179fd85add88"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/sk/bell_src/bell_near_udzo_monastery_0.jpg"
-dest_files=["res://.godot/imported/bell_near_udzo_monastery_0.jpg-933a76af0974c18e2a2cce4cd0a01cff.ctex"]
+dest_files=["res://.godot/imported/bell_near_udzo_monastery_0.jpg-933a76af0974c18e2a2cce4cd0a01cff.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
