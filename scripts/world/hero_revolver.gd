@@ -977,7 +977,7 @@ func _discharge(spread: float, damage: int) -> void:
 	_flash.rotation.z = _rng.randf() * TAU
 	for i in _flash.get_child_count():
 		(_flash.get_child(i) as Node3D).scale = Vector3.ONE * _rng.randf_range(0.8, 1.25)
-	_flash_light.light_energy = 6.5
+	_flash_light.light_energy = 2.6
 	get_tree().create_timer(0.045).timeout.connect(func(): if is_instance_valid(_flash): _flash.visible = false)
 	_powder_smoke()
 	_sparks()
@@ -994,7 +994,7 @@ func _powder_smoke() -> void:
 	# GPU particles: CPUParticles3D drew a not-yet-born particle as an opaque black quad.
 	var p := GPUParticles3D.new()
 	p.name = "PowderSmoke"
-	p.amount = 28
+	p.amount = 16
 	p.lifetime = 3.2
 	p.one_shot = true
 	p.explosiveness = 0.92
@@ -1016,7 +1016,8 @@ func _powder_smoke() -> void:
 	sc.curve = _curve([Vector2(0, 0.25), Vector2(0.25, 1.4), Vector2(1, 3.6)])
 	pm.scale_curve = sc
 	var gt := GradientTexture1D.new()
-	gt.gradient = _ramp([Color(0.95, 0.93, 0.90, 0.0), Color(0.93, 0.91, 0.88, 0.62), Color(0.84, 0.82, 0.79, 0.26), Color(0.75, 0.73, 0.7, 0.0)], [0.0, 0.06, 0.45, 1.0])
+	# Grey, thin and wispy: stacked near-white puffs blew out to a solid blob under the bloom.
+	gt.gradient = _ramp([Color(0.3, 0.29, 0.28, 0.0), Color(0.28, 0.27, 0.26, 0.2), Color(0.24, 0.23, 0.22, 0.09), Color(0.2, 0.2, 0.19, 0.0)], [0.0, 0.08, 0.45, 1.0])
 	pm.color_ramp = gt
 	p.process_material = pm
 	get_tree().current_scene.add_child(p)
@@ -1162,6 +1163,8 @@ func _smoke_quad(size: float) -> QuadMesh:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.roughness = 1.0
 		m.disable_receive_shadows = true
+		m.proximity_fade_enabled = true
+		m.proximity_fade_distance = 0.5
 		_materials["smoke"] = m
 	q.material = _materials["smoke"]
 	return q

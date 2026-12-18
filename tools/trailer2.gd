@@ -63,6 +63,16 @@ const S := {
 	# Mara behind the cage bars.
 	"mara": {"ch": 2, "len": 6.0, "husks": "hide", "bait": Vector3(0, 0, 40),
 		"cam": [[0.0, "mara+1.0,1.55,2.3", "mara+0,1.5,0", 30.0], [6.0, "mara+0.6,1.55,1.7", "mara+0,1.52,0", 26.0]]},
+	# Rounds into a storefront: splinters, dust and holes in the clapboard.
+	"impacts": {"ch": 1, "len": 5.0, "husks": "hide", "fp": true, "bait": Vector3(-6.4, 0, -2.0), "aim_at": Vector3(-10.4, 1.55, -2.1),
+		"ev": [[0.5, "fire"], [0.85, "fire"], [1.25, "fan"]]},
+	# One of the dead taken apart up close: two rounds, then it goes to ash.
+	"kill": {"ch": 1, "len": 6.0, "husks": "hide", "fp": true, "bait": Vector3(0.4, 0, 15.6),
+		"extra": [Vector3(0.0, 0, 11.2)],
+		"ev": [[0.9, "fire"], [1.5, "fire"], [2.0, "fire"]]},
+	# Low on Main Street: a fire barrel roaring, embers lifting past the lens.
+	"barrel": {"ch": 1, "len": 6.0, "husks": "freeze", "bait": Vector3(30, 0, 30),
+		"cam": [[0.0, "barrel+3.4,1.2,3.6", "barrel+0,1.0,0", 38.0], [6.0, "barrel+2.4,1.0,2.6", "barrel+0,1.1,0", 34.0]]},
 	# The crypt doors swing up on an orange glow.
 	"crypt": {"ch": 3, "len": 8.0, "husks": "hide", "bait": Vector3(30, 0, 30),
 		"cam": [[0.0, Vector3(2.6, 1.0, -22.0), Vector3(0, 0.3, -25.8), 42.0], [8.0, Vector3(1.0, 2.6, -23.0), Vector3(0, 0.0, -26.0), 46.0]],
@@ -173,6 +183,9 @@ func _clean_frame() -> void:
 		p.damage_overlay.visible = false
 	if p:
 		p.set("health", 100000)
+	var pf = m.get("post_fx") if m else null
+	if pf:
+		pf.set("_hurt", 0.0)
 	for e in get_tree().get_nodes_in_group("enemy"):
 		var r = e.get("warning_ring")
 		if r:
@@ -196,6 +209,13 @@ func _resolve(v) -> Vector3:
 		fwd = fwd.normalized()
 		var side := fwd.cross(Vector3.UP)
 		return boss.global_position + side * f0[0] + Vector3.UP * f0[1] + fwd * f0[2]
+	elif parts[0] == "barrel":
+		var best := 1e9
+		for n in m.find_children("fire_barrel*", "", true, false):
+			var d: float = (n as Node3D).global_position.distance_to(Vector3(-3.2, 0, 6.6))
+			if d < best:
+				best = d
+				base = (n as Node3D).global_position
 	elif parts[0] == "mara" and m.get("mara_actor"):
 		base = (m.get("mara_actor") as Node3D).global_position
 	var f := parts[1].split_floats(",")

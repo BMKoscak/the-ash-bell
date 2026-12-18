@@ -331,7 +331,7 @@ const SURFACE := {
 	"wood": {"puff": Color(0.6, 0.5, 0.4), "chip": Color(0.62, 0.46, 0.30), "chips": 11, "sparks": 0, "puffs": 4, "puff_size": 0.45},
 	"stone": {"puff": Color(0.58, 0.5, 0.44), "chip": Color(0.36, 0.28, 0.24), "chips": 10, "sparks": 5, "puffs": 7, "puff_size": 0.6},
 	"metal": {"puff": Color(0.45, 0.42, 0.40), "chip": Color(0.2, 0.2, 0.2), "chips": 0, "sparks": 16, "puffs": 3, "puff_size": 0.25},
-	"flesh": {"puff": Color(0.5, 0.45, 0.42), "chip": Color(0.06, 0.03, 0.02), "chips": 7, "sparks": 22, "puffs": 7, "puff_size": 0.5},
+	"flesh": {"puff": Color(0.2, 0.15, 0.13), "chip": Color(0.06, 0.03, 0.02), "chips": 9, "sparks": 22, "puffs": 5, "puff_size": 0.36},
 }
 
 

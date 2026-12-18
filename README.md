@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.jpg" alt="The Ash Bell: Red Hollow at dusk, a cracked iron bell burning in the sky" width="100%">
+  <img src="docs/media/hero.jpg" alt="The Ash Bell: Red Hollow from above at dusk, the chapel at the end of Main Street" width="100%">
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell trailer" width="80%"></a><br>
+  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 1.6 trailer" width="80%"></a><br>
   <sub>95 seconds, every shot recorded in the game. Music, voices and sound from the game.</sub>
 </p>
 
@@ -35,7 +35,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/art_cover.jpg" alt="Eli faces the burning chapel at the end of Main Street"></td>
+    <td width="50%"><img src="docs/media/art_cover.jpg" alt="Two rounds into one of the dead on Main Street"></td>
     <td width="50%"><img src="docs/media/art_mine.jpg" alt="A burnt foreman waits at the far end of a mine tunnel"></td>
   </tr>
   <tr>
@@ -81,7 +81,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
     <td><img src="docs/media/shot_mine.jpg" alt="A husk in the mine tunnel"></td>
   </tr>
   <tr>
-    <td><img src="docs/media/shot_cutscene.jpg" alt="Prologue cutscene"></td>
+    <td><img src="docs/media/shot_cutscene.jpg" alt="The dead rise on Boot Hill"></td>
     <td><img src="docs/media/shot_church.jpg" alt="The chapel and the bell"></td>
   </tr>
 </table>
