@@ -60,6 +60,7 @@ func _ready() -> void:
 	collision.shape = capsule
 	collision.position.y = 0.9
 	add_child(collision)
+	_collider = collision
 
 	camera = Camera3D.new()
 	camera.name = "FirstPersonCamera"
@@ -77,6 +78,16 @@ func _ready() -> void:
 func apply_settings() -> void:
 	if camera:
 		camera.fov = float(Settings.get_value("fov"))
+
+var mount: Node3D = null     # the horse while riding
+var _collider: CollisionShape3D
+
+func set_mount(h: Node3D) -> void:
+	mount = h
+	velocity = Vector3.ZERO
+	if _collider:
+		_collider.disabled = h != null
+
 
 func set_active(value: bool) -> void:
 	active = value
@@ -108,7 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			hero.request_inspect()
 		elif event.keycode == KEY_Q:
 			hero.request_whip()
-		elif event.keycode == KEY_SHIFT:
+		elif event.keycode == KEY_SHIFT and mount == null:
 			_dash()
 
 func _physics_process(delta: float) -> void:
@@ -122,6 +133,9 @@ func _physics_process(delta: float) -> void:
 	gun_recoil = move_toward(gun_recoil, 0.0, delta * 0.9)
 	camera_shake = move_toward(camera_shake, 0.0, delta * 0.55)
 
+	if mount:
+		_ride(delta)
+		return
 	var move_input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish_dir := (transform.basis * Vector3(move_input.x, 0.0, move_input.y)).normalized()
 	var speed := SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED
@@ -168,6 +182,28 @@ func _physics_process(delta: float) -> void:
 				fs.stream = _wood_steps if _on_planks() else _dust_steps
 			_play_sfx("footstep", 0.94, 1.06)
 	_update_heartbeat(delta)
+
+func _ride(delta: float) -> void:
+	global_position = mount.call("saddle_position")
+	velocity = Vector3.ZERO
+	motion_time += delta
+	recoil_pitch = move_toward(recoil_pitch, 0.0, delta * 0.72)
+	camera.rotation.x = clampf(look_pitch + recoil_pitch, -1.35, 1.25)
+	var spd := absf(float(mount.get("speed")))
+	var gallop := clampf((spd - 6.0) / 7.0, 0.0, 1.0)
+	var bounce := 0.02 + gallop * 0.05
+	camera.position.x = sin(motion_time * 31.0) * camera_shake * 0.035
+	camera.position.y = 1.0 + absf(sin(motion_time * (7.0 + gallop * 6.0))) * bounce * clampf(spd, 0.0, 1.0) + cos(motion_time * 37.0) * camera_shake * 0.045
+	camera.rotation.z = sin(motion_time * 29.0) * camera_shake * 0.10
+	hero.move_speed = minf(spd, WALK_SPEED)
+	hero.sprinting = false
+	hero.grounded = true
+	hero.want_ads = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var base_fov := float(Settings.get_value("fov"))
+	camera.fov = lerpf(base_fov + gallop * 6.0, base_fov * 0.80, hero.ads)
+	reloading = hero.is_reloading()
+	_update_heartbeat(delta)
+
 
 func reset_view() -> void:
 	rotation = Vector3.ZERO
@@ -362,7 +398,7 @@ func _on_discharged(spread_deg: float, damage: int) -> void:
 		forward = (forward + camera.global_basis.x * sin(r) * cos(a) + camera.global_basis.y * sin(r) * sin(a)).normalized()
 	var to := from + forward * 90.0
 	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.exclude = [get_rid()]
+	query.exclude = [get_rid()] if mount == null else [get_rid(), (mount as CollisionObject3D).get_rid()]
 	query.collide_with_areas = false
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var tracer_end := from + forward * 30.0

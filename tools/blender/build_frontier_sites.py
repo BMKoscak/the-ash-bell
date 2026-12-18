@@ -558,7 +558,7 @@ for sy in (-1, 1):
     r = timber("board_roof", 2.8, 0.42, 0.03, 370 + sy, M_OAK, axis="X")
     r.location = (-1.4, sy * 0.18, 2.42); r.rotation_euler = (0, math.pi / 2, sy * 0.0); r.rotation_euler.x = sy * 0.5
     parts.append(r)
-for k, key in enumerate(["jubal_crane", "hettie_marsh", "silas_vane"]):
+for k, key in enumerate(["jubal_crane", "hettie_marsh", "cyrus_vane"]):
     bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
     w, h = 0.43, 0.6
     x0 = -0.75 + k * 0.62; z0 = 1.15 + (0.06 if k == 1 else 0.0)

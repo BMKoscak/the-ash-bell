@@ -83,6 +83,7 @@ var _bell_light_base := 1.0
 var canvas: CanvasLayer
 var hud: Control
 var discovery: Discovery
+var horse: Horse
 var pause_menu: Control
 var boss_revealed := false
 var music_player: AudioStreamPlayer
@@ -160,6 +161,7 @@ func _register_inputs() -> void:
 		"move_back": KEY_S,
 		"interact": KEY_E,
 		"journal": KEY_J,
+		"whistle": KEY_H,
 	}
 	for action in bindings:
 		if not InputMap.has_action(action):
@@ -344,6 +346,11 @@ func _build_town() -> void:
 	level_root.add_child(discovery)
 	discovery.setup(self)
 	_build_gunsmith_bench()
+	horse = Horse.new()
+	horse.name = "Horse"
+	level_root.add_child(horse)
+	horse.global_position = Vector3(-12.0, Realism.height_at(-12.0, 34.0) + 0.2, 34.0)
+	horse.rotation.y = 0.6
 	_build_street_surface_detail()
 
 	_build_frontier_town_assets()
@@ -1505,6 +1512,10 @@ func _reveal_boss() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if discovery and event.is_action_pressed("journal") and pause_menu == null:
 		_toggle_pause("journal")
+	elif horse and event.is_action_pressed("whistle") and game_started and not _reveal_running and player.mount == null:
+		horse.whistle(player.global_position)
+		hud.show_message("Eli whistles for his horse.", 2.0)
+		play_sfx_at(load("res://audio/sfx/whistle.wav") if ResourceLoader.exists("res://audio/sfx/whistle.wav") else null, player.global_position, -2.0)
 
 
 func _toggle_pause(open_on := "") -> void:
@@ -1646,7 +1657,20 @@ func _build_gunsmith_bench() -> void:
 const GUNSMITH_BENCH := Vector3(23.0, 0.0, -22.6)
 
 func _discovery_prompt(key: String, prompt: String) -> void:
-	if prompt == "" and discovery and player.global_position.distance_to(GUNSMITH_BENCH + Vector3(0, player.global_position.y, 0)) < 2.6:
+	if horse and player.mount:
+		if prompt == "" or key == "Q":
+			key = "E"
+			prompt = "Dismount"
+			if Input.is_action_just_pressed("interact") and absf(horse.speed) < 4.0:
+				player.set_mount(null)
+				player.global_position = horse.dismount()
+	elif prompt == "" and horse and horse.can_mount(player.global_position):
+		key = "E"
+		prompt = "Mount up"
+		if Input.is_action_just_pressed("interact"):
+			horse.mount(player)
+			player.set_mount(horse)
+	elif prompt == "" and discovery and player.global_position.distance_to(GUNSMITH_BENCH + Vector3(0, player.global_position.y, 0)) < 2.6:
 		key = "E"
 		prompt = "Wren's bench: upgrade the Colt"
 		if Input.is_action_just_pressed("interact"):
