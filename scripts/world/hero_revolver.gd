@@ -711,7 +711,12 @@ func _tick_sequence(delta: float) -> void:
 		_set_left_shape("", maxf(0.0, _left_pose_w - delta * 5.0))
 		return
 	var prev := _seq_t
-	_seq_t += delta
+	var speed := 1.0
+	if busy in ["recock", "fan"] and Journal.has_upgrade("hammer"):
+		speed = 1.4
+	elif busy == "reload" and Journal.has_upgrade("loader"):
+		speed = 1.35
+	_seq_t += delta * speed
 	match busy:
 		"recock": _seq_recock(prev)
 		"reload": _seq_reload(prev, delta)
@@ -981,11 +986,15 @@ func _discharge(spread: float, damage: int) -> void:
 	get_tree().create_timer(0.045).timeout.connect(func(): if is_instance_valid(_flash): _flash.visible = false)
 	_powder_smoke()
 	_sparks()
+	if Journal.has_upgrade("barrel"):
+		spread *= 0.6
+	if Journal.has_upgrade("blessed"):
+		damage = int(round(damage * 1.35))
 	discharged.emit(spread, damage)
 
 
 func _kick(power: float) -> void:
-	var a := 1.0 - ads * 0.45
+	var a := (1.0 - ads * 0.45) * (0.7 if Journal.has_upgrade("grips") else 1.0)
 	_rec_pv += Vector3(_rng.randf_range(-0.05, 0.05), 0.12, 0.55) * power * a
 	_rec_rv += Vector3(_rng.randf_range(9.5, 11.5), _rng.randf_range(-1.5, 1.5), _rng.randf_range(-2.5, 1.0)) * power * a
 

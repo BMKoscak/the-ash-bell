@@ -82,6 +82,7 @@ var _bell_light: OmniLight3D
 var _bell_light_base := 1.0
 var canvas: CanvasLayer
 var hud: Control
+var discovery: Discovery
 var pause_menu: Control
 var boss_revealed := false
 var music_player: AudioStreamPlayer
@@ -157,7 +158,8 @@ func _register_inputs() -> void:
 		"move_right": KEY_D,
 		"move_forward": KEY_W,
 		"move_back": KEY_S,
-		"interact": KEY_E
+		"interact": KEY_E,
+		"journal": KEY_J,
 	}
 	for action in bindings:
 		if not InputMap.has_action(action):
@@ -337,6 +339,11 @@ func _build_town() -> void:
 	FrontierTerrain.build(level_root)
 	FrontierScatter.build(level_root)
 	FrontierSites.build(level_root)
+	discovery = Discovery.new()
+	discovery.name = "Discovery"
+	level_root.add_child(discovery)
+	discovery.setup(self)
+	_build_gunsmith_bench()
 	_build_street_surface_detail()
 
 	_build_frontier_town_assets()
@@ -1495,7 +1502,12 @@ func _reveal_boss() -> void:
 	var msg := {1: "The Marshal has seen you. Don't let him close the distance.", 2: "The Foreman's lamp swings toward you.", 3: "The Undertaker shoulders his spade. Watch for the overhand swing."}
 	hud.show_message(msg.get(chapter, ""), 4.0)
 
-func _toggle_pause() -> void:
+func _unhandled_key_input(event: InputEvent) -> void:
+	if discovery and event.is_action_pressed("journal") and pause_menu == null:
+		_toggle_pause("journal")
+
+
+func _toggle_pause(open_on := "") -> void:
 	if not game_started or game_won or _reveal_running:
 		return
 	if pause_menu:
@@ -1509,6 +1521,9 @@ func _toggle_pause() -> void:
 	pause_menu.mode = "pause"
 	pause_menu.chapter = chapter
 	pause_menu.objective = objective_text
+	pause_menu.show_journal = discovery != null
+	pause_menu.player_pos = player.global_position
+	pause_menu.open_on = open_on
 	pause_menu.resume_requested.connect(_resume)
 	canvas.add_child(pause_menu)
 	hud.visible = false
@@ -1600,6 +1615,48 @@ func _process(_delta: float) -> void:
 	elif not marshal.dead and boss_visible and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
 		key = "Q"
 		prompt = "Pistol-whip his swing aside"
+	_discovery_prompt(key, prompt)
+
+func _build_gunsmith_bench() -> void:
+	var b := Node3D.new()
+	b.name = "Wren's bench"
+	b.position = Vector3(GUNSMITH_BENCH.x, Realism.height_at(GUNSMITH_BENCH.x, GUNSMITH_BENCH.z), GUNSMITH_BENCH.z)
+	b.rotation.y = PI * 0.5
+	level_root.add_child(b)
+	PropKit.place(b, "ammo_crate", Vector3(-0.7, 0, 0), 0.2)
+	PropKit.place(b, "ammo_crate", Vector3(0.7, 0, 0.05), -0.1)
+	var top := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(2.4, 0.08, 0.9)
+	top.mesh = bm
+	top.material_override = Realism.pbr("planks_brown_10", 1.2, Color(0.7, 0.6, 0.5))
+	top.position.y = 0.72
+	b.add_child(top)
+	SetDressing.place(b, "vintage_oil_lamp", Vector3(0.8, 0.76, 0.1), 0.4, 1.0, false, false)
+	SetDressing.place(b, "wooden_axe", Vector3(-0.4, 0.76, 0.2), 1.4, 0.6, false, false)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.68, 0.38)
+	l.light_energy = 1.4
+	l.omni_range = 4.5
+	l.position = Vector3(0.8, 1.1, 0.1)
+	b.add_child(l)
+
+
+## Shows the nearest find's prompt when nothing more urgent has one, and takes it on E.
+const GUNSMITH_BENCH := Vector3(23.0, 0.0, -22.6)
+
+func _discovery_prompt(key: String, prompt: String) -> void:
+	if prompt == "" and discovery and player.global_position.distance_to(GUNSMITH_BENCH + Vector3(0, player.global_position.y, 0)) < 2.6:
+		key = "E"
+		prompt = "Wren's bench: upgrade the Colt"
+		if Input.is_action_just_pressed("interact"):
+			_toggle_pause.call_deferred("gunsmith")
+	elif prompt == "" and discovery:
+		var dp := discovery.prompt()
+		key = dp[0]
+		prompt = dp[1]
+		if prompt != "" and Input.is_action_just_pressed("interact"):
+			discovery.interact()
 	hud.set_prompt(key, prompt)
 
 # ------------------------------------------------------------------ Chapter III
@@ -1655,7 +1712,7 @@ func _chapter3_prompt() -> void:
 	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
 		key = "Q"
 		prompt = "Pistol-whip his swing aside"
-	hud.set_prompt(key, prompt)
+	_discovery_prompt(key, prompt)
 
 
 func _chapter3_fires_done() -> void:

@@ -5,12 +5,17 @@ extends Control
 signal resume_requested
 
 const SETTINGS_PANEL := preload("res://scripts/ui/settings_panel.gd")
+const JOURNAL_PANEL := preload("res://scripts/ui/journal_panel.gd")
+const GUNSMITH_PANEL := preload("res://scripts/ui/gunsmith_panel.gd")
 
 var mode := "pause"
 var chapter := 1
 var objective := ""
 var death_title := ""
 var death_text := ""
+var player_pos := Vector3.ZERO
+var show_journal := false     # the frontier chapters have a journal
+var open_on := ""             # "journal" or "gunsmith": open straight into that panel
 
 var _content: Control
 var _list: VBoxContainer
@@ -76,6 +81,8 @@ func _build_pause() -> void:
 	_list.position = Vector2(88, 360)
 	_content.add_child(_list)
 	_add("Resume", func(): resume_requested.emit())
+	if show_journal:
+		_add("Journal", func(): _open_panel(JOURNAL_PANEL.new()))
 	_add("Restart chapter", func(): _confirm_dialog("Restart this chapter?", "You'll begin again from the start of %s." % ch.name, "Restart", Game.retry_chapter))
 	_add("Settings", _open_settings)
 	_add("Quit to title", func(): _confirm_dialog("Return to the title screen?", "Progress within this chapter will be lost. Chapters you've reached stay unlocked.", "Quit to title", Game.goto_main_menu))
@@ -111,6 +118,10 @@ func _build_pause() -> void:
 	_content.add_child(foot)
 	UISound.hush(200)
 	(_list.get_child(0) as Button).grab_focus()
+	if open_on == "journal":
+		_open_panel.call_deferred(JOURNAL_PANEL.new())
+	elif open_on == "gunsmith":
+		_open_panel.call_deferred(GUNSMITH_PANEL.new())
 
 
 func _build_death() -> void:
@@ -160,6 +171,26 @@ func _add(text: String, cb: Callable) -> void:
 	var b := UIKit.menu_button(text, 28)
 	b.pressed.connect(cb)
 	_list.add_child(b)
+
+
+var _panel: Control
+
+func _open_panel(p: Control) -> void:
+	_content.visible = false
+	if "player_pos" in p:
+		p.set("player_pos", player_pos)
+	_panel = p
+	add_child(p)
+	p.connect("closed", func():
+		var direct := open_on != ""
+		_panel.queue_free()
+		_panel = null
+		if direct:
+			resume_requested.emit()
+			return
+		_content.visible = true
+		UISound.hush(150)
+		(_list.get_child(0) as Button).grab_focus())
 
 
 func _open_settings() -> void:
@@ -229,7 +260,7 @@ func _close_confirm() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if mode != "pause" or _settings:
+	if mode != "pause" or _settings or _panel:
 		return
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and not event.echo):
 		if _confirm:

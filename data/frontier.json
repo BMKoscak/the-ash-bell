@@ -1,0 +1,389 @@
+{
+ "sites_note": "Positions are site ids (Frontier.SITES) plus local offsets (x, z) in metres.",
+ "pages": [
+  {
+   "id": "page_01",
+   "site": "railroad_cut",
+   "at": [
+    -8,
+    9
+   ],
+   "title": "Survey book, page 4",
+   "text": "Tolland's men pay a dollar a day and argue about the grade. I walked the cut with the transit while they slept. The rock here is wrong for this country: red where it should be buff, and warm at noon in the shade. Mr. Pryce says I imagine it. I wrote the numbers down anyway."
+  },
+  {
+   "id": "page_02",
+   "site": "railroad_cut",
+   "at": [
+    -40,
+    -70
+   ],
+   "title": "Survey book, page 9",
+   "text": "Followed the stakes past where the crew set them. Somebody set older ones under ours, square-cut, iron-shod, older than the territory. They run in a straight line toward the cliff. Straight lines don't happen by accident out here."
+  },
+  {
+   "id": "page_03",
+   "site": "tolland_mine",
+   "at": [
+    6,
+    -10
+   ],
+   "title": "Survey book, page 12",
+   "text": "The night shift broke into a hollow at four hundred feet. The foreman came up white and wouldn't say what was in it. He said 'streets'. Then he said 'a bell tower, Miss Vance, with the bell still in it', and laughed until he cried."
+  },
+  {
+   "id": "page_04",
+   "site": "san_bartolo",
+   "at": [
+    3,
+    -25
+   ],
+   "title": "Survey book, page 15",
+   "text": "San Bartolo is older than the padres' records. They didn't build the bell gable, they found it standing and roofed the church onto it. The bell is cracked. Father Sandoval says a cracked bell can't ring. That isn't true. It rings. It only rings quieter."
+  },
+  {
+   "id": "page_05",
+   "site": "harlan_homestead",
+   "at": [
+    3,
+    -3
+   ],
+   "title": "Survey book, page 17",
+   "text": "The Harlans fed me and asked no questions. Ada says the coyotes stopped coming near the creek the year the mine opened. Thomas says that's a good thing. Ada doesn't. I like Ada."
+  },
+  {
+   "id": "page_06",
+   "site": "dry_creek_ranch",
+   "at": [
+    -14,
+    -10
+   ],
+   "title": "Survey book, page 20",
+   "text": "Cattle at Dry Creek won't drink from the east trough. Old Mr. Booker hauls water by hand to the west one. He showed me a cow's skull with a ring cut in it: a circle and three notches. 'Found it like that,' he said. 'Under the windmill.'"
+  },
+  {
+   "id": "page_07",
+   "site": "way_station",
+   "at": [
+    -6,
+    -16
+   ],
+   "title": "Survey book, page 23",
+   "text": "Wrote to Eli from the way station. Told him not to come. He will come. He came to Fort Bayard when I told him not to, and to Pa's funeral when nobody told him anything. If you're reading this, brother: I said don't."
+  },
+  {
+   "id": "page_08",
+   "site": "hanging_tree",
+   "at": [
+    4,
+    2
+   ],
+   "title": "Survey book, page 26",
+   "text": "They hanged Hettie Marsh from this oak in '87. The rope is new. Nobody will say who keeps replacing it. When the wind comes off the mesa the noose turns to face the mine."
+  },
+  {
+   "id": "page_09",
+   "site": "red_hollow",
+   "at": [
+    -60,
+    30
+   ],
+   "title": "Survey book, page 28",
+   "text": "Measured the chapel bell's note against Pryce's tuning fork. Same note as the cracked one at San Bartolo, a quarter tone flat. Same note as the hum in the Tolland adit. Three bells, one voice. I need to see what's under the mine."
+  },
+  {
+   "id": "page_10",
+   "site": "tolland_mine",
+   "at": [
+    18,
+    8
+   ],
+   "title": "Survey book, page 31",
+   "text": "Headframe cable is new hemp over old iron. The iron is warm. Tolland's agent caught me measuring and took my chain. Fine. I pace better than I chain."
+  },
+  {
+   "id": "page_11",
+   "site": "san_bartolo",
+   "at": [
+    18,
+    -2
+   ],
+   "title": "Survey book, page 33",
+   "text": "In the campo santo every stone faces the bell instead of east. Somebody turned them. The ground at the foot of each is soft, like it was dug last week. It wasn't. I asked."
+  },
+  {
+   "id": "page_12",
+   "site": "railroad_cut",
+   "at": [
+    -70,
+    -120
+   ],
+   "title": "Survey book, page 36",
+   "text": "Last page. The old stakes end at a shaft sealed with cinder-silver bars. You can hear it through them. Not a ring: a held breath. I'm going down with the night shift tomorrow. Eli, if you found these, you followed my stakes. Good. Don't follow them any further."
+  }
+ ],
+ "graves": [
+  {
+   "id": "grave_01",
+   "site": "way_station",
+   "at": [
+    18,
+    -20
+   ],
+   "name": "J. CORLISS",
+   "text": "Shotgun messenger, Red Hollow line. 'He held the box.'"
+  },
+  {
+   "id": "grave_02",
+   "site": "way_station",
+   "at": [
+    21,
+    -22
+   ],
+   "name": "UNKNOWN",
+   "text": "Passenger. Found with a ticket to San Francisco and no shoes."
+  },
+  {
+   "id": "grave_03",
+   "site": "dry_creek_ranch",
+   "at": [
+    34,
+    -20
+   ],
+   "name": "W. BOOKER",
+   "text": "Rancher. 'Hauled his own water to the end.'"
+  },
+  {
+   "id": "grave_04",
+   "site": "dry_creek_ranch",
+   "at": [
+    36,
+    -17
+   ],
+   "name": "BESS",
+   "text": "Best cow dog in the territory. Buried facing the gate."
+  },
+  {
+   "id": "grave_05",
+   "site": "harlan_homestead",
+   "at": [
+    -8.5,
+    10
+   ],
+   "name": "ADA HARLAN",
+   "text": "'She did not hear it ring.' Died the winter of '90."
+  },
+  {
+   "id": "grave_06",
+   "site": "harlan_homestead",
+   "at": [
+    -6.5,
+    10.6
+   ],
+   "name": "THOMAS HARLAN",
+   "text": "'He did.' Died the same night."
+  },
+  {
+   "id": "grave_07",
+   "site": "railroad_cut",
+   "at": [
+    20,
+    -30
+   ],
+   "name": "LI WEI",
+   "text": "Tolland grade crew. Killed in the cut. The company paid for the board and nothing else."
+  },
+  {
+   "id": "grave_08",
+   "site": "railroad_cut",
+   "at": [
+    23,
+    -33
+   ],
+   "name": "P. O'DOWD",
+   "text": "Tolland grade crew. 'Blasting powder, June 2nd.'"
+  },
+  {
+   "id": "grave_09",
+   "site": "tolland_mine",
+   "at": [
+    -20,
+    14
+   ],
+   "name": "NIGHT SHIFT",
+   "text": "Eleven names burned into one plank. Someone has scratched a twelfth: TOLLAND."
+  },
+  {
+   "id": "grave_10",
+   "site": "tolland_mine",
+   "at": [
+    -23,
+    12
+   ],
+   "name": "MULE",
+   "text": "'Went down the shaft first. Came up last.'"
+  },
+  {
+   "id": "grave_11",
+   "site": "san_bartolo",
+   "at": [
+    -14,
+    16
+   ],
+   "name": "FR. IGNACIO",
+   "text": "Mission priest, 1803. 'Rang the bell once to see.'"
+  },
+  {
+   "id": "grave_12",
+   "site": "san_bartolo",
+   "at": [
+    -18,
+    10
+   ],
+   "name": "A CHILD",
+   "text": "No name. A tin cup on the mound, full of clean water every morning."
+  },
+  {
+   "id": "grave_13",
+   "site": "hanging_tree",
+   "at": [
+    -6,
+    5
+   ],
+   "name": "HETTIE MARSH",
+   "text": "Hanged 1887. The grave is open and the board reads 'NOT HERE'."
+  },
+  {
+   "id": "grave_14",
+   "site": "hanging_tree",
+   "at": [
+    6,
+    -6
+   ],
+   "name": "DEPUTY H. RUSK",
+   "text": "'Kicked the barrel out. Hettie said she'd come back for him.' She did."
+  },
+  {
+   "id": "grave_15",
+   "site": "red_hollow",
+   "at": [
+    90,
+    -40
+   ],
+   "name": "C. FENTON",
+   "text": "Assayer. 'He weighed the red ore and wept.'"
+  },
+  {
+   "id": "grave_16",
+   "site": "red_hollow",
+   "at": [
+    -110,
+    -60
+   ],
+   "name": "TWO DRIFTERS",
+   "text": "Names not known. Froze in July. The doctor would not explain it."
+  },
+  {
+   "id": "grave_17",
+   "site": "red_hollow",
+   "at": [
+    150,
+    120
+   ],
+   "name": "MRS. K. LOWE",
+   "text": "Schoolteacher. 'Taught the town to read. The town forgot.'"
+  },
+  {
+   "id": "grave_18",
+   "site": "red_hollow",
+   "at": [
+    -200,
+    140
+   ],
+   "name": "G. VANCE",
+   "text": "No dates. Eli knows the name: his father's. The board is newer than the grave."
+  },
+  {
+   "id": "grave_19",
+   "site": "way_station",
+   "at": [
+    -28,
+    8
+   ],
+   "name": "CYRUS VANE",
+   "text": "Stage robber, hanged here. The grave is dug out from the inside."
+  },
+  {
+   "id": "grave_20",
+   "site": "dry_creek_ranch",
+   "at": [
+    -30,
+    28
+   ],
+   "name": "JUBAL CRANE",
+   "text": "Horse thief. The marker is chewed by something that wasn't a horse."
+  }
+ ],
+ "fragments": [
+  {
+   "id": "frag_1",
+   "site": "san_bartolo",
+   "at": [
+    0,
+    -30
+   ],
+   "title": "Fragment of the San Bartolo bell",
+   "text": "A curved shard of cinder-silver bronze, warm in the hand. A ring with three notches is cast into the inner face."
+  },
+  {
+   "id": "frag_2",
+   "site": "hanging_tree",
+   "at": [
+    0.8,
+    -1.2
+   ],
+   "title": "Shard among the roots",
+   "text": "Wedged between the oak's roots like the tree grew around it. The edge still rings faintly when your fingernail catches it."
+  },
+  {
+   "id": "frag_3",
+   "site": "railroad_cut",
+   "at": [
+    -32,
+    -42
+   ],
+   "title": "Shard from the cut",
+   "text": "Blasted out of the grade with the rest of the spoil. Somebody on the crew kept it; it was in a tobacco tin by the engine."
+  },
+  {
+   "id": "frag_4",
+   "site": "tolland_mine",
+   "at": [
+    -6,
+    9
+   ],
+   "title": "Shard from the night shift",
+   "text": "Brought up in an ore cart and thrown on the waste heap. The assay tag says 'not silver - not anything'."
+  },
+  {
+   "id": "frag_5",
+   "site": "dry_creek_ranch",
+   "at": [
+    11,
+    -24
+   ],
+   "title": "Shard under the windmill",
+   "text": "Dug out of the dry well under the windmill. The cattle won't come within forty feet of where it lay."
+  },
+  {
+   "id": "frag_6",
+   "site": "way_station",
+   "at": [
+    14,
+    12
+   ],
+   "title": "Shard in the strongbox",
+   "text": "Packed in straw in the overturned stage's strongbox, addressed to S. Tolland, San Francisco. 'Fragile. Do not ring.'"
+  }
+ ]
+}

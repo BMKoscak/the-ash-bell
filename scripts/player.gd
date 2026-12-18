@@ -351,7 +351,8 @@ func _fire() -> void:
 
 
 func _on_discharged(spread_deg: float, damage: int) -> void:
-	recoil_pitch = maxf(recoil_pitch - (0.05 if hero.ads > 0.5 else 0.075), -0.24)
+	var kick := (0.05 if hero.ads > 0.5 else 0.075) * (0.7 if Journal.has_upgrade("grips") else 1.0)
+	recoil_pitch = maxf(recoil_pitch - kick, -0.24)
 	camera_shake = maxf(camera_shake, 0.05)
 	var from := camera.global_position
 	var forward := -camera.global_basis.z
@@ -371,9 +372,21 @@ func _on_discharged(spread_deg: float, damage: int) -> void:
 		if target is Node and target.is_in_group("enemy"):
 			target.take_damage(damage)
 			enemy_hit_confirmed.emit(bool(target.get("dead")))
+			if Journal.has_upgrade("incendiary") and not bool(target.get("dead")):
+				_burn(target)
 		var is_enemy: bool = target is Node and target.is_in_group("enemy")
 		Vfx.impact(get_tree().current_scene, hit.position, hit.normal, "flesh" if is_enemy else Vfx.surface_of(target))
 	_spawn_tracer(hero.muzzle_position(), tracer_end)
+
+## Cinder rounds: three seconds of burning, a tick of damage every second.
+func _burn(target: Node) -> void:
+	for k in 3:
+		get_tree().create_timer(1.0 + k).timeout.connect(func():
+			if is_instance_valid(target) and not bool(target.get("dead")):
+				target.take_damage(4)
+				if target is Node3D:
+					Vfx.impact(get_tree().current_scene, (target as Node3D).global_position + Vector3(0, 1.2, 0), Vector3.UP, "flesh"))
+
 
 func _spawn_tracer(start: Vector3, finish: Vector3) -> void:
 	var distance := start.distance_to(finish)

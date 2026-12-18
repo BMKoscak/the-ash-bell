@@ -1,0 +1,98 @@
+extends Control
+## Wren's bench at the smithy: spend cinder-silver on upgrades to the Colt.
+
+signal closed
+
+const UPGRADES := [
+	{"id": "blessed", "name": "Blessed rounds", "cost": 6, "text": "Father Sandoval's water and a cross filed into every nose. Each shot does a third more harm to the dead."},
+	{"id": "hammer", "name": "Slicked hammer", "cost": 5, "text": "Lighter mainspring, polished bolt. Cocking between shots and fanning are 40% faster."},
+	{"id": "loader", "name": "Loading gate spring", "cost": 5, "text": "A stiffer gate spring and a cut-down ejector. Reloading one round at a time is a third faster."},
+	{"id": "barrel", "name": "Long barrel", "cost": 6, "text": "A 7½-inch Artillery barrel off a dead cavalryman. Shots from the hip wander 40% less."},
+	{"id": "grips", "name": "Engraved grips", "cost": 4, "text": "Checkered walnut that sits deeper in the palm. Recoil kicks the sights 30% less."},
+	{"id": "incendiary", "name": "Cinder rounds", "cost": 8, "text": "Shavings of red ore packed under the ball. The dead you hit keep burning for three seconds."},
+]
+
+var _list: VBoxContainer
+var _silver_label: Label
+var _detail: Label
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	UIKit.full_rect(self)
+	theme = UIKit.theme()
+	Journal.ensure()
+	var col := VBoxContainer.new()
+	col.position = Vector2(110, 110)
+	col.add_theme_constant_override("separation", 4)
+	add_child(col)
+	col.add_child(UIKit.caps("Wren's bench  ·  the smithy", 17, UIKit.BRASS, 6))
+	col.add_child(UIKit.title("Gunsmith", 60, UIKit.BONE, 8))
+	col.add_child(UIKit.rule(260, Color(UIKit.BRASS, 0.6), 1))
+	_silver_label = UIKit.label("", 22, UIKit.PARCHMENT, UIKit.BODY_MEDIUM)
+	col.add_child(_silver_label)
+	var g := Control.new()
+	g.custom_minimum_size.y = 20
+	col.add_child(g)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 2)
+	col.add_child(_list)
+
+	_detail = UIKit.label("", 23, UIKit.PARCHMENT, UIKit.SERIF_ITALIC)
+	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail.anchor_left = 1.0
+	_detail.anchor_right = 1.0
+	_detail.offset_left = -640
+	_detail.offset_right = -110
+	_detail.offset_top = 300
+	add_child(_detail)
+
+	var foot := UIKit.hint_bar([["Enter", "Buy"], ["Esc", "Back"]])
+	foot.anchor_top = 1.0
+	foot.anchor_bottom = 1.0
+	foot.offset_left = 110
+	foot.offset_top = -70
+	foot.offset_bottom = -40
+	add_child(foot)
+	_rebuild(0)
+
+
+func _rebuild(focus: int) -> void:
+	for c in _list.get_children():
+		c.queue_free()
+	_silver_label.text = "Cinder-silver carried: %d" % Journal.silver
+	for i in UPGRADES.size():
+		var u: Dictionary = UPGRADES[i]
+		var owned := Journal.has_upgrade(u.id)
+		var label := "%s   %s" % [u.name, "· fitted" if owned else "· %d silver" % u.cost]
+		var b := UIKit.menu_button(label, 24)
+		if owned:
+			b.add_theme_color_override("font_color", Color(UIKit.BRASS, 0.8))
+		elif Journal.silver < int(u.cost):
+			b.add_theme_color_override("font_color", Color(UIKit.MUTED, 0.7))
+		b.focus_entered.connect(func(): _detail.text = u.text)
+		b.pressed.connect(func(): _buy(i))
+		_list.add_child(b)
+	await get_tree().process_frame
+	if _list.get_child_count() > focus:
+		(_list.get_child(focus) as Button).grab_focus()
+
+
+func _buy(i: int) -> void:
+	var u: Dictionary = UPGRADES[i]
+	if Journal.has_upgrade(u.id):
+		return
+	if Journal.buy(u.id, int(u.cost)):
+		UISound.play("objective", -4.0)
+		_detail.text = "%s fitted.  %s" % [u.name, u.text]
+	else:
+		UISound.play("back")
+		_detail.text = "Wren shakes her head. \"That's %d silver, Eli. You've got %d.\"" % [u.cost, Journal.silver]
+	_rebuild(i)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		UISound.play("back")
+		closed.emit()
