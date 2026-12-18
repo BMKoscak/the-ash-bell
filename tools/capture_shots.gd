@@ -7,6 +7,7 @@ var t := 0.0
 var idx := 0
 var cam: Camera3D
 var next_t := 3.0
+var busy := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -18,7 +19,8 @@ func _ready() -> void:
 		var parts: PackedStringArray = s.split(">")
 		var p := parts[0].split_floats(",")
 		var l := parts[1].split_floats(",")
-		shots.append([Vector3(p[0], p[1], p[2]), Vector3(l[0], l[1], l[2])])
+		# Optional: ">fx;fx" (kind|x,y,z|nx,ny,nz or ash|x,y,z) and ">wait" seconds before the still.
+		shots.append([Vector3(p[0], p[1], p[2]), Vector3(l[0], l[1], l[2]), parts[2] if parts.size() > 2 else "", float(parts[3]) if parts.size() > 3 else 1.2])
 	DisplayServer.window_set_size(Vector2i(1920, 1080))
 	_go.call_deferred()
 
@@ -56,21 +58,35 @@ func _process(d: float) -> void:
 		cam.fov = 60.0
 		m.add_child(cam)
 		cam.make_current()
-		next_t = t + 1.0
+		next_t = t + float(shots[0][3])
 		_place()
 		return
-	if t >= next_t:
-		_snap("%s/shot_%02d.jpg" % [out, idx])
+	if t >= next_t and not busy:
+		busy = true
+		await _snap("%s/shot_%02d.jpg" % [out, idx])
 		idx += 1
 		if idx >= shots.size():
 			get_tree().quit()
 			return
 		_place()
-		next_t = t + 1.2
+		next_t = t + float(shots[idx][3])
+		busy = false
 
 func _place() -> void:
 	cam.global_position = shots[idx][0]
 	cam.look_at(shots[idx][1], Vector3.UP)
+	var fx: String = shots[idx][2]
+	if fx == "":
+		return
+	await get_tree().create_timer(0.6).timeout
+	for e in fx.split(";"):
+		var f := e.split("|")
+		var p := f[1].split_floats(",")
+		if f[0] == "ash":
+			Vfx.ash_burst(get_tree().current_scene, Vector3(p[0], p[1], p[2]), 1.0)
+		else:
+			var n := f[2].split_floats(",")
+			Vfx.impact(get_tree().current_scene, Vector3(p[0], p[1], p[2]), Vector3(n[0], n[1], n[2]), f[0])
 
 func _snap(path: String) -> void:
 	await RenderingServer.frame_post_draw

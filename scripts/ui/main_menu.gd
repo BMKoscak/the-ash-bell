@@ -79,7 +79,17 @@ func _build_background() -> void:
 	black.color = Color.BLACK
 	UIKit.full_rect(black)
 	add_child(black)
-	if ResourceLoader.exists(MENU_VIDEO):
+	if not OS.has_environment("ASHBELL_STILL_MENU"):
+		var scene := MenuScene.new()
+		add_child(scene)
+		add_child(scene.grade_layer())
+		var toll := AudioStreamPlayer.new()
+		toll.bus = "SFX"
+		toll.stream = load("res://audio/sfx/bell_toll.wav")
+		toll.volume_db = -14.0
+		add_child(toll)
+		scene.bell.struck.connect(func(_s): toll.play())
+	elif ResourceLoader.exists(MENU_VIDEO):
 		_video = VideoStreamPlayer.new()
 		_video.stream = load(MENU_VIDEO)
 		_video.expand = true

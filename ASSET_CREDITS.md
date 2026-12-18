@@ -67,3 +67,17 @@ All cutscenes play live in the engine (`scripts/world/cine_director.gd`): camera
 
 - `assets/anim/ual1.glb`, `assets/anim/ual2.glb`: **Universal Animation Library** and **Universal Animation Library 2** by **Quaternius** (quaternius.com), CC0 1.0. Retargeted at runtime onto every character: zombie walk, idle, claw attack, hit reactions, deaths, rising from the grave, spade swings, Mara's idles.
 - Chapter III ("Lights in Red Hollow"): signal fires, the Undertaker, the chapel crypt and the chapter art are original to this project, built and rendered in Godot.
+
+## Built in-house (Blender, 2026)
+- `assets/models/boot_hill/boot_hill_kit.glb`: graves, crosses, headstones, picket fence, gate and spade, built by `tools/blender/build_boot_hill.py` from Poly Haven CC0 textures and scanned stones (namaqualand_stones_01, namaqualand_rocks_01).
+- `assets/models/frontier/frontier_props.glb`: lamp posts, telegraph poles, fire barrels, signal braziers, bell frame and ammo crates, built by `tools/blender/build_frontier_props.py` from Poly Haven CC0 textures.
+- `assets/models/town/red_hollow_town.glb`: the eight Main Street buildings (saloon, general store, sheriff, hotel, bank, barber, smithy, livery) with clapboard siding, false fronts, porches and balconies, built by `tools/blender/build_town.py` from Poly Haven CC0 textures.
+- `assets/models/mine/mine_kit.glb`: the Red Vein gallery rock shell, floor, timber sets, lagging and track, built by `tools/blender/build_mine_kit.py` from Poly Haven CC0 textures.
+- `assets/brand/the_ash_bell.ico` and the installer art: made from the game logo and in-engine renders.
+- `addons/terrain_3d`: Terrain3D by Tokisan Games, MIT licence.
+
+## Fonts
+- `assets/fonts/Rye-Regular.ttf`: Rye by Nicole Fally, SIL Open Font License 1.1 (`assets/fonts/OFL-Rye.txt`). Used for the storefront signs.
+
+## Tools
+- The Windows installer is built with Inno Setup by Jordan Russell and Martijn Laan (`tools/installer/ashbell.iss`).

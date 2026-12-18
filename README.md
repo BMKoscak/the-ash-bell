@@ -10,7 +10,7 @@
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/play%20on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Play on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows">
-  <img src="https://img.shields.io/badge/version-1.5.0-c8592a?style=for-the-badge" alt="Version 1.5.0">
+  <img src="https://img.shields.io/badge/version-1.6.0-c8592a?style=for-the-badge" alt="Version 1.6.0">
 </p>
 
 <h3 align="center"><i>Red Hollow, Arizona Territory, 1891. The bell rang from beneath the earth, and the dead climbed back into town.</i></h3>
@@ -60,12 +60,14 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | 🧟 **Motion-captured movement** | Every character runs on a CC0 animation library retargeted at runtime: the dead shamble, claw, stagger when hit, fall when killed and drag themselves up out of the ground. |
 | ⛪ **Hold the chapel** | Before the bell can ring, three waves of the dead come for it, the last clawing up out of Boot Hill. |
 | 🎬 **In-engine cutscenes** | Six story scenes played live in the real levels with a cinematic camera: the prologue, both boss reveals, the bell, the descent and the ending. |
-| 🌙 **Red Hollow after dark** | The town at dusk: lanterns along the boardwalks, lamplit windows, fire barrels, embers on the wind, smoke and wet mud. |
+| 🌙 **Red Hollow after dark** | The town at dusk: lanterns along the boardwalks, lamplit windows, fire barrels, embers on the wind, smoke and wet mud. Main Street's eight buildings and the Red Vein mine were rebuilt in Blender with clapboard, false fronts, balconies, log timber sets and rails. |
+| 🎥 **A filmic image** | A camera finish over every frame: cool moonlit shade against warm lamplight, filmic contrast, lens fringing, look-speed motion blur, a hurt vignette and fine grain. Low to Ultra presets scale shadows, global illumination, reflections, ambient occlusion, volumetric fog and anti-aliasing. |
+| 💥 **Real hits** | Bullets kick up dust, splinter wood, chip stone, spark off iron and leave holes; flames lick and throw heat haze; the dead burst into rolling ash and embers. |
 | 🗣️ **Voiced, and loud** | Every cutscene line is spoken. Real recorded gunfire, footsteps on dirt and boards, and the dead groan, shuffle and scream. |
 | 🔔 **A bell that rings** | A scanned bronze bell that swings, with a clapper that strikes it. |
 | 🌵 **A photographic frontier** | Scanned rocks, plants and props, PBR materials, volumetric fog, AgX tonemapping and a photographed sky. |
 | 🎻 **An original score** | Ten tracks, playable from the Soundtrack screen and included as MP3s you can keep. |
-| 🎛️ **A proper front end** | Studio intro, title screen with continue, pause menu, chapter cards, loading screens and full settings (gameplay, graphics, audio, accessibility, controls). |
+| 🎛️ **A proper front end** | Studio intro, a live 3D title scene (the bell, the street and a burning barrel, with the bell tolling now and then), continue, pause menu, chapter cards, loading screens and full settings (gameplay, graphics, audio, accessibility, controls). |
 
 ## Screenshots
 
@@ -86,7 +88,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 ## Play
 
-**Download the Windows build from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)**, unzip it and run `TheAshBell.exe`.
+**Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.6.0-Setup.exe`): it adds Start menu and desktop shortcuts and an uninstaller. The plain game folder is also available through the itch.io app.
 
 | Action | Key |
 |---|---|

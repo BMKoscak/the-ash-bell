@@ -44,6 +44,8 @@ enum { EMPTY, LIVE, SPENT }
 # Where the Colt sits in the arms rig's own revolver frame (anim frame 0), found by overlaying the two.
 const COLT_IN_ANCHOR := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, -0.050, 0.062))
 const ARMS_SCALE := 0.01
+## Where the index fingertip goes, from the trigger blade's centre: forward, across to the left, up (m).
+const TRIGGER_PAD := Vector3(0.006, 0.010, -0.004)
 const SHOULDERS := Vector3(0.02, -0.30, 0.10)   # camera space: midpoint between the two shoulder joints
 const HAMMER_COCKED := 0.66     # rad, full cock
 const HAMMER_HALF := 0.36       # rad, half cock (loading)
@@ -124,6 +126,7 @@ var _anchor_to_arms: Transform3D  # arms root expressed in the gun pivot's frame
 var _thumb_bone := -1
 var _thumb_rest := Quaternion.IDENTITY
 var _index_bone := -1
+var _trigger_target: Node3D
 var _casings: Array[Node3D] = []
 var _ap: AnimationPlayer
 var _poses := {}                 # name -> {wrist: Transform3D (pivot space), tip: Vector3 (wrist local), fingers: {bone: Quaternion}}
@@ -316,6 +319,26 @@ func _build_gun() -> void:
 	_left_mix = Node3D.new(); _left_mix.name = "LeftTarget"; add_child(_left_mix)
 
 
+## The right index finger sits on the trigger blade: its pad on the front face, the tip just past
+## the far (left) side. The target rides the trigger, so squeezing pulls the finger back with it.
+func _setup_trigger_finger() -> void:
+	var trig := _parts["Trigger"] as MeshInstance3D
+	if trig == null or _index_bone < 0:
+		return
+	var box := trig.get_aabb()
+	var gun_fwd := (_muzzle.global_position - (_parts["Frame"] as Node3D).global_position).normalized() if _muzzle else -global_basis.z
+	var gun_right := gun_fwd.cross(global_basis.y).normalized()
+	var to_local := trig.global_transform.affine_inverse()
+	var c := trig.global_transform * box.get_center()
+	var p := c + gun_fwd * TRIGGER_PAD.x - gun_right * TRIGGER_PAD.y + global_basis.y * TRIGGER_PAD.z
+	_trigger_target = Node3D.new()
+	_trigger_target.name = "TriggerFingerTarget"
+	trig.add_child(_trigger_target)
+	_trigger_target.position = to_local * p
+	_ik.reach_bones = PackedInt32Array([_index_bone, _skel.find_bone("R_point2_032"), _skel.find_bone("R_point3_033")])
+	_ik.reach_target = _trigger_target
+
+
 func _calibrate() -> void:
 	# Hands and the rig's revolver as authored in the hold pose (anim frame 0).
 	var base := _arms.find_child("base", true, false) as Node3D
@@ -354,6 +377,7 @@ func _calibrate() -> void:
 	_ik.add_chain("L_arm_00", "L_elbow_01", "L_wrist_02", _left_mix, l_pole)
 	if _thumb_bone >= 0:
 		_thumb_rest = _skel.get_bone_pose_rotation(_thumb_bone)
+	_setup_trigger_finger()
 	# Left-hand shapes lifted from the rig's own reload: pushing the ejector and thumbing a round in.
 	_l_arm_bone = _skel.find_bone("L_arm_00")
 	_poses["eject"] = _sample_left(1.2)
@@ -662,7 +686,6 @@ func _apply_parts(delta: float) -> void:
 	(_parts["Ejector"] as Node3D).transform = Transform3D(ej_rest.basis, ej_rest.origin + Vector3(0, 0, 0.030 * ejector))
 	# right thumb rides the hammer spur while cocking; index finger squeezes
 	if _ik:
-		_ik.finger_offsets[_index_bone] = Quaternion(Vector3(0, 0, 1), -0.35 * trigger)
 		_thumb = lerpf(_thumb, 1.0 if busy == "recock" and _seq_t < 0.22 else 0.0, k)
 		_ik.finger_offsets[_thumb_bone] = Quaternion(Vector3(0, 0, 1), 0.55 * _thumb)
 

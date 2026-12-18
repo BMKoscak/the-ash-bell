@@ -97,6 +97,7 @@ var game_started := false
 var game_paused := false
 var game_won := false
 var chapter := 1
+var post_fx: PostFx
 var current_boss_title := "THE CINDER MARSHAL"
 var bell_position := Vector3(0.0, 0.0, -29.0)
 var mine_cage_position := Vector3(0.0, 0.0, -46.0)
@@ -140,6 +141,13 @@ func _ready() -> void:
 		NightTown.apply(self, world_environment.environment, sun_light, level_root)
 		if chapter == 3:
 			_setup_chapter3()
+	var added := AutoCollide.apply(level_root, OS.has_environment("ASHBELL_LOG_COLLIDE"))
+	print("AutoCollide: %d prop boxes" % added)
+	post_fx = PostFx.new()
+	post_fx.name = "PostFx"
+	add_child(post_fx)
+	post_fx.look("mine" if chapter == 2 else "night")
+	post_fx.follow(player.camera)
 	_begin_chapter()
 
 func _register_inputs() -> void:
@@ -338,21 +346,97 @@ func _build_town() -> void:
 	_add_drifting_dust_plume("Street dust devil · outskirts", Vector3(-8.3, 0.75, 20.0), 1.25, 0.27, Vector3(0.89, 0.77, 0.61))
 
 func _build_frontier_town_assets() -> void:
-	# Real-size, fully authored town pieces replace the primitive storefront blockouts.
-	_place_town_building(FRONTIER_SALOON_SCENE, "Western Saloon", Vector3(-13.0, 0.0, 0.0), Vector3(9.5, 6.8, 15.0), 2.45)
-	_place_town_building(FRONTIER_SHERIFF_SCENE, "Sheriff Office and Jail", Vector3(13.0, 0.0, 0.0), Vector3(7.4, 4.8, 10.8), 1.65)
-	_place_town_building(FRONTIER_STORE_SCENE, "General Store", Vector3(-13.0, 0.0, -18.5), Vector3(8.2, 5.8, 12.8), 1.75)
-	_place_town_building(FRONTIER_HOTEL_SCENE, "Western Hotel", Vector3(13.0, 0.0, -18.5), Vector3(11.2, 7.8, 14.5), 1.85)
+	# Red Hollow's storefronts, built in Blender (tools/blender/build_town.py): fronts on the
+	# street, boardwalk edges on x = +-8.1.
+	_place_storefront("saloon", "SALOON", -1, 0.0, 10.0, 2.3, 14.0, 7.2)
+	_place_storefront("general_store", "GENERAL STORE", -1, -18.5, 10.0, 2.3, 11.0, 3.9)
+	_place_storefront("sheriff", "SHERIFF  ·  JAIL", 1, 0.0, 9.0, 2.3, 9.0, 3.9)
+	_place_storefront("hotel", "GRAND HOTEL", 1, -18.5, 11.0, 2.3, 14.0, 7.2)
+	_place_storefront("livery", "LIVERY", -1, -17.5, 13.0, 0.0, 11.0, 3.9, -28.5)
+	_place_storefront("bank", "RED HOLLOW BANK", -1, -36.0, 10.0, 0.0, 9.0, 3.9, -27.0)
+	_place_storefront("blacksmith", "SMITHY", 1, -22.5, 8.0, 0.0, 8.0, 3.9, 27.0)
+	_place_storefront("barber", "BARBER", 1, -37.0, 8.0, 1.6, 6.0, 3.9, 27.0)
+	if _town_kit:
+		_town_kit.free()
+		_town_kit = null
 	_place_town_building(FRONTIER_CHURCH_SCENE, "Frontier Church", Vector3(0.0, 0.0, -38.5), Vector3(7.4, 8.2, 11.8), 0.78)
 	_place_town_building(FRONTIER_WATER_TOWER_SCENE, "Stave-built Water Tower", Vector3(27.0, 0.0, -5.5), Vector3(4.6, 10.8, 4.6))
-	_place_town_building(FRONTIER_STABLE_SCENE, "Livery Stable", Vector3(-27.0, 0.0, -17.5), Vector3(11.6, 6.0, 13.5), 1.4)
-	_place_town_building(FRONTIER_BLACKSMITH_SCENE, "Blacksmith Shop", Vector3(27.0, 0.0, -22.5), Vector3(7.4, 4.7, 8.8), 0.6)
-	_place_town_building(FRONTIER_BANK_SCENE, "Western Bank", Vector3(-27.0, 0.0, -36.0), Vector3(8.5, 6.0, 12.7), 1.2)
-	_place_town_building(FRONTIER_BARBER_SCENE, "Western Barber Shop", Vector3(27.0, 0.0, -37.0), Vector3(5.5, 4.7, 8.5), 0.9)
 	_place_town_building(FRONTIER_DEPOT_SCENE, "Frontier Train Depot", Vector3(-28.0, 0.0, 13.5), Vector3(18.5, 4.8, 11.5), 2.0)
 	_place_town_building(FRONTIER_OUTHOUSE_SCENE, "Town Outhouse", Vector3(22.0, 0.0, -31.0), Vector3(1.45, 2.2, 1.45))
 	_build_ash_bell_display()
 	_build_boot_hill()
+
+const TOWN_KIT := preload("res://assets/models/town/red_hollow_town.glb")
+const SIGN_FONT := preload("res://assets/fonts/Rye-Regular.ttf")
+const BOARDWALK_EDGE := 8.1
+var _town_kit: Node3D
+
+## One storefront from the town kit. `side` -1 = west of the street (front faces +X).
+## With no explicit `x`, the boardwalk's outer edge lands on the street line.
+func _place_storefront(id: String, sign_text: String, side: int, z: float, depth: float, porch: float, width: float, wall_h: float, x := INF) -> void:
+	if _town_kit == null:
+		_town_kit = TOWN_KIT.instantiate()
+	var src := _town_kit.find_child(id, true, false) as Node3D
+	if src == null:
+		push_warning("Town kit has no " + id)
+		return
+	var cx := x if x != INF else side * (BOARDWALK_EDGE + porch + depth * 0.5)
+	var body := StaticBody3D.new()
+	body.name = id.capitalize() + " (Blender)"
+	body.position = Vector3(cx, 0.0, z)
+	body.rotation.y = PI * 0.5 if side < 0 else -PI * 0.5
+	level_root.add_child(body)
+	var model := src.duplicate() as Node3D
+	model.transform = Transform3D.IDENTITY
+	body.add_child(model)
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_overlay = Realism.grime_overlay()
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(width + 0.2, wall_h + 0.4, depth + 0.2)
+	cs.shape = sh
+	cs.position = Vector3(0, (wall_h + 0.4) * 0.5, 0)
+	body.add_child(cs)
+	if porch > 0.0:
+		_boardwalk_collision(body, width, depth, porch)
+	var anchor := model.find_child(id + "_sign", true, false) as Node3D
+	if anchor:
+		var lbl := Label3D.new()
+		lbl.text = sign_text
+		lbl.font = SIGN_FONT
+		lbl.font_size = 96
+		lbl.pixel_size = 0.0095 if sign_text.length() < 10 else 0.0068
+		lbl.modulate = Color(0.93, 0.86, 0.70)
+		lbl.outline_size = 0
+		lbl.shaded = true
+		lbl.double_sided = false
+		lbl.position = Vector3(0, 0, 0.01)
+		anchor.add_child(lbl)
+
+
+## The boardwalk deck (named so footsteps sound on wood), a ramp along its street edge so
+## the player walks up without a step, and the porch posts. Local space of a storefront.
+func _boardwalk_collision(body: StaticBody3D, width: float, depth: float, porch: float) -> void:
+	var deck := StaticBody3D.new()
+	deck.name = "Boardwalk"
+	body.add_child(deck)
+	var add := func(size: Vector3, pos: Vector3, rot_x := 0.0) -> void:
+		var cs := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = size
+		cs.shape = b
+		cs.position = pos
+		cs.rotation.x = rot_x
+		deck.add_child(cs)
+	var z_out := depth * 0.5 + porch
+	add.call(Vector3(width + 0.3, 0.22, porch - 0.45), Vector3(0, 0.11, depth * 0.5 + (porch - 0.45) * 0.5))
+	var a := atan2(0.22, 0.5)
+	add.call(Vector3(width + 0.3, 0.06, 0.62), Vector3(0, 0.11 - 0.03 * cos(a), z_out - 0.25 - 0.03 * sin(a)), a)
+	var n_posts := maxi(2, roundi(width / 3.2)) + 1
+	for k in n_posts:
+		var x := -width * 0.5 + 0.1 + (width - 0.2) * k / float(n_posts - 1)
+		add.call(Vector3(0.18, 3.2, 0.18), Vector3(x, 1.8, z_out - 0.12))
+
 
 func _place_town_building(scene: PackedScene, building_name: String, center: Vector3, collision_size: Vector3, depth_offset: float = 0.0) -> void:
 	var building := scene.instantiate() as Node3D
@@ -375,9 +459,7 @@ func _place_town_building(scene: PackedScene, building_name: String, center: Vec
 
 func _build_ash_bell_display() -> void:
 	# The chapter objective remains outside the church, at the end of the street.
-	_add_box("Ash Bell stone plinth", Vector3(1.8, 0.38, 1.55), bell_position + Vector3(0.0, 0.19, 0.0), Color(0.34, 0.29, 0.24), false)
-	_add_box("Bell oak support", Vector3(0.16, 2.55, 0.16), bell_position + Vector3(-0.88, 1.45, 0.0), Color(0.23, 0.15, 0.10), false)
-	_add_box("Bell oak support", Vector3(0.16, 2.55, 0.16), bell_position + Vector3(0.88, 1.45, 0.0), Color(0.23, 0.15, 0.10), false)
+	PropKit.place(level_root, "bell_frame", bell_position)
 	_spawn_ash_bell(bell_position + Vector3(0.0, 2.725, 0.0))
 	var bell_light := OmniLight3D.new()
 	bell_light.position = bell_position + Vector3(0.0, 2.05, 0.0)
@@ -553,13 +635,10 @@ func _build_water_tower() -> void:
 	_add_sign("WATER", Vector3(x, 9.0, z + 2.08), 36, Color(0.83, 0.73, 0.54))
 
 func _build_telegraph_line() -> void:
-	var pole_z_positions: Array[float] = [19.0, 5.0, -10.0, -25.0, -43.0]
-	for x in [-8.0, 8.0]:
+	var pole_z_positions: Array[float] = [17.0, 6.5, -11.5, -29.5, -43.0]
+	for x in [-7.0, 7.0]:
 		for z in pole_z_positions:
-			_add_box("Telegraph pole", Vector3(0.18, 8.2, 0.18), Vector3(x, 4.1, z), Color(0.28, 0.20, 0.14))
-			_add_box("Pole crossbar", Vector3(2.5, 0.16, 0.16), Vector3(x, 7.75, z), Color(0.31, 0.22, 0.15), false)
-			for side in [-1.0, 1.0]:
-				_add_box("Insulator", Vector3(0.14, 0.34, 0.14), Vector3(x + side * 0.83, 7.98, z), Color(0.63, 0.53, 0.37), false)
+			PropKit.place(level_root, "telegraph_pole", Vector3(x, 0.0, z))
 		for side in [-1.0, 1.0]:
 			_add_telegraph_wire(x + side * 0.83, pole_z_positions)
 
@@ -799,8 +878,22 @@ func _build_ammo_caches() -> void:
 		var crate := _add_box("Ammo cache %d" % (i + 1), Vector3(0.82, 0.62, 0.72), pos + Vector3(0.0, 0.31, 0.0), Color(0.28, 0.22, 0.17))
 		crate.add_to_group("ammo_cache")
 		crate.set_meta("ammo_cache", i)
-		_add_box("Ammo cache lid", Vector3(0.87, 0.12, 0.77), pos + Vector3(0.0, 0.66, 0.0), Color(0.45, 0.33, 0.20), false)
-		_add_box("Ammo cache band", Vector3(0.12, 0.65, 0.79), pos + Vector3(0.0, 0.32, 0.0), Color(0.62, 0.48, 0.25), false)
+		for c in crate.get_children():
+			if c is MeshInstance3D:
+				c.visible = false
+		var model := PropKit.make("ammo_crate")
+		model.position = Vector3(0.0, -0.31, 0.0)
+		crate.add_child(model)
+		var stencil := Label3D.new()
+		stencil.text = ".45 COLT\nCARTRIDGES"
+		stencil.font_size = 40
+		stencil.pixel_size = 0.0028
+		stencil.modulate = Color(0.08, 0.06, 0.05, 0.8)
+		stencil.outline_size = 0
+		stencil.shaded = true
+		stencil.double_sided = false
+		stencil.position = Vector3(0.0, 0.02, 0.362)
+		crate.add_child(stencil)
 
 func _set_mine_environment() -> void:
 	var environment := Environment.new()
@@ -880,6 +973,7 @@ func _build_mine_level() -> void:
 			seam_light.omni_range = 6.0
 			seam_light.shadow_enabled = false
 			level_root.add_child(seam_light)
+	_mine_kit_dressing()
 	SetDressing.dress_mine(level_root)
 	_add_red_veins()
 	_add_vent_shaft(Vector3(3.5, 0.0, -21.0))
@@ -890,6 +984,71 @@ func _build_mine_level() -> void:
 	_add_ambient_dust("Mine Dust", Color(0.78, 0.49, 0.28), Vector3(8.5, 3.0, 43.0), 90)
 	_add_drifting_dust_plume("Red Vein drifting grit · west", Vector3(-6.0, 0.9, -14.0), 0.90, 0.19, Vector3(0.72, 0.63, 0.54))
 	_add_drifting_dust_plume("Red Vein drifting grit · east", Vector3(5.6, 0.75, -32.0), 1.12, 0.18, Vector3(0.75, 0.58, 0.46))
+
+const MINE_KIT := preload("res://assets/models/mine/mine_kit.glb")
+const MINE_BLOCKOUT := ["Mine floor", "Mine left rock wall", "Mine right rock wall", "Mine roof", "Deep wall",
+	"Timber support", "Timber arch", "Arch brace", "Track sleeper", "Iron rail"]
+
+## The gallery from tools/blender/build_mine_kit.py: sculpted rock, gravel floor, log sets
+## every 4.5 m under split-log lagging, and real track. The blockout keeps its collision.
+func _mine_kit_dressing() -> void:
+	for c in level_root.get_children():
+		var n := String(c.name)
+		for k in MINE_BLOCKOUT:
+			if n.begins_with(k):
+				if c is MeshInstance3D:
+					(c as MeshInstance3D).visible = false
+				for mi in c.find_children("*", "MeshInstance3D", true, false):
+					(mi as MeshInstance3D).visible = false
+				break
+	var kit := MINE_KIT.instantiate()
+	var take := func(id: String) -> Node3D:
+		var d := (kit.find_child(id, true, false) as Node3D).duplicate() as Node3D
+		d.transform = Transform3D.IDENTITY
+		return d
+	var gallery := Node3D.new()
+	gallery.name = "Red Vein gallery (Blender)"
+	gallery.set_meta("no_auto_collide", true)
+	level_root.add_child(gallery)
+	for id in ["rock_shell", "rock_floor", "end_walls"]:
+		gallery.add_child(take.call(id))
+	var sets := StaticBody3D.new()
+	sets.name = "Timber sets"
+	sets.set_meta("no_auto_collide", true)
+	level_root.add_child(sets)
+	for i in 16:
+		var z := 19.0 - i * 4.5
+		var ts: Node3D = take.call("timber_set")
+		ts.position.z = z
+		sets.add_child(ts)
+		if i < 15:
+			var lb: Node3D = take.call("lagging_bay")
+			lb.position.z = z - 2.25
+			sets.add_child(lb)
+		if i % 3 != 0:
+			for sx in [-1.0, 1.0]:
+				var cs := CollisionShape3D.new()
+				var b := BoxShape3D.new()
+				b.size = Vector3(0.5, 7.4, 0.5)
+				cs.shape = b
+				cs.position = Vector3(sx * 9.0, 3.7, z)
+				sets.add_child(cs)
+	var track := Node3D.new()
+	track.name = "Track (Blender)"
+	track.set_meta("no_auto_collide", true)
+	level_root.add_child(track)
+	for i in 40:
+		var t: Node3D = take.call("track_section")
+		t.position.z = 24.0 - i * 1.9
+		track.add_child(t)
+	kit.free()
+	# Close the entry end behind the player.
+	_add_box("Mine entry rock", Vector3(26.0, 11.0, 0.8), Vector3(0.0, 5.3, 39.3), Color(0.15, 0.12, 0.1))
+	var entry := level_root.get_node_or_null("Mine entry rock")
+	if entry:
+		for mi in entry.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).visible = false
+
 
 ## The red vein itself: branching ore seams glowing in the walls, projected as decals so
 ## they wrap over the scanned rock.
@@ -1540,11 +1699,11 @@ func _stage_lights_intro(d: CineDirector) -> void:
 	# 2: up at the lit telegraph window, a voice from the balcony.
 	d.shot(4.5, window + Vector3(7.0, -3.2, 5.0), window, window + Vector3(6.0, -3.0, 3.6), window + Vector3(0, 0.2, 0), 34.0, 30.0)
 	# 3: slow dolly up the middle of the street past the first fire post and the dead.
-	d.shot(11.5, Vector3(0.4, 1.4, 16.0), f0 + Vector3(0, 2.0, -6.0), Vector3(-0.6, 1.6, 9.5), Vector3(0.5, 1.6, -14.0), 38.0, 34.0)
+	d.shot(13.0, Vector3(0.4, 1.4, 16.0), f0 + Vector3(0, 2.0, -6.0), Vector3(-0.6, 1.6, 9.5), Vector3(0.5, 1.6, -14.0), 38.0, 34.0)
 	# 4: Mara, close.
-	d.shot(5.5, [mara, Vector3(0.9, 1.55, -1.25)], [mara, Vector3(0, 1.52, 0)], [mara, Vector3(0.6, 1.55, -1.0)], [mara, Vector3(0, 1.54, 0)], 30.0, 27.0)
+	d.shot(6.5, [mara, Vector3(0.9, 1.55, -1.25)], [mara, Vector3(0, 1.52, 0)], [mara, Vector3(0.6, 1.55, -1.0)], [mara, Vector3(0, 1.54, 0)], 30.0, 27.0)
 	d.sound(0.4, BELL_TOLL_SFX, 0.8, -14.0)
-	d.beat(29.5, func() -> void:
+	d.beat(32.5, func() -> void:
 		if is_instance_valid(mara):
 			mara.queue_free())
 
@@ -1861,11 +2020,11 @@ func _stage_reveal() -> void:
 		var a0 := p - d * 0.4 + right * 0.75 + Vector3.UP * 1.0
 		var a1 := p + d * 2.0 + right * 0.55 + Vector3.UP * 1.1
 		_cine_cam.fov = 34.0
-		tw.tween_method(func(k: float) -> void: _set_cam(a0.lerp(a1, k), start + Vector3.UP * 1.4), 0.0, 1.0, 4.8)
+		tw.tween_method(func(k: float) -> void: _set_cam(a0.lerp(a1, k), start + Vector3.UP * 1.4), 0.0, 1.0, 6.5)
 		tw.tween_callback(func() -> void: _cine_cam.fov = 40.0)
 		var b0 := start + d * 2.8 + right * 0.7 + Vector3.UP * 1.1
 		var b1 := start + d * 2.1 + right * 0.45 + Vector3.UP * 1.25
-		tw.tween_method(func(k: float) -> void: _set_cam(b0.lerp(b1, k), start + Vector3.UP * 1.8), 0.0, 1.0, 4.3)
+		tw.tween_method(func(k: float) -> void: _set_cam(b0.lerp(b1, k), start + Vector3.UP * 1.8), 0.0, 1.0, 6.4)
 	else:
 		boss.call("play_anim", "walk", 0.9)
 		var mover := create_tween()
@@ -2071,147 +2230,113 @@ func _rise_from_grave(e: Node3D, delay: float) -> void:
 
 ## Boot Hill: a fenced graveyard beside the chapel. Scanned-texture dirt mounds, weathered
 ## sandstone headstones, plank crosses, an open grave, a hanging board over the gate.
+const BOOT_HILL_KIT := preload("res://assets/models/boot_hill/boot_hill_kit.glb")
+const GRAVE_NAMES := ["J. HARLAN\n1834 - 1889", "MAE TOLLIVER\nFELL ASLEEP", "UNKNOWN\nFOUND ON THE ROAD", "AMOS REED\nSHOT IN THE BACK", "LITTLE SUE\n1886 - 1888", "C. OKAFOR\nWIRED HIS LAST"]
+
+## Boot Hill from the grave kit (tools/blender/build_boot_hill.py): stone-kerbed cairns, plank
+## crosses, sandstone headstones, a picket fence with a hanging gate and one open grave.
 func _build_boot_hill() -> void:
 	var c := BOOT_HILL
 	var hill := Node3D.new()
 	hill.name = "Boot Hill"
+	hill.set_meta("no_auto_collide", true)
 	level_root.add_child(hill)
-	var wood := Realism.pbr("planks_brown_10", 0.9, Color(0.62, 0.54, 0.46))
-	var old_wood := Realism.pbr("old_wood_floor", 1.2, Color(0.55, 0.50, 0.46))
-	var dirt := Realism.pbr("gravelly_sand", 1.2, Color(0.56, 0.42, 0.33))
-	var fresh := Realism.pbr("muddy_tracks", 1.4, Color(0.55, 0.42, 0.34))
-	var stone := Realism.pbr("rock_face_03", 0.9, Color(0.86, 0.80, 0.74))
+	var kit: Node3D = BOOT_HILL_KIT.instantiate()
+	var body := StaticBody3D.new()
+	body.name = "Boot Hill collision"
+	hill.add_child(body)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1891
-	var piece := func(mesh: Mesh, mat: Material, pos: Vector3, rot: Vector3, scl := Vector3.ONE) -> MeshInstance3D:
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.material_override = mat
-		mi.position = pos
-		mi.rotation = rot
-		mi.scale = scl
-		hill.add_child(mi)
-		return mi
-	var box := func(size: Vector3) -> BoxMesh:
-		var b := BoxMesh.new()
-		b.size = size
-		return b
-	# Picket fence with a gap for the gate on the street side.
-	for i in range(-6, 7):
-		for side in [7.0, -7.0]:
-			if side > 0.0 and absi(i) <= 1:
-				continue
-			piece.call(box.call(Vector3(0.09, 1.0 + rng.randf_range(-0.08, 0.06), 0.035)), old_wood, c + Vector3(i, 0.48, side), Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.09, 0.09)))
-	for z in range(-6, 7):
-		piece.call(box.call(Vector3(0.035, 1.0, 0.09)), old_wood, c + Vector3(-6.5, 0.48, z), Vector3(0, 0, rng.randf_range(-0.06, 0.06)))
-	for side in [7.0, -7.0]:
-		for h in [0.3, 0.78]:
-			if side > 0.0:
-				piece.call(box.call(Vector3(4.6, 0.07, 0.045)), old_wood, c + Vector3(-4.3, h, side + 0.04), Vector3.ZERO)
-				piece.call(box.call(Vector3(4.6, 0.07, 0.045)), old_wood, c + Vector3(4.3, h, side + 0.04), Vector3.ZERO)
-			else:
-				piece.call(box.call(Vector3(13.0, 0.07, 0.045)), old_wood, c + Vector3(0, h, side - 0.04), Vector3.ZERO)
-	# Gate posts and the hanging board.
+	var place := func(variant: String, pos: Vector3, yaw: float, scale_x := 1.0) -> Node3D:
+		var src := kit.get_node_or_null(variant)
+		if src == null:
+			push_warning("Boot Hill kit has no " + variant)
+			return Node3D.new()
+		var n: Node3D = src.duplicate()
+		n.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(scale_x, 1, 1)), pos)
+		hill.add_child(n)
+		return n
+	var solid := func(size: Vector3, pos: Vector3, yaw := 0.0) -> void:
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = size
+		cs.shape = sh
+		cs.transform = Transform3D(Basis(Vector3.UP, yaw), pos)
+		body.add_child(cs)
+	# Fence: fill each run with whole 2 m sections, stretched slightly to fit.
+	var run := func(a: Vector3, b: Vector3) -> void:
+		var d := b - a
+		var n := maxi(1, int(ceil(d.length() / 2.0)))
+		var yaw := atan2(-d.z, d.x)
+		for k in n:
+			var mid := a + d * ((k + 0.5) / n)
+			place.call("fence_section", mid, yaw + rng.randf_range(-0.02, 0.02), d.length() / n / 2.0)
+		solid.call(Vector3(d.length(), 1.1, 0.14), a + d * 0.5 + Vector3(0, 0.55, 0), yaw)
+	run.call(c + Vector3(-6.5, 0, -7.0), c + Vector3(6.5, 0, -7.0))
+	run.call(c + Vector3(-6.5, 0, -7.0), c + Vector3(-6.5, 0, 7.0))
+	run.call(c + Vector3(-6.5, 0, 7.0), c + Vector3(-1.75, 0, 7.0))
+	run.call(c + Vector3(1.75, 0, 7.0), c + Vector3(6.5, 0, 7.0))
+	# The gate and its name board.
+	var gate: Node3D = place.call("boot_hill_gate", c + Vector3(0, 0, 7.0), 0.0)
 	for x in [-1.6, 1.6]:
-		piece.call(box.call(Vector3(0.18, 2.6, 0.18)), wood, c + Vector3(x, 1.3, 7.0), Vector3.ZERO)
-	piece.call(box.call(Vector3(3.6, 0.16, 0.16)), wood, c + Vector3(0, 2.55, 7.0), Vector3.ZERO)
-	var board: MeshInstance3D = piece.call(box.call(Vector3(2.1, 0.46, 0.05)), old_wood, c + Vector3(0, 2.12, 7.0), Vector3(0, 0, 0.035))
-	for x in [-0.8, 0.8]:
-		piece.call(box.call(Vector3(0.02, 0.24, 0.02)), Realism.pbr("metal_plate_02", 0.5, Color(0.35, 0.3, 0.27), 0.6), c + Vector3(x, 2.4, 7.0), Vector3.ZERO)
+		solid.call(Vector3(0.22, 2.6, 0.22), c + Vector3(x, 1.3, 7.0))
 	var lbl := Label3D.new()
 	lbl.text = "BOOT HILL"
-	lbl.font_size = 44
-	lbl.pixel_size = 0.0075
-	lbl.modulate = Color(0.12, 0.09, 0.07)
+	lbl.font_size = 64
+	lbl.pixel_size = 0.0055
+	lbl.modulate = Color(0.09, 0.06, 0.045, 0.92)
 	lbl.outline_size = 0
 	lbl.shaded = true
-	lbl.position = Vector3(0, 0, 0.032)
-	board.add_child(lbl)
-	# Graves: 3 rows of 4 with a mound each, and a cross or a headstone.
-	var mound := SphereMesh.new()
-	mound.radius = 0.5
-	mound.height = 0.5
-	mound.radial_segments = 20
-	mound.rings = 8
-	mound.is_hemisphere = true
+	lbl.double_sided = false
+	lbl.position = Vector3(0, 2.13, 0.02)
+	gate.add_child(lbl)
+	# Graves: 3 rows of 4.
 	_grave_spots.clear()
+	var named := 0
 	for row in 3:
 		for col in 4:
 			var g := c + Vector3(-4.2 + col * 2.6 + rng.randf_range(-0.3, 0.3), 0.0, -4.0 + row * 3.4 + rng.randf_range(-0.3, 0.3))
 			_grave_spots.append(g + Vector3(0, 0, 0.9))
 			var yaw := rng.randf_range(-0.12, 0.12)
-			piece.call(mound, dirt, g + Vector3(0, -0.02, 1.0), Vector3(0, yaw, 0), Vector3(1.15, 0.32 + rng.randf() * 0.14, 2.2))
-			for k in 3:
-				var rock := SphereMesh.new()
-				rock.radius = rng.randf_range(0.05, 0.1)
-				rock.height = rock.radius * 1.4
-				piece.call(rock, stone, g + Vector3(rng.randf_range(-0.45, 0.45), 0.03, 1.0 + rng.randf_range(-0.9, 0.9)), Vector3(rng.randf(), rng.randf(), 0))
-			var tilt := Vector3(rng.randf_range(-0.16, 0.08), yaw, rng.randf_range(-0.14, 0.14))
-			if rng.randf() < 0.55:
-				var cross := Node3D.new()
-				cross.position = g + Vector3(0, 0, 0)
-				cross.rotation = tilt
-				hill.add_child(cross)
-				for part in [[Vector3(0.09, 1.3, 0.07), Vector3(0, 0.62, 0)], [Vector3(0.6, 0.08, 0.06), Vector3(0, 0.95, 0)]]:
-					var mi := MeshInstance3D.new()
-					mi.mesh = box.call(part[0])
-					mi.material_override = wood
-					mi.position = part[1]
-					cross.add_child(mi)
+			var roll := rng.randf()
+			if roll < 0.55:
+				place.call(["grave_cairn_a", "grave_cairn_b", "grave_cairn_c"][(row * 4 + col) % 3], g, yaw)
+				solid.call(Vector3(0.12, 1.0, 0.12), g + Vector3(0, 0.5, -0.06), yaw)
+			elif roll < 0.75:
+				var gb: Node3D = place.call("grave_board", g, yaw)
+				solid.call(Vector3(0.7, 0.75, 0.12), g + Vector3(0, 0.35, -0.05), yaw)
+				var hb := gb.find_child("*headboard*", true, false) as Node3D
+				if hb:
+					var name_lbl := Label3D.new()
+					name_lbl.text = GRAVE_NAMES[named % GRAVE_NAMES.size()]
+					named += 1
+					name_lbl.font_size = 32
+					name_lbl.pixel_size = 0.0032
+					name_lbl.modulate = Color(0.08, 0.055, 0.04, 0.85)
+					name_lbl.outline_size = 0
+					name_lbl.shaded = true
+					name_lbl.double_sided = false
+					name_lbl.position = Vector3(0, 0.39, 0.016)
+					hb.add_child(name_lbl)
 			else:
-				var hs := Node3D.new()
-				hs.position = g
-				hs.rotation = tilt
-				hill.add_child(hs)
-				var w := rng.randf_range(0.5, 0.68)
-				var h := rng.randf_range(0.55, 0.8)
-				var slab := MeshInstance3D.new()
-				slab.mesh = box.call(Vector3(w, h, 0.13))
-				slab.material_override = stone
-				slab.position = Vector3(0, h * 0.5 - 0.06, 0)
-				hs.add_child(slab)
-				var cap := MeshInstance3D.new()
-				var cyl := CylinderMesh.new()
-				cyl.top_radius = w * 0.5
-				cyl.bottom_radius = w * 0.5
-				cyl.height = 0.13
-				cyl.radial_segments = 18
-				cap.mesh = cyl
-				cap.material_override = stone
-				cap.position = Vector3(0, h - 0.06, 0)
-				cap.rotation = Vector3(PI * 0.5, 0, 0)
-				hs.add_child(cap)
-	# One open grave, waiting: a dark pit with dirt walls, the spoil heap and a shovel.
-	var pit := c + Vector3(3.8, 0.0, 5.0)
+				place.call("grave_headstone_a" if rng.randf() < 0.5 else "grave_headstone_b", g, yaw)
+				solid.call(Vector3(0.6, 0.85, 0.18), g + Vector3(0, 0.42, -0.09), yaw)
+	place.call("grave_cross_fallen", c + Vector3(-5.5, 0.0, 5.0), 0.7)
+	# One open grave, waiting, with the spade left in the spoil.
+	var pit := c + Vector3(5.2, 0.0, -6.5)
+	place.call("grave_open", pit, 0.0)
 	var hole := MeshInstance3D.new()
-	hole.mesh = box.call(Vector3(0.95, 0.02, 2.0))
+	var hm := PlaneMesh.new()
+	hm.size = Vector2(0.8, 1.95)
+	hole.mesh = hm
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = Color(0.012, 0.009, 0.008)
 	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	hole.material_override = dark
-	hole.position = pit + Vector3(0, 0.012, 0)
+	hole.position = pit + Vector3(0, 0.006, 1.0)
 	hill.add_child(hole)
-	for e in [[Vector3(1.05, 0.12, 0.1), Vector3(0, 0.05, 1.03)], [Vector3(1.05, 0.12, 0.1), Vector3(0, 0.05, -1.03)], [Vector3(0.1, 0.12, 2.1), Vector3(0.52, 0.05, 0)], [Vector3(0.1, 0.12, 2.1), Vector3(-0.52, 0.05, 0)]]:
-		piece.call(box.call(e[0]), fresh, pit + e[1], Vector3.ZERO)
-	piece.call(mound, fresh, pit + Vector3(1.25, -0.02, 0.1), Vector3(0, 0.2, 0), Vector3(1.4, 0.7, 2.2))
-	var shovel := Node3D.new()
-	shovel.position = pit + Vector3(1.15, 0.0, -0.75)
-	shovel.rotation = Vector3(0.0, 0.4, 0.32)
-	hill.add_child(shovel)
-	var haft := MeshInstance3D.new()
-	var hc := CylinderMesh.new()
-	hc.top_radius = 0.018
-	hc.bottom_radius = 0.02
-	hc.height = 1.25
-	haft.mesh = hc
-	haft.material_override = wood
-	haft.position = Vector3(0, 0.72, 0)
-	shovel.add_child(haft)
-	var blade := MeshInstance3D.new()
-	blade.mesh = box.call(Vector3(0.22, 0.28, 0.012))
-	blade.material_override = Realism.pbr("metal_plate_02", 0.4, Color(0.42, 0.38, 0.34), 0.7)
-	blade.position = Vector3(0, 0.08, 0)
-	shovel.add_child(blade)
+	place.call("shovel", pit + Vector3(1.05, 0.28, 0.55), 0.5).rotation = Vector3(0.0, 0.5, -0.38)
+	kit.free()
 	var lamp := OmniLight3D.new()
 	lamp.name = "Boot Hill lantern"
 	lamp.light_color = Color(1.0, 0.6, 0.3)

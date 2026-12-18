@@ -20,6 +20,12 @@ var _finger_base: Dictionary = {}
 ## bone index -> absolute local rotation, blended in by `finger_pose_w` (left hand pinch / push shapes)
 var finger_pose: Dictionary = {}
 var finger_pose_w := 0.0
+## Index finger reach: CCD on [knuckle, middle, tip] bones so the fingertip lands on `reach_target`
+## (the trigger blade) every frame, after the arm and hand have been placed.
+var reach_bones: PackedInt32Array = []
+var reach_target: Node3D
+var reach_weight := 1.0
+var reach_error := 0.0
 
 
 func add_chain(upper: String, lower: String, hand: String, target: Node3D, pole: Node3D) -> Chain:
@@ -56,6 +62,30 @@ func _process_modification_with_delta(_delta: float) -> void:
 			_finger_base[b] = sk.get_bone_pose_rotation(b)
 		var q: Quaternion = finger_offsets[b]
 		sk.set_bone_pose_rotation(b, (_finger_base[b] as Quaternion) * q)
+	if reach_target and reach_bones.size() == 3 and reach_weight > 0.001:
+		_reach(sk, sk.global_transform.affine_inverse() * reach_target.global_position)
+
+
+func _tip(sk: Skeleton3D) -> Vector3:
+	var g2 := sk.get_bone_global_pose(reach_bones[1]).origin
+	var g3 := sk.get_bone_global_pose(reach_bones[2]).origin
+	return g3 + (g3 - g2) * 0.8
+
+
+func _reach(sk: Skeleton3D, target: Vector3) -> void:
+	var w := clampf(reach_weight, 0.0, 1.0)
+	for _it in 16:
+		for k in [2, 1, 0]:
+			var b: int = reach_bones[k]
+			var g := sk.get_bone_global_pose(b)
+			var v1 := _tip(sk) - g.origin
+			var v2 := target - g.origin
+			var q := _arc(v1.normalized(), v2.normalized())
+			if q.get_angle() > 0.5:
+				q = Quaternion(q.get_axis(), 0.5)
+			q = Quaternion.IDENTITY.slerp(q, w)
+			sk.set_bone_global_pose(b, Transform3D(Basis(q) * g.basis, g.origin))
+	reach_error = _tip(sk).distance_to(target) * sk.global_transform.basis.get_scale().x
 
 
 func _solve(sk: Skeleton3D, inv: Transform3D, c: Chain) -> void:

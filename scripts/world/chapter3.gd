@@ -61,52 +61,18 @@ func _build_signal_fire(at: Vector3, i: int) -> Node3D:
 	root.name = "Signal fire %d" % (i + 1)
 	main.level_root.add_child(root)
 	root.global_position = main._ground_at(at)
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.13, 0.1, 0.08)
-	iron.metallic = 0.8
-	iron.roughness = 0.7
-	# A tall iron post with a fire basket: reads from across the street, lit or not.
-	var post := MeshInstance3D.new()
-	var pm := CylinderMesh.new()
-	pm.top_radius = 0.06
-	pm.bottom_radius = 0.09
-	pm.height = 2.2
-	post.mesh = pm
-	post.material_override = iron
-	post.position.y = 1.1
-	root.add_child(post)
-	var base := MeshInstance3D.new()
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.28
-	bm.bottom_radius = 0.42
-	bm.height = 0.14
-	base.mesh = bm
-	base.material_override = iron
-	base.position.y = 0.07
-	root.add_child(base)
-	var basket := MeshInstance3D.new()
-	var km := CylinderMesh.new()
-	km.top_radius = 0.48
-	km.bottom_radius = 0.26
-	km.height = 0.42
-	km.cap_top = false
-	basket.mesh = km
-	basket.material_override = iron
-	basket.position.y = 2.35
-	root.add_child(basket)
-	var wood := MeshInstance3D.new()
-	var wm := CylinderMesh.new()
-	wm.top_radius = 0.4
-	wm.bottom_radius = 0.3
-	wm.height = 0.25
-	wood.mesh = wm
-	var cold := StandardMaterial3D.new()
-	cold.albedo_color = Color(0.2, 0.14, 0.09)
-	cold.roughness = 1.0
-	wood.material_override = cold
-	wood.name = "Kindling"
-	wood.position.y = 2.42
-	root.add_child(wood)
+	# A tall iron brazier on a tripod with an open strap basket of kindling.
+	var brazier := PropKit.make("signal_brazier")
+	root.add_child(brazier)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = 0.3
+	sh.height = 2.6
+	cs.shape = sh
+	cs.position.y = 1.3
+	body.add_child(cs)
+	root.add_child(body)
 	var flames := NightTown._flames(Vector3(0, 2.55, 0), 0.38, 140, 1.7)
 	flames.name = "Flames"
 	flames.emitting = false
@@ -167,13 +133,15 @@ func light_fire(i: int) -> void:
 	(f.get_node("Flames") as GPUParticles3D).emitting = true
 	(f.get_node("Embers") as GPUParticles3D).emitting = true
 	f.get_node("Unlit marker").queue_free()
-	var kindling := f.get_node("Kindling") as MeshInstance3D
 	var coal := StandardMaterial3D.new()
 	coal.albedo_color = Color(0.1, 0.03, 0.01)
 	coal.emission_enabled = true
 	coal.emission = Color(1.0, 0.38, 0.08)
 	coal.emission_energy_multiplier = 3.5
-	kindling.material_override = coal
+	var kindling := f.find_child("Kindling", true, false)
+	if kindling:
+		for m in kindling.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).material_override = coal
 	var light := f.get_node("Signal light") as OmniLight3D
 	main.create_tween().tween_property(light, "light_energy", 5.5, 1.2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	light.set_meta("base_energy", 5.5)

@@ -33,6 +33,18 @@ static func apply(main: Node, env: Environment, sun: DirectionalLight3D, root: N
 # ----------------------------------------------------------------- sky and light
 
 static func _sky_and_light(env: Environment, sun: DirectionalLight3D) -> void:
+	# Moonlight from high on the other side of the sky: a cool fill so the street's shade
+	# reads blue against the lamps and fires instead of the whole frame going orange.
+	if sun and sun.get_parent():
+		var moon := DirectionalLight3D.new()
+		moon.name = "Moonlight"
+		moon.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
+		moon.light_color = Color(0.56, 0.68, 1.0)
+		moon.light_energy = 0.16
+		moon.light_specular = 0.35
+		moon.shadow_enabled = false
+		moon.light_volumetric_fog_energy = 0.4
+		sun.get_parent().add_child(moon)
 	if ResourceLoader.exists(DUSK_HDRI):
 		var pano := PanoramaSkyMaterial.new()
 		pano.panorama = load(DUSK_HDRI)
@@ -47,7 +59,7 @@ static func _sky_and_light(env: Environment, sun: DirectionalLight3D) -> void:
 	env.ambient_light_energy = 0.16
 	env.ambient_light_sky_contribution = 1.0
 	env.tonemap_exposure = 1.05
-	env.fog_light_color = Color(0.22, 0.2, 0.3)
+	env.fog_light_color = Color(0.16, 0.18, 0.28)
 	env.fog_density = 0.0016
 	env.fog_sun_scatter = 0.25
 	env.volumetric_fog_density = 0.0045
@@ -83,21 +95,16 @@ static func _street_lanterns(main: Node, parent: Node3D) -> void:
 			if side < 0.0 and absf(z - 11.0) < 3.0:
 				continue
 			var x: float = side * 7.4
-			var post := MeshInstance3D.new()
-			var pm := BoxMesh.new()
-			pm.size = Vector3(0.16, 3.0, 0.16)
-			post.mesh = pm
-			post.material_override = post_mat
-			post.position = Vector3(x, 1.5, z)
-			parent.add_child(post)
-			var arm := MeshInstance3D.new()
-			var am := BoxMesh.new()
-			am.size = Vector3(0.7, 0.08, 0.08)
-			arm.mesh = am
-			arm.material_override = post_mat
-			arm.position = Vector3(x - side * 0.32, 2.92, z)
-			parent.add_child(arm)
-			var hang := Vector3(x - side * 0.6, 2.55, z)
+			var post := PropKit.place(parent, "lamp_post", Vector3(x, 0.0, z), 0.0 if side < 0.0 else PI)
+			var pb := StaticBody3D.new()
+			var pcs := CollisionShape3D.new()
+			var psh := BoxShape3D.new()
+			psh.size = Vector3(0.18, 3.0, 0.18)
+			pcs.shape = psh
+			pcs.position.y = 1.5
+			pb.add_child(pcs)
+			post.add_child(pb)
+			var hang := Vector3(x - side * 0.65, 2.55, z)
 			if scene:
 				var lamp := scene.instantiate() as Node3D
 				lamp.position = hang - Vector3(0.0, 0.2, 0.0)
@@ -142,23 +149,20 @@ static func _fire_barrel(main: Node, parent: Node3D, pos: Vector3) -> void:
 	root.name = "Fire barrel"
 	root.position = pos
 	parent.add_child(root)
-	var barrel := MeshInstance3D.new()
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.33
-	bm.bottom_radius = 0.33
-	bm.height = 0.9
-	barrel.mesh = bm
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.16, 0.1, 0.07)
-	steel.metallic = 0.7
-	steel.roughness = 0.75
-	barrel.material_override = steel
-	barrel.position.y = 0.45
-	root.add_child(barrel)
+	root.add_child(PropKit.make("fire_barrel"))
+	var body := StaticBody3D.new()
+	var bcs := CollisionShape3D.new()
+	var bsh := CylinderShape3D.new()
+	bsh.radius = 0.32
+	bsh.height = 0.9
+	bcs.shape = bsh
+	bcs.position.y = 0.45
+	body.add_child(bcs)
+	root.add_child(body)
 	var glow := MeshInstance3D.new()
 	var gm := CylinderMesh.new()
-	gm.top_radius = 0.3
-	gm.bottom_radius = 0.3
+	gm.top_radius = 0.27
+	gm.bottom_radius = 0.27
 	gm.height = 0.02
 	glow.mesh = gm
 	var coal := StandardMaterial3D.new()
@@ -167,7 +171,7 @@ static func _fire_barrel(main: Node, parent: Node3D, pos: Vector3) -> void:
 	coal.emission = Color(1.0, 0.35, 0.08)
 	coal.emission_energy_multiplier = 4.0
 	glow.material_override = coal
-	glow.position.y = 0.86
+	glow.position.y = 0.78
 	root.add_child(glow)
 	root.add_child(_flames(Vector3(0, 0.9, 0), 0.28, 90, 1.1))
 	root.add_child(_ember_spout(Vector3(0, 1.2, 0)))
@@ -233,40 +237,8 @@ static func _radial_texture() -> Texture2D:
 
 
 static func _flames(at: Vector3, radius: float, amount: int, height: float) -> GPUParticles3D:
-	var p := GPUParticles3D.new()
-	p.name = "Flames"
-	p.position = at
-	p.amount = amount
-	p.lifetime = 0.7
-	p.randomness = 0.4
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = radius
-	pm.direction = Vector3.UP
-	pm.spread = 12.0
-	pm.initial_velocity_min = height * 0.8
-	pm.initial_velocity_max = height * 1.6
-	pm.gravity = Vector3(0, 0.6, 0)
-	pm.scale_min = 0.6
-	pm.scale_max = 1.2
-	var curve := Curve.new()
-	curve.add_point(Vector2(0, 0.5))
-	curve.add_point(Vector2(0.25, 1.0))
-	curve.add_point(Vector2(1, 0.0))
-	var ct := CurveTexture.new()
-	ct.curve = curve
-	pm.scale_curve = ct
-	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 0.85, 0.45, 1))
-	grad.add_point(0.35, Color(1.0, 0.45, 0.1, 0.9))
-	grad.set_color(grad.get_point_count() - 1, Color(0.3, 0.05, 0.0, 0))
-	var gt := GradientTexture1D.new()
-	gt.gradient = grad
-	pm.color_ramp = gt
-	p.process_material = pm
-	p.draw_pass_1 = _soft_quad(Color(1, 1, 1), 2.2, 0.55)
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return p
+	# Layered fire from the shared effects library: flame tongues, hot core, smoke, heat haze.
+	return Vfx.fire(at, radius, height * 0.95, clampi(amount / 6, 10, 26))
 
 
 static func _ember_spout(at: Vector3) -> GPUParticles3D:

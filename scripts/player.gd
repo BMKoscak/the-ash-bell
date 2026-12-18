@@ -371,7 +371,8 @@ func _on_discharged(spread_deg: float, damage: int) -> void:
 		if target is Node and target.is_in_group("enemy"):
 			target.take_damage(damage)
 			enemy_hit_confirmed.emit(bool(target.get("dead")))
-		_spawn_impact(hit.position, hit.normal, target is Node and target.is_in_group("enemy"))
+		var is_enemy: bool = target is Node and target.is_in_group("enemy")
+		Vfx.impact(get_tree().current_scene, hit.position, hit.normal, "flesh" if is_enemy else Vfx.surface_of(target))
 	_spawn_tracer(hero.muzzle_position(), tracer_end)
 
 func _spawn_tracer(start: Vector3, finish: Vector3) -> void:
@@ -398,35 +399,6 @@ func _spawn_tracer(start: Vector3, finish: Vector3) -> void:
 	fade.tween_property(material, "albedo_color", Color(1.0, 0.45, 0.12, 0.0), 0.075)
 	fade.tween_callback(tracer.queue_free)
 
-func _spawn_impact(point: Vector3, normal: Vector3, hit_enemy: bool) -> void:
-	var sparks := CPUParticles3D.new()
-	sparks.name = "Impact sparks"
-	sparks.amount = 12 if hit_enemy else 8
-	sparks.lifetime = 0.24 if hit_enemy else 0.32
-	sparks.one_shot = true
-	sparks.explosiveness = 1.0
-	sparks.direction = normal.normalized()
-	sparks.spread = 48.0 if hit_enemy else 58.0
-	sparks.initial_velocity_min = 1.0
-	sparks.initial_velocity_max = 3.8 if hit_enemy else 2.8
-	sparks.gravity = Vector3(0.0, -6.0, 0.0)
-	sparks.scale_amount_min = 0.32
-	sparks.scale_amount_max = 0.82
-	var spark_mesh := SphereMesh.new()
-	spark_mesh.radius = 0.025
-	spark_mesh.height = 0.05
-	sparks.mesh = spark_mesh
-	var spark_material := StandardMaterial3D.new()
-	spark_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	spark_material.albedo_color = Color(1.0, 0.32, 0.08)
-	spark_material.emission_enabled = true
-	spark_material.emission = Color(1.0, 0.20, 0.035)
-	spark_material.emission_energy_multiplier = 1.6
-	spark_mesh.material = spark_material
-	get_tree().current_scene.add_child(sparks)
-	sparks.global_position = point + normal * 0.018
-	sparks.finished.connect(sparks.queue_free)
-
 func _reload() -> void:
 	hero.request_reload()
 	if hero.busy == "reload" and randf() < 0.4 and _enemy_near(12.0):
@@ -449,6 +421,9 @@ func take_damage(amount: int) -> void:
 		return
 	hurt_cooldown = 0.65
 	health = maxi(0, health - amount)
+	var pf = get_parent().get("post_fx")
+	if pf:
+		pf.hurt_pulse(0.35 + amount * 0.02)
 	camera_shake = 0.18
 	_play_sfx("hurt", 0.94, 1.06)
 	if damage_tween and damage_tween.is_running():

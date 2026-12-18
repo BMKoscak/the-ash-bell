@@ -194,7 +194,7 @@ func _layout() -> void:
 		r.pivot_offset = s * 0.5
 		r.size = s
 	if _card:
-		_card.size = s
+		_card.set_deferred("size", s)
 
 
 func _process(delta: float) -> void:

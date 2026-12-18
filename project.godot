@@ -9,15 +9,16 @@
 config_version=5
 
 [application]
+config/windows_native_icon="res://assets/brand/the_ash_bell.ico"
 
 config/name="The Ash Bell"
 config/description="An original occult Western first-person action game. Blind Dragon Studios."
-config/version="1.5.0"
+config/version="1.6.0"
 run/main_scene="res://scenes/studio_intro.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/show_image=false
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [autoload]
 

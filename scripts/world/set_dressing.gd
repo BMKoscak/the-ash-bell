@@ -134,26 +134,26 @@ static func _dress_street(root: Node3D, rng: RandomNumberGenerator) -> void:
 	props.name = "Street props (Poly Haven CC0)"
 	root.add_child(props)
 	var face := PI * 0.5
-	# Saloon porch (west side, x=-13 building front at about x=-8.3).
-	place(props, "Rockingchair_01", Vector3(-8.0, 0, -3.2), face + 0.35, 1.0, true)
-	place(props, "folding_wooden_stool", Vector3(-8.0, 0, 3.4), face - 0.4, 1.0)
-	place(props, "WoodenTable_02", Vector3(-7.7, 0, 2.4), 0.2, 1.0, true)
-	place(props, "wine_barrel_01", Vector3(-7.6, 0, -5.6), rng.randf(), 1.0, true)
-	place(props, "wine_barrel_01", Vector3(-7.4, 0, -6.6), rng.randf(), 1.0, true)
+	# Porch furniture sits on the boardwalks (x = +-8.1 .. +-10.4, deck top 0.22).
+	place(props, "Rockingchair_01", Vector3(-9.6, 0.22, -3.2), face + 0.35, 1.0, true)
+	place(props, "folding_wooden_stool", Vector3(-9.6, 0.22, 3.4), face - 0.4, 1.0)
+	place(props, "WoodenTable_02", Vector3(-9.4, 0.22, 2.4), 0.2, 1.0, true)
+	place(props, "wine_barrel_01", Vector3(-9.3, 0.22, -5.6), rng.randf(), 1.0, true)
+	place(props, "wine_barrel_01", Vector3(-9.1, 0.22, -6.6), rng.randf(), 1.0, true)
 	# General store (west, z -18.5): crates and barrels stacked by the door.
-	place(props, "wooden_crate_01", Vector3(-7.7, 0, -14.2), 0.1, 1.0, true)
-	place(props, "wooden_crate_02", Vector3(-7.6, 0, -15.3), -0.3, 1.0, true)
-	place(props, "wine_barrel_01", Vector3(-7.8, 0, -22.4), 0.6, 1.0, true)
-	place(props, "wooden_bucket_01", Vector3(-7.4, 0, -16.2), 0.0, 1.0)
-	place(props, "folding_wooden_stool", Vector3(-7.9, 0, -20.4), 0.8, 1.0)
+	place(props, "wooden_crate_01", Vector3(-9.4, 0.22, -14.2), 0.1, 1.0, true)
+	place(props, "wooden_crate_02", Vector3(-9.3, 0.22, -15.3), -0.3, 1.0, true)
+	place(props, "wine_barrel_01", Vector3(-9.5, 0.22, -22.4), 0.6, 1.0, true)
+	place(props, "wooden_bucket_01", Vector3(-9.1, 0.22, -16.2), 0.0, 1.0)
+	place(props, "folding_wooden_stool", Vector3(-9.5, 0.22, -20.4), 0.8, 1.0)
 	# Sheriff (east, z 0).
-	place(props, "painted_wooden_bench", Vector3(8.1, 0, 2.4), -face, 1.0, true)
-	place(props, "wooden_crate_02", Vector3(7.7, 0, -4.6), 0.3, 1.0, true)
-	place(props, "wine_barrel_01", Vector3(7.6, 0, -5.7), rng.randf(), 1.0, true)
+	place(props, "painted_wooden_bench", Vector3(9.7, 0.22, 2.4), -face, 1.0, true)
+	place(props, "wooden_crate_02", Vector3(9.4, 0.22, -4.6), 0.3, 1.0, true)
+	place(props, "wine_barrel_01", Vector3(9.3, 0.22, -5.7), rng.randf(), 1.0, true)
 	# Hotel (east, z -18.5).
-	place(props, "Rockingchair_01", Vector3(7.9, 0, -15.0), -face - 0.3, 1.0, true)
-	place(props, "wine_barrel_01", Vector3(7.7, 0, -21.6), 0.5, 1.0, true)
-	place(props, "wooden_crate_02", Vector3(7.6, 0, -24.0), 0.4, 1.0, true)
+	place(props, "Rockingchair_01", Vector3(9.5, 0.22, -15.0), -face - 0.3, 1.0, true)
+	place(props, "wine_barrel_01", Vector3(9.4, 0.22, -21.6), 0.5, 1.0, true)
+	place(props, "wooden_crate_02", Vector3(9.3, 0.22, -24.0), 0.4, 1.0, true)
 	# Street edge clutter.
 	place(props, "rusted_wheel_rim_01", Vector3(-6.9, 0.0, -9.5), 0.4, 1.0)
 	place(props, "wooden_bucket_02", Vector3(6.8, 0, 7.2), 0.0, 1.0)

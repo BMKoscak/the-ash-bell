@@ -369,9 +369,12 @@ func _die() -> void:
 	died.emit()
 	if archetype == "husk":
 		var tw := create_tween()
-		tw.tween_interval(2.1)
+		tw.tween_interval(2.0)
+		tw.tween_callback(func(): Vfx.ash_burst(get_tree().current_scene, global_position, 1.0))
 		tw.tween_property(pivot, "scale", Vector3(1.15, 0.05, 1.15), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(queue_free)
+	else:
+		Vfx.ash_burst(get_tree().current_scene, global_position, 1.8)
 
 func _create_attack_telegraph() -> void:
 	var torus := TorusMesh.new()
