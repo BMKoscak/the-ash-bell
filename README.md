@@ -10,7 +10,7 @@
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/play%20on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Play on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows">
-  <img src="https://img.shields.io/badge/version-1.6.0-c8592a?style=for-the-badge" alt="Version 1.6.0">
+  <img src="https://img.shields.io/badge/version-1.7.0-c8592a?style=for-the-badge" alt="Version 1.7.0">
 </p>
 
 <h3 align="center"><i>Red Hollow, Arizona Territory, 1891. The bell rang from beneath the earth, and the dead climbed back into town.</i></h3>
@@ -65,6 +65,10 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | 💥 **Real hits** | Bullets kick up dust, splinter wood, chip stone, spark off iron and leave holes; flames lick and throw heat haze; the dead burst into rolling ash and embers. |
 | 🗣️ **Voiced, and loud** | Every cutscene line is spoken. Real recorded gunfire, footsteps on dirt and boards, and the dead groan, shuffle and scream. |
 | 🔔 **A bell that rings** | A scanned bronze bell that swings, with a clapper that strikes it. |
+| 🗺️ **An open frontier** | A 1.6 km desert basin around Red Hollow with mesas, buttes and washes, and seven places to find: San Bartolo Mission, the Tolland mine head, the railroad cut, Dry Creek Ranch, the Harlan homestead, the stage way station and the hanging tree. |
+| 🐎 **A horse** | Whistle (<kbd>H</kbd>) and it comes; walk, trot or gallop, steered by where you look, with the Colt still in hand. |
+| 📜 **Things worth finding** | Mara's 12 survey pages, 20 grave markers, 6 fragments of the San Bartolo bell and 30 pieces of cinder-silver, kept in a journal (<kbd>J</kbd>) with a hand-shaded map. |
+| 🔧 **Wren's bench** | Spend cinder-silver at the smithy on six Colt upgrades: blessed rounds, a slicked hammer, a faster loading gate, a long barrel, engraved grips and cinder rounds. |
 | 🌵 **A photographic frontier** | Scanned rocks, plants and props, PBR materials, volumetric fog, AgX tonemapping and a photographed sky. |
 | 🎻 **An original score** | Ten tracks, playable from the Soundtrack screen and included as MP3s you can keep. |
 | 🎛️ **A proper front end** | Studio intro, a live 3D title scene (the bell, the street and a burning barrel, with the bell tolling now and then), continue, pause menu, chapter cards, loading screens and full settings (gameplay, graphics, audio, accessibility, controls). |
@@ -88,7 +92,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 ## Play
 
-**Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.6.0-Setup.exe`): it adds Start menu and desktop shortcuts and an uninstaller. The plain game folder is also available through the itch.io app.
+**Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.7.0-Setup.exe`): it adds Start menu and desktop shortcuts and an uninstaller. The plain game folder is also available through the itch.io app.
 
 | Action | Key |
 |---|---|
@@ -97,6 +101,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | Parry (during a boss wind-up) | Right click |
 | Quickstep · Jump | <kbd>Shift</kbd> · <kbd>Space</kbd> |
 | Take ammo, ring the bell, open the cage | <kbd>E</kbd> |
+| Whistle for your horse · Journal | <kbd>H</kbd> · <kbd>J</kbd> |
 | Pause | <kbd>Esc</kbd> |
 
 Both bosses telegraph their attacks. A well-timed parry staggers them and deals heavy damage. Ammunition caches are scattered around town and in the mine.

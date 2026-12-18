@@ -1515,7 +1515,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif horse and event.is_action_pressed("whistle") and game_started and not _reveal_running and player.mount == null:
 		horse.whistle(player.global_position)
 		hud.show_message("Eli whistles for his horse.", 2.0)
-		play_sfx_at(load("res://audio/sfx/whistle.wav") if ResourceLoader.exists("res://audio/sfx/whistle.wav") else null, player.global_position, -2.0)
+		play_sfx_at(load("res://audio/sfx/whistle.wav"), player.global_position + Vector3(0, 1.6, 0), -3.0, randf_range(0.97, 1.03), 20.0)
 
 
 func _toggle_pause(open_on := "") -> void:

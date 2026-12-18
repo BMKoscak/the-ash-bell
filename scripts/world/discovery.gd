@@ -181,7 +181,7 @@ func _check_sites(pp: Vector3) -> void:
 			if hud:
 				hud.show_title_card("Discovered", s.title)
 				hud.set_location("%s  ·  Red Hollow basin" % s.title)
-			UISound.play("objective", -6.0)
+			main.call("play_sfx_at", load("res://audio/sfx/discovery_toll.wav"), pp + Vector3(0, 30, 0), -3.0, 1.0, 60.0)
 
 
 ## [key, text] for the HUD prompt, or ["", ""].
@@ -212,8 +212,7 @@ func interact() -> bool:
 	match it.kind:
 		"silver":
 			Journal.add_silver(1)
-			UISound.play("objective", -12.0)
-			main.call("play_sfx_at", load("res://audio/sfx/ammo_pickup.wav"), it.pos, -4.0, 1.25, 8.0)
+			main.call("play_sfx_at", load("res://audio/sfx/silver_pickup.wav"), it.pos, -6.0, randf_range(0.95, 1.05), 8.0)
 			if hud:
 				hud.show_message("Cinder-silver  ·  %d carried" % Journal.silver, 2.5)
 			node.queue_free()
@@ -234,6 +233,7 @@ func interact() -> bool:
 
 
 func _read(title: String, body: String, kicker: String) -> void:
+	main.call("play_sfx_at", load("res://audio/sfx/paper_pickup.wav"), player.global_position, -4.0, randf_range(0.95, 1.05), 6.0)
 	var r = NOTE_READER.new()
 	r.kicker = kicker
 	r.heading = title
