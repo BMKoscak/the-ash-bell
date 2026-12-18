@@ -73,8 +73,14 @@ func _process(d: float) -> void:
 		busy = false
 
 func _place() -> void:
-	cam.global_position = shots[idx][0]
-	cam.look_at(shots[idx][1], Vector3.UP)
+	var cp: Vector3 = shots[idx][0]
+	var l: Vector3 = shots[idx][1]
+	if OS.has_environment("CAP_REL"):
+		# Heights given above the ground under each point.
+		cp.y += Realism.height_at(cp.x, cp.z)
+		l.y += Realism.height_at(l.x, l.z)
+	cam.global_position = cp
+	cam.look_at(l, Vector3.UP)
 	var fx: String = shots[idx][2]
 	if fx == "":
 		return

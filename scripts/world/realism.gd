@@ -173,6 +173,8 @@ static var _terrain_noise: FastNoiseLite
 
 ## Ground height of the desert terrain at world x/z (the town footprint is flat).
 static func height_at(x: float, z: float, flat_radius: float = 34.0) -> float:
+	if Frontier.enabled:
+		return Frontier.height(x, z)
 	if _terrain_noise == null:
 		_terrain_noise = FastNoiseLite.new()
 		_terrain_noise.seed = 1891

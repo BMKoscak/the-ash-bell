@@ -88,8 +88,9 @@ static func dress_town(root: Node3D, seed_value: int = 1891) -> void:
 	nature.name = "Desert scatter (Poly Haven CC0 scans)"
 	root.add_child(nature)
 
-	# Far cliffs ring the valley and give the horizon a real silhouette.
-	for k in 14:
+	# Far cliffs ring the valley and give the horizon a real silhouette. (The frontier has
+	# real mesas instead.)
+	for k in (0 if Frontier.enabled else 14):
 		var a := TAU * float(k) / 14.0 + rng.randf_range(-0.12, 0.12)
 		var r := rng.randf_range(150.0, 190.0)
 		var p := Vector3(sin(a) * r, 0.0, cos(a) * r * 1.2 - 6.0)

@@ -109,6 +109,7 @@ func _environment(world: Node3D) -> void:
 
 
 func _set_dressing(world: Node3D) -> void:
+	Frontier.enabled = false
 	Realism.build_terrain(world, 120.0, 30.0)
 	# Two storefronts down the street behind the bell.
 	var kit := TOWN_KIT.instantiate()

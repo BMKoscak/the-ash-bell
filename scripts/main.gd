@@ -135,6 +135,7 @@ func _ready() -> void:
 	_create_music()
 	_build_interface()
 	if chapter == 2:
+		Frontier.enabled = false
 		_setup_mine()
 	else:
 		_build_town()
@@ -332,7 +333,10 @@ func _build_town() -> void:
 	level_root = Node3D.new()
 	level_root.name = "RedHollow"
 	add_child(level_root)
-	Realism.build_terrain(level_root)
+	Frontier.setup()
+	FrontierTerrain.build(level_root)
+	FrontierScatter.build(level_root)
+	FrontierSites.build(level_root)
 	_build_street_surface_detail()
 
 	_build_frontier_town_assets()
