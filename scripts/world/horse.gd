@@ -53,7 +53,7 @@ func _ready() -> void:
 	_steps = AudioStreamPlayer3D.new()
 	_steps.bus = "SFX"
 	_steps.unit_size = 8.0
-	_steps.stream = load("res://audio/sfx/boots_on_dust.wav")
+	_steps.stream = load("res://audio/sfx/horse_hoof.wav")
 	add_child(_steps)
 	_voice = AudioStreamPlayer3D.new()
 	_voice.bus = "SFX"
@@ -162,9 +162,9 @@ func _physics_process(delta: float) -> void:
 		_idle_t = 0.0
 		_play("Skeleton|Gallop", 0.3, clampf(s / 10.0, 0.7, 1.35))
 	_step_acc += s * delta
-	if s > 0.3 and _step_acc > (1.1 if s < TROT else 1.9):
+	if s > 0.3 and _step_acc > (0.75 if s < TROT else 1.3):
 		_step_acc = 0.0
-		_steps.pitch_scale = randf_range(0.6, 0.72)
+		_steps.pitch_scale = randf_range(0.9, 1.1)
 		_steps.volume_db = -4.0 if s > TROT else -10.0
 		_steps.play()
 	_snort_t -= delta

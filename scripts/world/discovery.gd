@@ -164,6 +164,16 @@ func _process(delta: float) -> void:
 
 
 var _in_town := true
+var _coyote_t := 35.0
+const SITE_LINES := {
+	"san_bartolo": "Eli: San Bartolo. Older than the padres ever said... and the bell's still hanging up there.",
+	"tolland_mine": "Eli: Tolland's mine. Mara went down this hole with the night shift.",
+	"railroad_cut": "Eli: Railroad cut. Mara's stakes... she walked this whole line by herself.",
+	"dry_creek_ranch": "Eli: Dry Creek. Windmill's still turning. Nobody left to drink.",
+	"harlan_homestead": "Eli: The Harlan place. Two graves... and the door left open.",
+	"way_station": "Eli: Way station. Stage went over, and nobody ever came to set it right.",
+	"hanging_tree": "Eli: Rope's new. Somebody keeps tending it.",
+}
 
 func _check_sites(pp: Vector3) -> void:
 	var town := Realism.town_distance(pp.x, pp.z) < 70.0
@@ -171,6 +181,13 @@ func _check_sites(pp: Vector3) -> void:
 		var info := Game.chapter_info(int(main.get("chapter")))
 		main.get("hud").set_location("%s  ·  %s" % [info.name, info.place])
 	_in_town = town
+	# Now and then, far out on the flats, a coyote.
+	_coyote_t -= 0.5
+	if _coyote_t <= 0.0:
+		_coyote_t = randf_range(45.0, 100.0)
+		if not town:
+			var a := randf() * TAU
+			main.call("play_sfx_at", load("res://audio/sfx/coyote_howl.wav"), pp + Vector3(cos(a) * 160.0, 20.0, sin(a) * 160.0), 2.0, randf_range(0.92, 1.06), 90.0)
 	for id in Frontier.SITES:
 		if id == "red_hollow":
 			continue
@@ -182,6 +199,12 @@ func _check_sites(pp: Vector3) -> void:
 				hud.show_title_card("Discovered", s.title)
 				hud.set_location("%s  ·  Red Hollow basin" % s.title)
 			main.call("play_sfx_at", load("res://audio/sfx/discovery_toll.wav"), pp + Vector3(0, 30, 0), -3.0, 1.0, 60.0)
+			if SITE_LINES.has(id):
+				var line: String = SITE_LINES[id]
+				get_tree().create_timer(2.2).timeout.connect(func():
+					main.call("eli_says", "eli_site_" + id, true)
+					if hud:
+						hud.show_message(line, 5.0))
 
 
 ## [key, text] for the HUD prompt, or ["", ""].

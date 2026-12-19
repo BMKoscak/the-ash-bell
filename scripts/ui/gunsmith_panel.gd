@@ -15,6 +15,12 @@ const UPGRADES := [
 var _list: VBoxContainer
 var _silver_label: Label
 var _detail: Label
+var _voice: AudioStreamPlayer
+
+
+func _wren(line: String) -> void:
+	_voice.stream = load("res://audio/vo/wren_bench_%s.ogg" % line)
+	_voice.play()
 
 
 func _ready() -> void:
@@ -54,6 +60,11 @@ func _ready() -> void:
 	foot.offset_top = -70
 	foot.offset_bottom = -40
 	add_child(foot)
+	_voice = AudioStreamPlayer.new()
+	_voice.bus = "Cinematic"
+	_voice.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_voice)
+	_wren("hello")
 	_rebuild(0)
 
 
@@ -84,9 +95,11 @@ func _buy(i: int) -> void:
 		return
 	if Journal.buy(u.id, int(u.cost)):
 		UISound.play("objective", -4.0)
+		_wren("buy")
 		_detail.text = "%s fitted.  %s" % [u.name, u.text]
 	else:
 		UISound.play("back")
+		_wren("short")
 		_detail.text = "Wren shakes her head. \"That's %d silver, Eli. You've got %d.\"" % [u.cost, Journal.silver]
 	_rebuild(i)
 
