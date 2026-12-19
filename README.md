@@ -10,7 +10,7 @@
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/play%20on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Play on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows">
-  <img src="https://img.shields.io/badge/version-1.7.0-c8592a?style=for-the-badge" alt="Version 1.7.0">
+  <img src="https://img.shields.io/badge/version-1.8.0-c8592a?style=for-the-badge" alt="Version 1.8.0">
 </p>
 
 <h3 align="center"><i>Red Hollow, Arizona Territory, 1891. The bell rang from beneath the earth, and the dead climbed back into town.</i></h3>
@@ -93,7 +93,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 ## Play
 
-**Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.7.0-Setup.exe`): it adds Start menu and desktop shortcuts and an uninstaller. The plain game folder is also available through the itch.io app.
+**Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.8.0-Setup.exe`): it adds Start menu and desktop shortcuts and an uninstaller. The plain game folder is also available through the itch.io app.
 
 | Action | Key |
 |---|---|
