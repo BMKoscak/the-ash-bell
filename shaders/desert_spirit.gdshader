@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled;
+render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
 
 // A desert spirit: a body of ember-light and drifting ash, bright at the silhouette,
 // thin in the middle, with slow fire veins crawling up through it.

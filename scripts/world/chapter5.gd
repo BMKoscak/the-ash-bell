@@ -424,6 +424,8 @@ func _spawn_dust_ring(at: Vector3, power := 1.0, count := 90) -> void:
 	dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	dm.vertex_color_use_as_albedo = true
 	dm.albedo_texture = load("res://assets/vfx/smoke_puff.png") if ResourceLoader.exists("res://assets/vfx/smoke_puff.png") else null
+	dm.disable_fog = true
+	dm.albedo_color = Color(0.34, 0.31, 0.28, 0.6)
 	puff.material = dm
 	p.draw_pass_1 = puff
 	main.level_root.add_child(p)

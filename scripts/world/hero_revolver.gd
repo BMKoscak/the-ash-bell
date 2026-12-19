@@ -1174,6 +1174,9 @@ func _smoke_quad(size: float) -> QuadMesh:
 		m.disable_receive_shadows = true
 		m.proximity_fade_enabled = true
 		m.proximity_fade_distance = 0.5
+		m.disable_fog = true
+		# Grey and thin even where the per-particle colour fade is not applied.
+		m.albedo_color = Color(0.42, 0.4, 0.38, 0.35)
 		_materials["smoke"] = m
 	q.material = _materials["smoke"]
 	return q

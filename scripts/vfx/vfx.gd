@@ -154,6 +154,8 @@ static func smoke_material(color: Color, lit := true) -> StandardMaterial3D:
 	m.proximity_fade_distance = 0.6
 	m.roughness = 1.0
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	# Volumetric fog lit by a nearby lamp gets mixed into every stacked puff and blows them out white.
+	m.disable_fog = true
 	_smoke_mats[key] = m
 	return m
 

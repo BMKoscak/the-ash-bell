@@ -49,8 +49,8 @@ def tag(top, bottom=""):
 
 # ACT I: the letter.
 add("card:studio", 0, 3.2, sounds=[(0.6, X + "crow_caws.wav", -14)])
-add("frontier", 0.6, 6.2, "fade", 0.9, push=0.05, sounds=[(0.6, V + "prologue_0.ogg", 0), (3.4, V + "prologue_1.ogg", 0)])
-tag("THE RED HOLLOW BASIN // 1.6 KM OF FRONTIER", "ARIZONA TERRITORY // 1891")
+add("aerial", 0.8, 6.2, "fade", 0.9, push=0.05, sounds=[(0.6, V + "prologue_0.ogg", 0), (3.4, V + "prologue_1.ogg", 0)])
+tag("RED HOLLOW // AN OPEN FRONTIER", "ARIZONA TERRITORY // 1891")
 add("card:year", 0, 2.6, "fade", 0.6)
 add("dark_street", 0.6, 5.0, "fade", 0.6, push=0.05, sounds=[(0.3, V + "prologue_2.ogg", 0)])
 tag("MAIN STREET // EVERY LAMP OUT")

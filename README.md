@@ -111,6 +111,10 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 <table>
   <tr>
+    <td><img src="docs/media/shot_deacon.jpg" alt="The Deacon of the Hollow Choir at the old chapel door in Cinder Rest"></td>
+    <td><img src="docs/media/shot_fox.jpg" alt="The Ash Fox, a desert spirit, forming by the hanging tree"></td>
+  </tr>
+  <tr>
     <td><img src="docs/media/shot_spirit.jpg" alt="The Cinder Stag, a desert spirit of ember-light, at the Harlan homestead"></td>
     <td><img src="docs/media/shot_cantor.jpg" alt="The Cantor's tuning-fork shockwave rips across the street"></td>
   </tr>

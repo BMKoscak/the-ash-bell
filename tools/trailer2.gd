@@ -83,7 +83,7 @@ const S := {
 		"cam": [[0.0, Vector3(1.2, 1.3, 22), Vector3(0, 2.6, -25), 46.0], [8.0, Vector3(0.4, 2.8, 8), Vector3(0, 1.8, -28), 42.0]]},
 	# The Deacon at the old chapel door, calling his choir.
 	"deacon": {"ch": 4, "len": 7.0, "husks": "hide", "bait": Vector3(0, 0, 60), "boss_show": true,
-		"boss_at": Vector3(0, 0, -31.5), "boss_to": Vector3(0, 0, -20),
+		"boss_at": Vector3(0, 0, -26.0), "boss_to": Vector3(0, 0, -16),
 		"cam": [[0.0, "bossf+1.3,1.1,4.6", "boss+0,1.6,0", 36.0], [7.0, "bossf+0.6,1.3,2.8", "boss+0,1.8,0", 30.0]],
 		"ev": [[0.8, "anim", "taunt"], [4.0, "anim", "summon"]]},
 	# The Choir's lanterns coming down the street in procession, low lens.
@@ -99,14 +99,14 @@ const S := {
 		"ev": [[0.6, "fork"], [1.6, "fire"], [2.1, "fire"], [2.6, "fan"]]},
 	# A desert spirit forms out of ember-light at the Harlan homestead.
 	"spirit": {"ch": 1, "len": 8.0, "husks": "hide", "spirit": "stag",
-		"cam": [[0.0, "spirit+4.2,0.6,4.4", "spirit+0,1.0,0", 34.0], [8.0, "spirit+2.6,1.1,2.8", "spirit+0,1.2,0", 30.0]],
+		"cam": [[0.0, "spirit+6.4,1.3,6.6", "spirit+0,1.7,0", 38.0], [8.0, "spirit+4.6,1.6,4.8", "spirit+0,1.9,0", 34.0]],
 		"ev": [[0.0, "spirit_form"]]},
 	"spirit_fox": {"ch": 1, "len": 6.0, "husks": "hide", "spirit": "fox",
-		"cam": [[0.0, "spirit+2.6,0.35,2.8", "spirit+0,0.5,0", 32.0], [6.0, "spirit+1.6,0.5,1.8", "spirit+0,0.55,0", 28.0]],
+		"cam": [[0.0, "spirit+3.6,0.7,3.8", "spirit+0,0.9,0", 36.0], [6.0, "spirit+2.6,0.8,2.8", "spirit+0,1.0,0", 32.0]],
 		"ev": [[0.0, "spirit_form"]]},
 	# The open basin from the air at dusk: mesas, washes, the mission on its rise.
 	"frontier": {"ch": 1, "len": 9.0, "husks": "freeze", "bait": Vector3(0, 0, 60),
-		"cam": [[0.0, Vector3(-60, 70, 160), Vector3(80, 10, 540), 50.0], [9.0, Vector3(-10, 45, 300), Vector3(80, 12, 540), 46.0]]},
+		"cam": [[0.0, Vector3(-170, 75, 210), Vector3(0, 4, 0), 48.0], [9.0, Vector3(-95, 42, 105), Vector3(0, 3, -10), 44.0]]},
 }
 
 var shot: Dictionary
