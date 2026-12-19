@@ -17,8 +17,8 @@ const MARKERS := [
 	{"id": "ledger", "at": Vector3(-5.6, 0.0, -1.5), "prompt": "Open the ledger on the bar",
 		"head": "The Last Night's Tab", "body": "The saloon ledger lies open where the barkeep left it. The last page is dated the 9th of October, 1771.\n\nEvery name on it owes the same thing: \"one bell-night, paid in full.\"\n\nThe ink of the last entry runs off the edge of the page, as if the hand writing it stopped mid-word.",
 		"mara": ["mara_rest_ledger", "Mara: Bell-night. That's the same word on my token. Whatever they paid, they all paid it the same night."]},
-	{"id": "mould", "at": Vector3(19.8, 0.0, -22.6), "prompt": "Look at the bell mould",
-		"head": "The Founder's Mould", "body": "Half buried in the smithy floor: the clay mould of a great bell, cracked open like an egg. Whatever was poured into it is gone.\n\nAround the rim, pressed into the clay before it was fired, is the Mark, and under it a maker's name: \"The Bellwright.\"\n\nThe ash inside the mould has been swept. Recently.",
+	{"id": "mould", "at": Vector3(5.4, 0.0, -24.2), "prompt": "Look at the bell mould",
+		"head": "The Founder's Mould", "body": "Half buried in the ash by the chapel steps, where the old smithy's floor used to be: the clay mould of a great bell, cracked open like an egg. Whatever was poured into it is gone.\n\nAround the rim, pressed into the clay before it was fired, is the Mark, and under it a maker's name: \"The Bellwright.\"\n\nThe ash inside the mould has been swept. Recently.",
 		"mara": ["mara_rest_mould", "Mara: The Bell was cast here, Eli. Down here. And somebody's been sweeping this floor."]},
 ]
 const CANDLES := [Vector3(-1.6, 0.0, -30.2), Vector3(1.7, 0.0, -30.1), Vector3(-0.8, 0.0, -30.8), Vector3(0.9, 0.0, -31.0), Vector3(-2.3, 0.0, -31.4), Vector3(2.2, 0.0, -31.5)]
