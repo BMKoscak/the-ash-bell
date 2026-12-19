@@ -566,7 +566,7 @@ func _build_choir(big: bool) -> void:
 				if archetype == "cantor":
 					tint = Color(1.05, 1.0, 0.9)
 				elif archetype == "precentor":
-					tint = Color(0.34, 0.3, 0.3)   # mourning black
+					tint = Color(0.11, 0.095, 0.1)   # mourning black
 				mat.albedo_color = mat.albedo_color * tint
 	cinder_overlay.set_shader_parameter("rim_strength", 0.0 if not big else 0.06)
 	cinder_overlay.set_shader_parameter("ember", Color(1.0, 0.7, 0.3, 1.0))
@@ -577,6 +577,8 @@ func _build_choir(big: bool) -> void:
 		_attach_lantern(m)
 	if archetype == "cantor":
 		_attach_fork(m)
+	elif archetype == "precentor":
+		_attach_staff(m)
 	if not anim_names.has("taunt"):
 		anim_names["taunt"] = anim_names.get("idle", "")
 	_play_anim("idle")
@@ -780,6 +782,28 @@ func _attach_fork(m: Node3D) -> void:
 	l.omni_range = 2.5
 	l.position = Vector3(0, 0.25, 0)
 	fork.add_child(l)
+
+
+## The Precentor's brass-crooked staff, a handbell swinging from the crook.
+func _attach_staff(m: Node3D) -> void:
+	var sk := ActorRig.skeleton_of(m)
+	var hand := ActorRig.find_bone(sk, "CC_Base_R_Hand") if sk else -1
+	if hand < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.bone_idx = hand
+	sk.add_child(att)
+	var staff := PropKit.make("precentor_staff", PropKit.SIEGE)
+	att.add_child(staff)
+	var sc := ActorRig._relative_transform(m, sk).basis.get_scale()
+	staff.scale = Vector3(1.0 / maxf(sc.x, 0.0001), 1.0 / maxf(sc.y, 0.0001), 1.0 / maxf(sc.z, 0.0001))
+	staff.position = Vector3(0.0, 0.07, 0.03) * staff.scale
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.62, 0.3)
+	l.light_energy = 0.7
+	l.omni_range = 3.0
+	l.position = Vector3(0.18, 0.7, 0)
+	staff.add_child(l)
 
 
 func _attach_character(model: Node3D, glow_color: Color, glow_energy: float, glow_range: float, glow_position: Vector3, tint: float) -> void:

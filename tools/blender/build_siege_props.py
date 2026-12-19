@@ -12,6 +12,9 @@ assets/models/cinder/siege_props.glb, one root empty per prop, origin on the gro
                object "Blade", hinged at the box face (z 1.32), open at rest
   barricade    a street barricade of a wagon bed on its side, braced planks and sandbags
   cartwheel    a spoked wheel leaning on its rim, for dressing the barricades
+  precentor_staff  the Precentor's black oak staff, origin at the grip: brass ferrule below,
+               a brass crook at the top hanging a small bell metal handbell
+  clerical_collar  a white band collar for Father Sandoval, origin at the centre of the neck
 """
 import os, sys, math, random
 
@@ -131,7 +134,29 @@ def wagon_wheel():
     return root
 
 
-roots = [arc_lamp(), switch_box(), barricade(), wagon_wheel()]
+def precentor_staff():
+    parts = []
+    parts.append(lathe("Staff", [(0.0, -0.95), (0.016, -0.95), (0.019, -0.6), (0.021, 0.0), (0.02, 0.85), (0.0, 0.86)], M_IRON if False else M_LEATHER, 12, closed=True))
+    parts.append(lathe("Ferrule", [(0.0, -1.0), (0.012, -1.0), (0.02, -0.93), (0.022, -0.9), (0.0, -0.9)], M_BRASS, 12, closed=True))
+    parts.append(lathe("Grip", [(0.023, -0.12), (0.026, -0.1), (0.026, 0.1), (0.023, 0.12)], M_BRASS, 14))
+    # The crook: a brass hook bent over the top of the staff.
+    pts = []
+    for i in range(15):
+        a = math.pi * i / 14
+        pts.append(Vector((0.09 - math.cos(a) * 0.09, 0, 0.86 + math.sin(a) * 0.11)))
+    for a, b in zip(pts[:-1], pts[1:]):
+        parts.append(rod("Crook", a, b, 0.012, M_BRASS, 10))
+    parts.append(rod("BellChain", (0.18, 0, 0.86), (0.18, 0, 0.78), 0.004, M_BRASS, 6))
+    parts.append(lathe("Handbell", [(0.0, 0.78), (0.012, 0.78), (0.022, 0.76), (0.03, 0.72), (0.042, 0.67), (0.058, 0.63), (0.062, 0.62), (0.0, 0.62)], M_BELL, 24, at=(0.18, 0, 0), closed=True))
+    return group("precentor_staff", parts)
+
+
+def clerical_collar():
+    band = lathe("CollarBand", [(0.068, -0.022), (0.074, -0.022), (0.074, 0.022), (0.068, 0.022)], M_COLLAR, 32)
+    return group("clerical_collar", [band])
+
+
+roots = [arc_lamp(), switch_box(), barricade(), wagon_wheel(), precentor_staff(), clerical_collar()]
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "siege_props.glb"), export_format="GLB",
                           export_apply=True, export_yup=True, export_image_format="JPEG")
 print("EXPORTED", len(roots))

@@ -96,6 +96,7 @@ func setup(m: Node) -> void:
 	for i in LAMPS.size():
 		_lamps.append(_build_lamp(i))
 	_build_barricades()
+	_deep_night()
 
 
 func _load_sfx(path: String) -> AudioStream:
@@ -155,8 +156,54 @@ func _build_sandoval() -> void:
 	lamp.omni_range = 3.4
 	lamp.position = Vector3(0.5, 1.4, 0.6)
 	sandoval.add_child(lamp)
+	_add_collar(model)
 	sandoval.fell.connect(_on_sandoval_fell)
 	sandoval.hurt.connect(on_ward_hurt)
+
+
+## A white band collar at his throat: he is still the town's priest.
+func _add_collar(model: Node3D) -> void:
+	var sk := ActorRig.skeleton_of(model)
+	var neck := ActorRig.find_bone(sk, "CC_Base_NeckTwist01") if sk else -1
+	if neck < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.bone_idx = neck
+	sk.add_child(att)
+	var collar := PropKit.make("clerical_collar", PropKit.SIEGE)
+	att.add_child(collar)
+	var sc := ActorRig._relative_transform(model, sk).basis.get_scale()
+	collar.scale = Vector3(1.0 / maxf(sc.x, 0.0001), 1.0 / maxf(sc.y, 0.0001), 1.0 / maxf(sc.z, 0.0001))
+	collar.position = Vector3(0.0, 0.0, 0.012) * collar.scale
+
+
+## The third night proper: the afterglow is gone, the moon is up, and the street is lit only
+## by lanterns, barrels and Wren's arc lamps.
+func _deep_night() -> void:
+	var env: Environment = main.world_environment.environment
+	env.background_energy_multiplier = 0.09
+	env.ambient_light_energy = 0.07
+	env.tonemap_exposure = 1.18
+	env.fog_light_color = Color(0.07, 0.08, 0.13)
+	env.volumetric_fog_albedo = Color(0.5, 0.52, 0.62)
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 0.82
+	# Auto exposure would lift the darker night straight back to dusk: cap how far it opens up.
+	var ca := main.world_environment.camera_attributes as CameraAttributesPractical
+	if ca:
+		ca.auto_exposure_scale = 0.22
+		ca.auto_exposure_max_sensitivity = 160.0
+	if env.sky and env.sky.sky_material is PanoramaSkyMaterial:
+		(env.sky.sky_material as PanoramaSkyMaterial).energy_multiplier = 0.09
+	var sun: DirectionalLight3D = main.sun_light
+	if sun:
+		sun.light_color = Color(0.9, 0.42, 0.25)
+		sun.light_energy = 0.12
+		sun.light_volumetric_fog_energy = 0.6
+		var moon := sun.get_parent().get_node_or_null("Moonlight") as DirectionalLight3D
+		if moon:
+			moon.light_energy = 0.3
+			moon.shadow_enabled = true
 
 
 func _build_lamp(i: int) -> Dictionary:
@@ -243,7 +290,7 @@ func process(delta: float) -> void:
 		if lit[i]:
 			var L: Dictionary = _lamps[i]
 			var flick := 1.0 + 0.06 * sin(_t * 37.0 + i) + 0.04 * sin(_t * 91.0 + i * 3.0)
-			(L.spot as SpotLight3D).light_energy = 9.0 * flick
+			(L.spot as SpotLight3D).light_energy = 6.0 * flick
 			(L.glow as OmniLight3D).light_energy = 2.4 * flick
 	_burn_t -= delta
 	if _burn_t <= 0.0:

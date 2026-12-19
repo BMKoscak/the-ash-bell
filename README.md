@@ -16,7 +16,7 @@
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/download%20free-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Download The Ash Bell free on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Made with Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows PC">
-  <img src="https://img.shields.io/badge/version-1.9.0-c8592a?style=for-the-badge" alt="Version 1.9.0">
+  <img src="https://img.shields.io/badge/version-1.10.0-c8592a?style=for-the-badge" alt="Version 1.10.0">
   <img src="https://img.shields.io/badge/genre-weird%20west%20horror%20FPS-5a2a1a?style=for-the-badge" alt="Genre: weird west horror FPS">
 </p>
 
@@ -79,6 +79,12 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
   <tr>
     <td colspan="2" align="center"><b>Chapter V: The Choir</b><br><sub>The Choir are living people from Red Hollow. Slip past their lanterns, take them down quietly before anyone rings a handbell, steal their hymnal, roll and tuning-fork case, and silence the Cantor, whose fork splits the air in shockwaves.</sub></td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/media/chapter_6.jpg" alt="Wren's arc lamps burning along Main Street at night in The Ash Bell, Chapter VI"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><b>Chapter VI: Sandoval's Confession</b><br><sub>Father Sandoval once wore the Choir's colours, and tonight they come for him. Throw the knife switches on Wren's arc lamps, whose light burns the dead, hold Main Street through three waves of husks and torch-bearing cultists, keep the priest alive, and face the Precentor in black and brass.</sub></td>
+  </tr>
 </table>
 
 ## Features
@@ -87,8 +93,9 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 |---|---|
 | 🔫 **A revolver that feels like one** | Six rounds, a scanned Colt Single Action Army, a parry that staggers bosses if you read their wind-up. |
 | 💀 **The risen dead of Red Hollow** | Charred, shambling husks with smouldering burn marks and ember eyes. Two shots put one down to ash. |
-| 🔔 **Five boss fights** | The Cinder Marshal on Main Street, the Bell-Wraith Foreman in the mine, the Undertaker on Boot Hill, the Deacon of the Hollow Choir and the Cantor, whose tuning fork throws a ring of force across the street. Each is introduced by a live in-engine reveal. |
+| 🔔 **Six boss fights** | The Cinder Marshal on Main Street, the Bell-Wraith Foreman in the mine, the Undertaker on Boot Hill, the Deacon of the Hollow Choir, the Cantor, whose tuning fork throws a ring of force across the street, and the Precentor, who leads the Choir's assault on Sandoval. Each is introduced by a live in-engine reveal. |
 | 🕯️ **Stealth with the Choir** | In Chapter V the enemies are living cultists with lanterns. Stay out of their light, take them down from behind, and kill anyone reaching for an alarm bell before the whole Choir wakes. |
+| ⚡ **Defend the priest** | In Chapter VI, light three arc lamps whose glare burns the dead, then keep Father Sandoval alive while torch-bearing cultists go straight for him. |
 | 🦊 **Desert spirits** | Four animals made of ember-light wait out on the basin: the Ash Fox, the Bell Owl, the Lantern Wolf and the Cinder Stag. Each tells a voiced piece of the valley's buried history and leaves a hint, and a cache, for whoever listens. |
 | 🧟 **Motion-captured movement** | Every character runs on a CC0 animation library retargeted at runtime: the dead shamble, claw, stagger when hit, fall when killed and drag themselves up out of the ground. |
 | ⛪ **Hold the chapel** | Before the bell can ring, three waves of the dead come for it, the last clawing up out of Boot Hill. |
@@ -105,11 +112,20 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | 🔧 **Wren's bench** | Spend cinder-silver at the smithy on six Colt upgrades: blessed rounds, a slicked hammer, a faster loading gate, a long barrel, engraved grips and cinder rounds. |
 | 🌵 **A photographic frontier** | Scanned rocks, plants and props, PBR materials, volumetric fog, AgX tonemapping and a photographed sky. |
 | 🎻 **An original score** | Ten tracks, playable from the Soundtrack screen and included as MP3s you can keep. |
+| 📦 **A setup built for the game** | A one-click installer drawn entirely in the game's style (key art, drifting embers, a chapter slideshow while it installs and the title theme), with its own matching uninstaller. No administrator rights needed. |
 | 🎛️ **A proper front end** | Studio intro, a live 3D title scene (the bell, the street and a burning barrel, with the bell tolling now and then), continue, pause menu, chapter cards, loading screens and full settings (gameplay, graphics, audio, accessibility, controls). |
 
 ## Screenshots
 
 <table>
+  <tr>
+    <td><img src="docs/media/shot_ch6_lamps.jpg" alt="Arc lamps and fire barrels light Main Street at night"></td>
+    <td><img src="docs/media/shot_ch6_sandoval.jpg" alt="Father Sandoval by the chapel bell, Chapter VI"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/shot_ch6_precentor.jpg" alt="The Precentor in black robes with his brass staff"></td>
+    <td><img src="docs/media/shot_ch6_siege.jpg" alt="The dead rush the chapel while the priest holds his ground"></td>
+  </tr>
   <tr>
     <td><img src="docs/media/shot_deacon.jpg" alt="The Deacon of the Hollow Choir at the old chapel door in Cinder Rest"></td>
     <td><img src="docs/media/shot_fox.jpg" alt="The Ash Fox, a desert spirit, forming by the hanging tree"></td>
@@ -134,7 +150,13 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 ## Download and play
 
-**The Ash Bell is free.** **Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.9.0-Setup.exe`): it adds Start menu and desktop shortcuts and an uninstaller. The plain game folder is also available through the itch.io app.
+**The Ash Bell is free.** **Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.10.0-Setup.exe`). Our own setup app, not a Windows wizard: pick a folder or keep the default, choose shortcuts, and play. It installs per user with no administrator prompt, registers in Windows *Apps*, and brings its own uninstaller. The plain game folder is also available through the itch.io app.
+
+<p align="center">
+  <img src="docs/media/installer_welcome.jpg" alt="The Ash Bell custom installer: welcome screen" width="32%">
+  <img src="docs/media/installer_working.jpg" alt="The Ash Bell custom installer: installing with chapter slideshow" width="32%">
+  <img src="docs/media/installer_finished.jpg" alt="The Ash Bell custom installer: ready to play" width="32%">
+</p>
 
 | Action | Key |
 |---|---|
@@ -158,6 +180,7 @@ Every boss telegraphs its attacks. A well-timed parry staggers them and deals he
    git clone https://github.com/BMKoscak/the-ash-bell.git
    ```
 3. Open `project.godot` in Godot and press <kbd>F5</kbd>, or export with the included **Windows Desktop** preset.
+4. To build the installer, export to `../ashbell_build/windows/` and run `bash tools/installer/custom/build.sh 1.10.0`. It compiles the setup app (C#, using the .NET Framework 4 compiler that ships with Windows), bakes in the art, fonts and theme, and appends the game as a payload.
 
 <details>
 <summary><b>Project layout</b></summary>
@@ -207,7 +230,7 @@ Made by **Blind Dragon Studios** in Godot 4.8.
 
 <details><summary><b>Is The Ash Bell free?</b></summary>Yes. Download it free on <a href="https://blind-dragon-studios.itch.io/the-ash-bell">itch.io</a>; you can pay what you want if you'd like to support the studio.</details>
 <details><summary><b>What kind of game is it?</b></summary>A story-driven, first-person weird-west horror shooter: a revolver, the risen dead, living cultists, boss fights, and an open desert basin to ride and explore between chapters.</details>
-<details><summary><b>How long is it?</b></summary>Five chapters plus side jobs, bounties, collectibles and the desert spirits. More chapters are planned; see <a href="docs/STORY.md">the story plan</a>.</details>
+<details><summary><b>How long is it?</b></summary>Six chapters plus side jobs, bounties, collectibles and the desert spirits. More chapters are planned; see <a href="docs/STORY.md">the story plan</a>.</details>
 <details><summary><b>What engine is it made in?</b></summary>Godot 4.8, with the source in this repository.</details>
 
 <p align="center">
