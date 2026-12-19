@@ -17,7 +17,7 @@ const ITEMS := [
 	{"id": "roll", "at": Vector3(5.6, 0.0, -10.5), "prompt": "Read the roll on the desk",
 		"head": "Roll of the Hollow Choir", "body": "Names, each signed in its owner's hand.\n\nAbel & Ruth Hale. Josiah Pruitt. The Widow Carr. Hollis Dean, telegraph. Martha Oakes.\n\nAnd near the top, in a careful priest's script:\n\n\"T. Sandoval. Cantor, 1871. Keeper of the Door.\"",
 		"mara": ["mara_choir_roll", "Mara: The Hales. Pruitt. The telegraph man. And Tomas Sandoval, in his own hand."]},
-	{"id": "forkcase", "at": Vector3(18.6, 0.0, -21.0), "prompt": "Open the velvet case",
+	{"id": "forkcase", "at": Vector3(6.0, 0.0, 20.6), "prompt": "Open the velvet case",
 		"head": "The Fork Case", "body": "A long case of black velvet, worn shiny at the clasp. The shape pressed into the lining is a tuning fork as long as a forearm.\n\nThe case is empty. Ash in the velvet glitters red where the fork lay: bell metal, cut from the Bell itself.",
 		"mara": ["mara_choir_fork", "Mara: It's empty. A fork cut from bell metal. Whoever carries it can make the dead keep time."]},
 ]
@@ -28,10 +28,10 @@ const ROUTES := [
 	[Vector3(-4.6, 0.0, -9.0), Vector3(-4.6, 0.0, 9.0)],
 	[Vector3(0.4, 0.0, 14.0), Vector3(0.4, 0.0, -12.0)],
 	[Vector3(5.4, 0.0, 7.0), Vector3(5.4, 0.0, 23.0)],
-	[Vector3(14.0, 0.0, -17.0), Vector3(21.0, 0.0, -17.0), Vector3(21.0, 0.0, -25.0)],
+	[Vector3(-2.4, 0.0, -1.5), Vector3(2.6, 0.0, -1.5)],
 	[Vector3(-3.0, 0.0, 14.8)],
 	[Vector3(4.6, 0.0, -13.6)],
-	[Vector3(16.4, 0.0, -23.4)],
+	[Vector3(4.2, 0.0, 18.0)],
 ]
 const SIGHT := 14.0
 const CONE := 0.57          # cos(55°)
