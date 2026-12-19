@@ -716,5 +716,169 @@
    "kicker": "End of Chapter V",
    "title": "Sandoval's Confession"
   }
+ },
+ "confession_intro": {
+  "music": "res://audio/mara_is_alive.mp3",
+  "shots": [],
+  "live": true,
+  "length": 30.0,
+  "lines": [
+   {
+    "at": 2.0,
+    "for": 4.2,
+    "who": "Father Sandoval",
+    "text": "You went down. Of course you went down."
+   },
+   {
+    "at": 9.0,
+    "for": 4.0,
+    "who": "Mara",
+    "text": "We found the roll, Father. Your name is on it."
+   },
+   {
+    "at": 16.0,
+    "for": 4.5,
+    "who": "Father Sandoval",
+    "text": "Then you'd better hear the rest of it. Before they come."
+   },
+   {
+    "at": 23.0,
+    "for": 4.6,
+    "who": "Eli",
+    "text": "Talk fast, Father. I've got six rounds and no patience."
+   }
+  ],
+  "card": {
+   "at": 0.6,
+   "for": 5.0,
+   "kicker": "Chapter VI",
+   "title": "Sandoval's Confession"
+  }
+ },
+ "sandoval_confession": {
+  "music": "",
+  "shots": [],
+  "live": true,
+  "length": 42.0,
+  "lines": [
+   {
+    "at": 1.0,
+    "for": 6.0,
+    "who": "Father Sandoval",
+    "text": "Twenty years ago I wore their oxblood. I sang in that chapel down there."
+   },
+   {
+    "at": 8.0,
+    "for": 9.3,
+    "who": "Father Sandoval",
+    "text": "When the Bell woke the first time, it took the whole town. We built Red Hollow on top of the ash to keep it sleeping."
+   },
+   {
+    "at": 17.5,
+    "for": 8.0,
+    "who": "Father Sandoval",
+    "text": "I kept the crypt shut. I lied to every soul in this town, every Sunday, for twenty years."
+   },
+   {
+    "at": 25.6,
+    "for": 2.4,
+    "who": "Eli",
+    "text": "And now the door's open."
+   },
+   {
+    "at": 29.6,
+    "for": 6.5,
+    "who": "Father Sandoval",
+    "text": "They'll come for me tonight. A choir does not forgive the one who stopped singing."
+   },
+   {
+    "at": 36.2,
+    "for": 5.0,
+    "who": "Mara",
+    "text": "Then we hold the town. Wren has her lamps. Eli has his gun."
+   }
+  ]
+ },
+ "precentor_reveal": {
+  "music": "",
+  "shots": [],
+  "live": true,
+  "length": 22.5,
+  "lines": [
+   {
+    "at": 1.5,
+    "for": 5.8,
+    "who": "The Precentor",
+    "text": "Brother Sandoval. You left the hymn unfinished."
+   },
+   {
+    "at": 8.0,
+    "for": 3.5,
+    "who": "Father Sandoval",
+    "text": "I finished with it, Abram. Go back down."
+   },
+   {
+    "at": 13.2,
+    "for": 3.2,
+    "who": "The Precentor",
+    "text": "Then we will sing it over you."
+   },
+   {
+    "at": 18.6,
+    "for": 2.4,
+    "who": "The Precentor",
+    "text": "All voices!"
+   }
+  ],
+  "card": {
+   "at": 17.8,
+   "for": 4.5,
+   "kicker": "The Hollow Choir",
+   "title": "The Precentor"
+  }
+ },
+ "confession_end": {
+  "music": "",
+  "shots": [],
+  "live": true,
+  "length": 34.0,
+  "lines": [
+   {
+    "at": 1.0,
+    "for": 5.6,
+    "who": "Father Sandoval",
+    "text": "There's one more door. Under Tolland's foundry, sealed with their mark."
+   },
+   {
+    "at": 7.5,
+    "for": 5.7,
+    "who": "Father Sandoval",
+    "text": "This is the key I swore I'd throw down a well. I never could."
+   },
+   {
+    "at": 14.0,
+    "for": 2.4,
+    "who": "Eli",
+    "text": "What's behind it?"
+   },
+   {
+    "at": 18.5,
+    "for": 5.1,
+    "who": "Mara",
+    "text": "The Bell's tongue. Father wrote it in the margin, twenty years ago."
+   },
+   {
+    "at": 25.0,
+    "for": 6.5,
+    "who": "Father Sandoval",
+    "text": "Listen. It's ringing again. Somewhere east, in the dark."
+   }
+  ],
+  "card": {
+   "at": 29.0,
+   "for": 4.5,
+   "kicker": "End of Chapter VI",
+   "title": "To the Foundry"
+  }
  }
 }

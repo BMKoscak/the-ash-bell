@@ -149,6 +149,11 @@ func _ready() -> void:
 		Frontier.enabled = false
 		_build_town()
 		_setup_chapter5()
+	elif chapter == 6:
+		ammo_cache_positions = [Vector3(-2.6, 0.0, -22.5), Vector3(4.6, 0.0, -14.5), Vector3(-4.4, 0.0, 6.5), Vector3(4.4, 0.0, 14.0)]
+		_build_town()
+		NightTown.apply(self, world_environment.environment, sun_light, level_root)
+		_setup_chapter6()
 	else:
 		_build_town()
 		NightTown.apply(self, world_environment.environment, sun_light, level_root)
@@ -159,7 +164,7 @@ func _ready() -> void:
 	post_fx = PostFx.new()
 	post_fx.name = "PostFx"
 	add_child(post_fx)
-	post_fx.look("mine" if chapter == 2 or chapter >= 4 else "night")
+	post_fx.look("mine" if chapter == 2 or chapter == 4 or chapter == 5 else "night")
 	post_fx.follow(player.camera)
 	_begin_chapter()
 
@@ -1485,6 +1490,8 @@ func _begin_chapter() -> void:
 				_stage_cinder_intro(d)
 			elif intro == "choir_intro":
 				_stage_choir_intro(d)
+			elif intro == "confession_intro":
+				ch6.stage_intro(d)
 			else:
 				_stage_descent(d)
 			d.hand_off_to(player.camera, 2.2)
@@ -1517,6 +1524,10 @@ func _start_game() -> void:
 		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_ambience_track(MINE_AMBIENCE_PATH)
 		get_tree().create_timer(4.0).timeout.connect(func(): ch5._say("mara_choir_start", "Mara: I'll stay in the chapel's shadow. Their book, their roll, their fork case. Don't let them see you.", 0.0))
+	elif chapter == 6:
+		_set_objective(ch6.objective_text(), false)
+		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
+		get_tree().create_timer(3.5).timeout.connect(func(): ch6._say("mara_conf_start", "Mara: He's waiting for us, Eli. Look at him. He knew we'd come up those stairs.", 0.0))
 	elif chapter == 4:
 		_set_objective(ch4.objective_text(), false)
 		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
@@ -1645,7 +1656,7 @@ func _process(_delta: float) -> void:
 		_on_player_died()
 		return
 	var boss_visible: bool = bool(marshal.get("active")) and not bool(marshal.get("dead"))
-	hud.set_boss(boss_visible, current_boss_title, float(marshal.get("health")), {1: 120.0, 2: 180.0, 3: 240.0, 4: 260.0, 5: 300.0}.get(chapter, 120.0))
+	hud.set_boss(boss_visible, current_boss_title, float(marshal.get("health")), {1: 120.0, 2: 180.0, 3: 240.0, 4: 260.0, 5: 300.0, 6: 320.0}.get(chapter, 120.0))
 	hud.set_reloading(player.reloading)
 	if chapter == 3:
 		_chapter3_prompt()
@@ -1657,6 +1668,10 @@ func _process(_delta: float) -> void:
 	if chapter == 5:
 		ch5.process(_delta)
 		_chapter5_prompt()
+		return
+	if chapter == 6:
+		ch6.process(_delta)
+		_chapter6_prompt()
 		return
 	var prompt := ""
 	var key := ""
@@ -2589,7 +2604,7 @@ func _update_pack_music(delta: float) -> void:
 			hunting += 1
 	if side_jobs:
 		hunting += side_jobs.live_hunting(player.global_position)
-	var explore := TOWN_MUSIC_PATH if chapter == 1 else MINE_MUSIC_PATH
+	var explore := TOWN_MUSIC_PATH if chapter == 1 or chapter == 3 or chapter == 6 else MINE_MUSIC_PATH
 	if hunting >= 2:
 		_pack_calm = 0.0
 		_set_music_track(HUSK_COMBAT_MUSIC_PATH, explore)
@@ -3025,6 +3040,8 @@ func _on_marshal_died() -> void:
 		ch4.deacon_down()
 	elif chapter == 5:
 		ch5.cantor_down()
+	elif chapter == 6:
+		ch6.precentor_down()
 	elif chapter == 3:
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_objective(ch3.objective_text())
@@ -3065,12 +3082,13 @@ func _on_player_died() -> void:
 	var death := PAUSE_SCRIPT.new()
 	death.mode = "death"
 	death.chapter = chapter
-	death.death_title = {1: "Dust takes the living", 2: "The mine claims you", 3: "The lamps go out", 4: "The Choir sings you down", 5: "Out of time"}.get(chapter, "")
+	death.death_title = {1: "Dust takes the living", 2: "The mine claims you", 3: "The lamps go out", 4: "The Choir sings you down", 5: "Out of time", 6: "The hymn takes Red Hollow"}.get(chapter, "")
 	death.death_text = {1: "The Cinder Marshal's shadow crosses your last view of Red Hollow. The Ash Bell keeps ringing.",
 		2: "The Bell-Wraith's lamp goes dark. Somewhere beyond the cage, Mara calls your name.",
 		3: "Up on Boot Hill a spade keeps working. In the telegraph office, fourteen people wait for a light that doesn't come.",
 		4: "Ash settles on your coat like it settled on everyone else in Cinder Rest. At the foot of the stair, Mara's lantern waits.",
-		5: "The hymn goes on without you. Somewhere in the dark, a fork of bell metal keeps the time."}.get(chapter, "")
+		5: "The hymn goes on without you. Somewhere in the dark, a fork of bell metal keeps the time.",
+		6: "The arc lamps hiss in the empty street. On the chapel steps, the Choir sings over their old brother."}.get(chapter, "")
 	canvas.add_child(death)
 
 func _add_sign(text_value: String, pos: Vector3, font_size: int, color: Color) -> Label3D:
@@ -3270,3 +3288,178 @@ func _textured_material(cache_name: String, texture: Texture2D, tint: Color, uv_
 		material.ao_light_affect = 0.38
 	material_cache[key] = material
 	return material
+
+
+# ------------------------------------------------------------------ Chapter VI: Sandoval's Confession
+
+var ch6: Chapter6
+
+
+func _setup_chapter6() -> void:
+	if marshal:
+		remove_child(marshal)
+		marshal.free()
+	current_boss_title = "THE PRECENTOR OF THE HOLLOW CHOIR"
+	ammo_cache_taken.clear()
+	for _i in ammo_cache_positions.size():
+		ammo_cache_taken.append(false)
+	ch6 = Chapter6.new()
+	add_child(ch6)
+	ch6.setup(self)
+	var p = ENEMY_SCRIPT.new()
+	p.name = "Precentor"
+	p.set("archetype", "precentor")
+	add_child(p)
+	marshal = p
+	marshal.global_position = _ground_at(Chapter6.PRECENTOR_POS)
+	marshal.setup(player)
+	marshal.died.connect(_on_marshal_died)
+	marshal.summon_requested.connect(ch6.summon_choir)
+	marshal.set_active(false)
+	marshal.visible = false
+	_face(marshal, Chapter6.SANDOVAL_POS)
+	boss_revealed = true
+	player.global_position = _ground_at(Chapter6.START)
+	player.reset_view()
+
+
+func _chapter6_prompt() -> void:
+	var key := ""
+	var prompt := ""
+	var cache_near := -1
+	for i in range(ammo_cache_positions.size()):
+		if not ammo_cache_taken[i] and player.global_position.distance_to(ammo_cache_positions[i]) < 2.4:
+			cache_near = i
+	var sw := ch6.switch_in_reach(player.global_position)
+	var near_priest := ch6.near_sandoval(player.global_position)
+	if near_priest and ch6.stage == 0:
+		key = "E"
+		prompt = "Hear Father Sandoval out"
+		if Input.is_action_just_pressed("interact"):
+			_hear_confession()
+	elif near_priest and ch6.stage == 2:
+		key = "E"
+		prompt = "Stand with Sandoval"
+		if Input.is_action_just_pressed("interact"):
+			ch6.begin_siege()
+	elif near_priest and ch6.stage == 5:
+		key = "E"
+		prompt = "Speak to Sandoval"
+		if Input.is_action_just_pressed("interact"):
+			_finish_chapter6()
+	elif sw >= 0:
+		key = "E"
+		prompt = "Throw Wren's switch"
+		if Input.is_action_just_pressed("interact"):
+			ch6.throw_switch(sw)
+	elif cache_near >= 0:
+		key = "E"
+		prompt = "Take ammunition"
+		if Input.is_action_just_pressed("interact"):
+			_take_ammo(cache_near)
+	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
+		key = "Q"
+		prompt = "Pistol-whip his swing aside"
+	_discovery_prompt(key, prompt)
+
+
+func _hear_confession() -> void:
+	if _cine_running or ch6.stage != 0:
+		return
+	player.set_active(false)
+	hud.visible = false
+	for e in _live_husks():
+		e.set_active(false)
+	if Game.has_cutscene("sandoval_confession"):
+		var d := _cine_start()
+		_hide_lantern_for(d, 42.5)
+		ch6.stage_confession(d)
+		await _play_cine("sandoval_confession", d)
+		await Game.fade_to(1.0, 0.3)
+		_cine_finish()
+		Game.fade_to(0.0, 0.6)
+	if not game_started:
+		return
+	ch6.stage = 1
+	hud.visible = true
+	player.set_active(true)
+	_set_objective(ch6.objective_text())
+	hud.show_message("Wren has three arc lamps on Main Street. Throw their switches: the dead won't stand in the light.", 5.0)
+
+
+## The Precentor walks up Main Street out of the hymn, his torch-bearers fanning out behind him.
+func _reveal_precentor() -> void:
+	if _cine_running:
+		return
+	player.set_active(false)
+	hud.visible = false
+	marshal.visible = true
+	marshal.global_position = _ground_at(Chapter6.PRECENTOR_POS)
+	_face(marshal, Chapter6.SANDOVAL_POS)
+	if Game.has_cutscene("precentor_reveal"):
+		var d := _cine_start()
+		_stage_precentor_reveal(d)
+		await _play_cine("precentor_reveal", d)
+		await Game.fade_to(1.0, 0.3)
+		_cine_finish()
+		Game.fade_to(0.0, 0.5)
+	if not game_started:
+		return
+	hud.visible = true
+	player.set_active(true)
+	marshal.set("scripted", false)
+	marshal.set_active(true)
+	combat_music_started = true
+	_set_music_track(MARSHAL_MUSIC_PATH, TOWN_MUSIC_PATH)
+	_set_objective(ch6.objective_text())
+	hud.show_message("He sends his torch-bearers for the Father. Keep them off the steps.", 4.5)
+
+
+func _stage_precentor_reveal(d: CineDirector) -> void:
+	_hide_lantern_for(d, 22.5)
+	var c: Node3D = marshal
+	c.set("scripted", true)
+	c.call("play_anim", "walk")
+	var tw := c.create_tween()
+	tw.tween_property(c, "global_position", _ground_at(Chapter6.PRECENTOR_POS + Vector3(0, 0, -6.0)), 7.0)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(c):
+			c.call("play_anim", "idle"))
+	# 0-7 the Precentor walks out of the hymn (his line), 7-11.5 Sandoval answers,
+	# 11.5-17.5 the Precentor close (his threat), 17.5-22.5 wide as the Choir answers.
+	d.shot(7.0, Vector3(-2.2, 2.3, 3.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.6, -3.0), Vector3(-1.5, 2.0, 6.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.6, -5.0), 40.0, 34.0)
+	d.shot(4.5, [ch6.sandoval, Vector3(-1.2, 1.6, 2.8)], [ch6.sandoval, Vector3(0, 1.5, 0)], [ch6.sandoval, Vector3(-0.9, 1.62, 2.3)], [ch6.sandoval, Vector3(0, 1.55, 0)], 34.0, 30.0)
+	d.shot(6.0, [c, Vector3(1.4, 1.75, -4.2)], [c, Vector3(0, 1.7, 0)], [c, Vector3(1.0, 1.75, -3.4)], [c, Vector3(0, 1.72, 0)], 34.0, 29.0)
+	d.shot(5.0, Vector3(-3.5, 3.0, -3.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.4, -6.0), Vector3(-2.5, 3.6, -6.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.2, -6.0), 46.0, 50.0)
+	d.beat(13.0, func() -> void:
+		if is_instance_valid(c):
+			c.call("play_anim", "taunt", 1.0, true))
+	d.beat(17.5, func() -> void:
+		if is_instance_valid(c):
+			c.call("play_anim", "summon", 0.9, true)
+		ch6.summon_choir(4)
+		for e in _live_husks():
+			e.set_active(false))
+	d.sound(17.6, BELL_TOLL_SFX, 2.8, -6.0)
+	d.shake(17.7, 0.4)
+
+
+func _finish_chapter6() -> void:
+	_end_play()
+	game_won = true
+	ch6.stage = 6
+	Game.save_progress(7 if Game.CHAPTERS.size() >= 7 else 6, Game.CHAPTERS.size() < 7)
+	_set_music_track(ENDING_MUSIC_PATH, TOWN_MUSIC_PATH)
+	await Game.fade_to(1.0, 1.0)
+	if Game.has_cutscene("confession_end"):
+		var d := _cine_start()
+		_hide_lantern_for(d, 34.5)
+		ch6.stage_ending(d)
+		await _play_cine("confession_end", d)
+		await Game.fade_to(1.0, 1.2)
+		_cine_finish()
+	Game.busy = false
+	if Game.CHAPTERS.size() >= 7:
+		Game.start_chapter(7, true)
+	else:
+		Game.goto_main_menu()

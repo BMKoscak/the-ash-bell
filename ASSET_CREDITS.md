@@ -105,7 +105,12 @@ All Sketchfab models below are licensed **CC BY 4.0** (https://creativecommons.o
 - Spirit owl: "Great horned owl" by Poly by Google, licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza. Changed: rendered with an original ember-light shader.
 - Voice lines for Mara, Eli, the Cantor, the Choir and the four desert spirits generated with ElevenLabs for this game. Fork, handbell, takedown and shockwave sounds generated with ElevenLabs; the spirit hum was synthesised for this game.
 
+## Chapter VI: Sandoval's Confession (Blind Dragon Studios)
+- `assets/models/sk/sandoval.glb`: [old man in coat - human riged model](https://sketchfab.com/3d-models/old-man-in-coat-human-riged-model-e8052f5928ef42f1ae5b5af02eb1a36b) by Kasit Studio (@kasit), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Father Sandoval, with duller cloth materials and animations retargeted from the Universal Animation Library.
+- Voices for Father Sandoval ("Michael Moody"), the Precentor ("Jacob L."), Eli, Mara and Wren generated with ElevenLabs. The arc-lamp hum and knife-switch sounds were made for this game with ffmpeg from synthesised tones and the game's own revolver foley.
+
 ## Built in-house (Blender, 2026)
+- `assets/models/cinder/siege_props.glb`: Wren's carbon arc lamp, the oak switch box with its brass knife switch, wagon-bed barricades and spoked wheels, built by `tools/blender/build_siege_props.py` from Poly Haven CC0 textures.
 - `assets/models/cinder/cinder_props.glb`: lift cage and lever, workbench, stone stair, oak beam, candle clusters, town sign, broken bell mould, lectern, open book, fork case, tuning fork, cloth-simulated coat, crypt collar, door and steps, miner's hat and the Choir roll, built by `tools/blender/build_cinder_props.py` from Poly Haven CC0 textures.
 - `assets/models/boot_hill/boot_hill_kit.glb`: graves, crosses, headstones, picket fence, gate and spade, built by `tools/blender/build_boot_hill.py` from Poly Haven CC0 textures and scanned stones (namaqualand_stones_01, namaqualand_rocks_01).
 - `assets/models/frontier/frontier_props.glb`: lamp posts, telegraph poles, fire barrels, signal braziers, bell frame and ammo crates, built by `tools/blender/build_frontier_props.py` from Poly Haven CC0 textures.

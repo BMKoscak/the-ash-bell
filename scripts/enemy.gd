@@ -34,8 +34,9 @@ var _taunt_timer := 9.0
 const TAUNTS := {"marshal": ["res://audio/vo/marshal_taunt_0.ogg", "res://audio/vo/marshal_taunt_1.ogg"], "foreman": ["res://audio/vo/foreman_taunt_0.ogg"],
 	"undertaker": ["res://audio/vo/undertaker_taunt_0.ogg", "res://audio/vo/undertaker_taunt_1.ogg"],
 	"deacon": ["res://audio/vo/deacon_taunt_0.ogg", "res://audio/vo/deacon_taunt_1.ogg"],
-	"cantor": ["res://audio/vo/cantor_taunt_0.ogg", "res://audio/vo/cantor_taunt_1.ogg"]}
-const DEATH_LINES := {"cantor": "res://audio/vo/cantor_death.ogg", "deacon": "res://audio/vo/deacon_death.ogg", "marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg", "undertaker": "res://audio/vo/undertaker_death.ogg"}
+	"cantor": ["res://audio/vo/cantor_taunt_0.ogg", "res://audio/vo/cantor_taunt_1.ogg"],
+	"precentor": ["res://audio/vo/precentor_taunt_0.ogg", "res://audio/vo/precentor_taunt_1.ogg"]}
+const DEATH_LINES := {"precentor": "res://audio/vo/precentor_death.ogg", "cantor": "res://audio/vo/cantor_death.ogg", "deacon": "res://audio/vo/deacon_death.ogg", "marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg", "undertaker": "res://audio/vo/undertaker_death.ogg"}
 ## Health fractions at which the Undertaker calls the dead up out of Boot Hill.
 var _summons_left := [0.66, 0.33]
 var _step_dist := 0.0
@@ -128,6 +129,14 @@ func _ready() -> void:
 		attack_damage = 22
 		windup_duration = 0.9
 		_summons_left = [0.7, 0.45, 0.2]
+	if archetype == "precentor":
+		# The Precentor: the Choir's song-leader in Red Hollow, in black and brass. He leads the
+		# last wave of the siege and sends his torch-bearers for the priest.
+		health = 320
+		approach_speed = 2.25
+		attack_damage = 24
+		windup_duration = 0.86
+		_summons_left = [0.66, 0.33]
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.44
 	capsule.height = 1.86
@@ -473,7 +482,7 @@ func _build_marshal() -> void:
 	if archetype == "undertaker":
 		_build_undertaker()
 		return
-	if archetype == "choir" or archetype == "deacon" or archetype == "cantor":
+	if archetype == "choir" or archetype == "deacon" or archetype == "cantor" or archetype == "precentor":
 		_build_choir(archetype != "choir")
 		return
 	# Gunnar the Gunslinger (CC-BY, tegnemaskin): a rigged lawman, burnt through by the bell.
@@ -553,7 +562,12 @@ func _build_choir(big: bool) -> void:
 			var mat := mi.get_surface_override_material(si) as BaseMaterial3D
 			if mat:
 				# The Cantor wears bleached linen, not the Choir's oxblood.
-				mat.albedo_color = mat.albedo_color * (Color(1.05, 1.0, 0.9) if archetype == "cantor" else Color(1.25, 0.42, 0.38))
+				var tint := Color(1.25, 0.42, 0.38)
+				if archetype == "cantor":
+					tint = Color(1.05, 1.0, 0.9)
+				elif archetype == "precentor":
+					tint = Color(0.34, 0.3, 0.3)   # mourning black
+				mat.albedo_color = mat.albedo_color * tint
 	cinder_overlay.set_shader_parameter("rim_strength", 0.0 if not big else 0.06)
 	cinder_overlay.set_shader_parameter("ember", Color(1.0, 0.7, 0.3, 1.0))
 	# The Choir are living people: no ember cracks in the skin, only grime from the overlay rim.
@@ -590,7 +604,7 @@ func _build_husk() -> void:
 		anim.seek(_rng.randf_range(0.0, 3.0), true)
 
 
-const SUMMON_MAX := {"undertaker": 240.0, "deacon": 260.0, "cantor": 300.0}
+const SUMMON_MAX := {"undertaker": 240.0, "deacon": 260.0, "cantor": 300.0, "precentor": 320.0}
 ## A quiet takedown: no cry, so the rest of the Choir doesn't hear it.
 var silent := false
 

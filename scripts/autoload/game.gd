@@ -54,6 +54,15 @@ const CHAPTERS := [
 		"art": "res://assets/ui/chapter_5.jpg",
 		"intro": "choir_intro",
 	},
+	{
+		"id": 6,
+		"name": "Chapter VI",
+		"title": "Sandoval's Confession",
+		"place": "Red Hollow  ·  the third nightfall",
+		"blurb": "Back above ground, Father Sandoval is waiting at the bell with the truth: he sang with the Choir, and Red Hollow was built to keep the Bell buried. Tonight the Choir comes for him.",
+		"art": "res://assets/ui/chapter_6.jpg",
+		"intro": "confession_intro",
+	},
 ]
 
 ## Chapter the gameplay scene should build when it loads.

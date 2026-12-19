@@ -7,6 +7,7 @@ const KIT := "res://assets/models/frontier/frontier_props.glb"
 const SITES := "res://assets/models/frontier/frontier_sites.glb"
 const BOOT_HILL := "res://assets/models/boot_hill/boot_hill_kit.glb"
 const CINDER := "res://assets/models/cinder/cinder_props.glb"
+const SIEGE := "res://assets/models/cinder/siege_props.glb"
 static var _kits := {}
 
 ## Splits a kit into one PackedScene per prop the first time, so no orphan nodes are kept.
