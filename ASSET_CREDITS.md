@@ -91,6 +91,12 @@ All Sketchfab models below are licensed **CC BY 4.0** (https://creativecommons.o
 - Sealed shaft, tower key, letter bundle and bounty tag in `frontier_sites.glb`: modelled in Blender by Blind Dragon Studios.
 - Side-job voice lines for Eli and Wren generated with ElevenLabs for this game.
 
+## Chapter IV: Cinder Rest (v1.9, Blind Dragon Studios)
+- `shaders/ash_coat.gdshader` and `shaders/cavern_rock.gdshader`: the ash that buries the old town and the ember-veined cavern roof, written for this game (rock textures from Poly Haven, CC0).
+- `scripts/world/chapter4.gd`: the buried town, crypt stair, cavern, markers, candles and the Choir's waves.
+- The Hollow Choir and the Deacon use "Creepy Villager" (already credited above) with a new robe tint, and Quaternius Universal Animation Library moves (CC0).
+- Voice lines for Mara, Eli, the Deacon and the Choir generated with ElevenLabs for this game.
+
 ## Built in-house (Blender, 2026)
 - `assets/models/boot_hill/boot_hill_kit.glb`: graves, crosses, headstones, picket fence, gate and spade, built by `tools/blender/build_boot_hill.py` from Poly Haven CC0 textures and scanned stones (namaqualand_stones_01, namaqualand_rocks_01).
 - `assets/models/frontier/frontier_props.glb`: lamp posts, telegraph poles, fire barrels, signal braziers, bell frame and ammo crates, built by `tools/blender/build_frontier_props.py` from Poly Haven CC0 textures.

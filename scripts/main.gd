@@ -140,6 +140,10 @@ func _ready() -> void:
 	if chapter == 2:
 		Frontier.enabled = false
 		_setup_mine()
+	elif chapter == 4:
+		Frontier.enabled = false
+		_build_town()
+		_setup_chapter4()
 	else:
 		_build_town()
 		NightTown.apply(self, world_environment.environment, sun_light, level_root)
@@ -150,7 +154,7 @@ func _ready() -> void:
 	post_fx = PostFx.new()
 	post_fx.name = "PostFx"
 	add_child(post_fx)
-	post_fx.look("mine" if chapter == 2 else "night")
+	post_fx.look("mine" if chapter == 2 or chapter == 4 else "night")
 	post_fx.follow(player.camera)
 	_begin_chapter()
 
@@ -338,24 +342,28 @@ func _build_town() -> void:
 	level_root = Node3D.new()
 	level_root.name = "RedHollow"
 	add_child(level_root)
-	Frontier.setup()
-	FrontierTerrain.build(level_root)
-	FrontierScatter.build(level_root)
-	FrontierSites.build(level_root)
-	discovery = Discovery.new()
-	discovery.name = "Discovery"
-	level_root.add_child(discovery)
-	discovery.setup(self)
-	side_jobs = SideJobs.new()
-	side_jobs.name = "Side jobs"
-	level_root.add_child(side_jobs)
-	side_jobs.setup(self, discovery.get("_glint_tex"))
-	_build_gunsmith_bench()
-	horse = Horse.new()
-	horse.name = "Horse"
-	level_root.add_child(horse)
-	horse.global_position = Vector3(-12.0, Realism.height_at(-12.0, 34.0) + 0.2, 34.0)
-	horse.rotation.y = 0.6
+	if chapter == 4:
+		# Cinder Rest: the same street a century older, under a cavern roof. No frontier above it.
+		Realism.build_terrain(level_root, 90.0, 34.0)
+	else:
+		Frontier.setup()
+		FrontierTerrain.build(level_root)
+		FrontierScatter.build(level_root)
+		FrontierSites.build(level_root)
+		discovery = Discovery.new()
+		discovery.name = "Discovery"
+		level_root.add_child(discovery)
+		discovery.setup(self)
+		side_jobs = SideJobs.new()
+		side_jobs.name = "Side jobs"
+		level_root.add_child(side_jobs)
+		side_jobs.setup(self, discovery.get("_glint_tex"))
+		_build_gunsmith_bench()
+		horse = Horse.new()
+		horse.name = "Horse"
+		level_root.add_child(horse)
+		horse.global_position = Vector3(-12.0, Realism.height_at(-12.0, 34.0) + 0.2, 34.0)
+		horse.rotation.y = 0.6
 	_build_street_surface_detail()
 
 	_build_frontier_town_assets()
@@ -1450,6 +1458,8 @@ func _begin_chapter() -> void:
 				_stage_prologue(d)
 			elif intro == "lights_intro":
 				_stage_lights_intro(d)
+			elif intro == "cinder_rest_intro":
+				_stage_cinder_intro(d)
 			else:
 				_stage_descent(d)
 			d.hand_off_to(player.camera, 2.2)
@@ -1477,6 +1487,11 @@ func _start_game() -> void:
 	elif chapter == 3:
 		_set_objective(ch3.objective_text(), false)
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
+	elif chapter == 4:
+		_set_objective(ch4.objective_text(), false)
+		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
+		_set_ambience_track(MINE_AMBIENCE_PATH)
+		get_tree().create_timer(5.0).timeout.connect(func(): ch4._say("mara_rest_start", "Mara: Go on. I'll map it from here. Read me anything with writing on it.", 0.0))
 	else:
 		_set_objective("Find Mara at the lift cage. The Foreman guards the way.", false)
 		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
@@ -1600,10 +1615,14 @@ func _process(_delta: float) -> void:
 		_on_player_died()
 		return
 	var boss_visible: bool = bool(marshal.get("active")) and not bool(marshal.get("dead"))
-	hud.set_boss(boss_visible, current_boss_title, float(marshal.get("health")), {1: 120.0, 2: 180.0, 3: 240.0}.get(chapter, 120.0))
+	hud.set_boss(boss_visible, current_boss_title, float(marshal.get("health")), {1: 120.0, 2: 180.0, 3: 240.0, 4: 260.0}.get(chapter, 120.0))
 	hud.set_reloading(player.reloading)
 	if chapter == 3:
 		_chapter3_prompt()
+		return
+	if chapter == 4:
+		ch4.process(_delta)
+		_chapter4_prompt()
 		return
 	var prompt := ""
 	var key := ""
@@ -1748,6 +1767,211 @@ func _chapter3_prompt() -> void:
 		key = "Q"
 		prompt = "Pistol-whip his swing aside"
 	_discovery_prompt(key, prompt)
+
+
+var ch4: Chapter4
+
+
+func _setup_chapter4() -> void:
+	if marshal:
+		remove_child(marshal)
+		marshal.free()
+	current_boss_title = "THE DEACON OF THE HOLLOW CHOIR"
+	ammo_cache_positions = [Vector3(-5.4, 0.0, 8.0), Vector3(5.5, 0.0, -12.0), Vector3(-4.6, 0.0, -24.5), Vector3(2.4, 0.0, 22.0)]
+	ammo_cache_taken.clear()
+	for _i in ammo_cache_positions.size():
+		ammo_cache_taken.append(false)
+	ch4 = Chapter4.new()
+	add_child(ch4)
+	ch4.setup(self)
+	var d = ENEMY_SCRIPT.new()
+	d.name = "Deacon"
+	d.set("archetype", "deacon")
+	add_child(d)
+	marshal = d
+	marshal.global_position = _ground_at(Chapter4.DEACON_POS)
+	marshal.setup(player)
+	marshal.died.connect(_on_marshal_died)
+	marshal.summon_requested.connect(ch4.summon_choir)
+	marshal.set_active(false)
+	marshal.visible = false
+	_face(marshal, Chapter4.STAIR_FOOT)
+	# No reveal cutscene: the Deacon steps out of the chapel when the Choir is spent.
+	boss_revealed = true
+	player.global_position = Chapter4.STAIR_FOOT
+	player.reset_view()
+
+
+## Any enemy kind at a point, idle until something wakes it.
+func _make_enemy(kind: String, at: Vector3, i: int) -> Node3D:
+	var e = ENEMY_SCRIPT.new()
+	e.name = "%s%d" % [kind.capitalize(), i]
+	e.set("archetype", kind)
+	add_child(e)
+	e.global_position = at
+	e.setup(player)
+	e.set_active(false)
+	husks.append(e)
+	return e
+
+
+func _chapter4_prompt() -> void:
+	var key := ""
+	var prompt := ""
+	var cache_near := -1
+	for i in range(ammo_cache_positions.size()):
+		if not ammo_cache_taken[i] and player.global_position.distance_to(ammo_cache_positions[i]) < 2.4:
+			cache_near = i
+	var mk := ch4.marker_in_reach(player.global_position)
+	if not mk.is_empty():
+		key = "E"
+		prompt = mk.prompt
+		if Input.is_action_just_pressed("interact"):
+			ch4.read_marker(mk)
+	elif ch4.door_in_reach(player.global_position):
+		key = "E"
+		prompt = "Enter the old chapel"
+		if Input.is_action_just_pressed("interact"):
+			_enter_old_chapel()
+	elif cache_near >= 0:
+		key = "E"
+		prompt = "Take ammunition"
+		if Input.is_action_just_pressed("interact"):
+			_take_ammo(cache_near)
+	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
+		key = "Q"
+		prompt = "Pistol-whip his swing aside"
+	_discovery_prompt(key, prompt)
+
+
+func _enter_old_chapel() -> void:
+	if ch4.stage >= 4 or player.health <= 0:
+		return
+	ch4.stage = 4
+	_end_play()
+	game_won = true
+	Game.save_progress(5 if Game.CHAPTERS.size() >= 5 else 4, Game.CHAPTERS.size() < 5)
+	_set_music_track(ENDING_MUSIC_PATH, MINE_MUSIC_PATH)
+	await Game.fade_to(1.0, 1.2)
+	if Game.has_cutscene("choir_chapel"):
+		var d := _cine_start()
+		_stage_choir_chapel(d)
+		await _play_cine("choir_chapel", d)
+		await Game.fade_to(1.0, 1.2)
+		_cine_finish()
+	Game.busy = false
+	if Game.CHAPTERS.size() >= 5:
+		Game.start_chapter(5, true)
+	else:
+		Game.goto_main_menu()
+
+
+## Chapter IV intro, 30 s: down the crypt stair into the light shaft, the buried street opening
+## out below, ash falling through the lantern light, and Mara at the bottom step.
+func _stage_cinder_intro(d: CineDirector) -> void:
+	_hide_lantern_for(d, 32.5)
+	var mara: Node3D = ch4.mara
+	d.shot(9.0, Vector3(0.0, 10.5, 47.0), Vector3(0.0, 2.0, 18.0), Vector3(0.0, 4.2, 35.5), Vector3(0.0, 1.6, 12.0), 46.0, 42.0)
+	d.shot(9.5, Vector3(-6.0, 2.4, 22.0), Vector3(1.5, 3.0, -10.0), Vector3(-3.0, 3.6, 8.0), Vector3(0.0, 2.6, -28.0), 40.0, 36.0)
+	d.shot(7.0, Chapter4.MARKERS[0].at + Vector3(-2.4, 1.6, 4.2), Chapter4.MARKERS[0].at + Vector3(0, 1.3, 0), Chapter4.MARKERS[0].at + Vector3(-1.4, 1.5, 2.9), Chapter4.MARKERS[0].at + Vector3(0, 1.35, 0), 36.0, 30.0)
+	d.shot(7.0, [mara, Vector3(1.2, 1.6, -1.8)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.85, 1.6, -1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
+	d.sound(1.0, DEEP_KNOCK_SFX, 0.7, -8.0)
+	d.sound(19.5, BELL_TOLL_SFX, 0.55, -16.0)
+
+
+## Chapter IV ending, 32 s: through the old chapel door. Fresh wax, a hymnal open on the pew,
+## and over the pew-back a priest's coat from Red Hollow.
+func _stage_choir_chapel(d: CineDirector) -> void:
+	for e in _live_husks():
+		e.queue_free()
+	_hide_lantern_for(d, 32.5)
+	var door := Chapter4.CHAPEL_DOOR
+	var mara := _spawn_street_mara(door + Vector3(-1.8, 0.0, 3.4), door + Vector3(0.6, 0, 0), "Idle_Torch")
+	# Sandoval's coat, hung on a nail beside the door: tapered like cloth that hangs from the
+	# shoulders, with the white of a priest's collar showing at the neck.
+	var coat := Node3D.new()
+	coat.name = "Sandoval's coat"
+	level_root.add_child(coat)
+	coat.global_position = _ground_at(door + Vector3(1.25, 0.0, 0.32))
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = Color(0.045, 0.042, 0.05)
+	cloth.roughness = 0.92
+	var parts := [
+		[Vector3(0.46, 0.95, 0.1), Vector3(0, 1.18, 0), Vector3.ZERO],           # body
+		[Vector3(0.52, 0.12, 0.13), Vector3(0, 1.66, 0), Vector3.ZERO],          # shoulders on the nail
+		[Vector3(0.12, 0.78, 0.1), Vector3(-0.3, 1.24, 0.01), Vector3(0, 0, -4)], # sleeves
+		[Vector3(0.12, 0.78, 0.1), Vector3(0.3, 1.24, 0.01), Vector3(0, 0, 4)],
+		[Vector3(0.2, 0.42, 0.02), Vector3(-0.1, 1.42, 0.055), Vector3(0, 0, 12)], # lapels
+		[Vector3(0.2, 0.42, 0.02), Vector3(0.1, 1.42, 0.055), Vector3(0, 0, -12)],
+	]
+	for pt in parts:
+		var piece := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = pt[0]
+		piece.mesh = bx
+		piece.material_override = cloth
+		piece.position = pt[1]
+		piece.rotation_degrees = pt[2]
+		coat.add_child(piece)
+	var collar := MeshInstance3D.new()
+	var cbm := BoxMesh.new()
+	cbm.size = Vector3(0.09, 0.05, 0.02)
+	collar.mesh = cbm
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color(0.9, 0.88, 0.82)
+	white.roughness = 0.6
+	collar.material_override = white
+	collar.position = Vector3(0, 1.66, 0.075)
+	coat.add_child(collar)
+	# The hymnal, open on the step under the candles.
+	var book := Node3D.new()
+	book.name = "Hymnal"
+	level_root.add_child(book)
+	book.global_position = _ground_at(door + Vector3(-0.45, 0.0, 0.9)) + Vector3(0, 0.02, 0)
+	book.rotation_degrees.y = 18.0
+	var paper := StandardMaterial3D.new()
+	paper.albedo_color = Color(0.78, 0.71, 0.56)
+	paper.roughness = 0.85
+	var leather := StandardMaterial3D.new()
+	leather.albedo_color = Color(0.16, 0.06, 0.05)
+	for side in [-1.0, 1.0]:
+		var cover := MeshInstance3D.new()
+		var cb := BoxMesh.new()
+		cb.size = Vector3(0.15, 0.012, 0.21)
+		cover.mesh = cb
+		cover.material_override = leather
+		cover.position = Vector3(side * 0.077, 0.0, 0)
+		cover.rotation_degrees.z = -side * 6.0
+		book.add_child(cover)
+		var pages := MeshInstance3D.new()
+		var pb := BoxMesh.new()
+		pb.size = Vector3(0.14, 0.02, 0.2)
+		pages.mesh = pb
+		pages.material_override = paper
+		pages.position = Vector3(side * 0.074, 0.014, 0)
+		pages.rotation_degrees.z = -side * 6.0
+		book.add_child(pages)
+	var bp := book.global_position
+	var cp := coat.global_position
+	d.shot(8.0, door + Vector3(4.2, 1.8, 8.5), door + Vector3(0, 1.4, 0), door + Vector3(2.2, 1.6, 5.2), door + Vector3(0, 1.3, 0), 40.0, 36.0)
+	d.shot(8.0, bp + Vector3(-0.9, 0.55, 1.1), bp + Vector3(0, 0.05, 0), bp + Vector3(-0.55, 0.42, 0.75), bp, 34.0, 30.0)
+	d.shot(7.5, [mara, Vector3(1.2, 1.6, -1.8)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.85, 1.6, -1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
+	d.shot(9.0, cp + Vector3(-1.4, 1.5, 2.6), cp + Vector3(0, 1.3, 0), cp + Vector3(-0.7, 1.45, 1.6), cp + Vector3(0, 1.4, 0), 32.0, 26.0)
+	d.sound(22.0, BELL_TOLL_SFX, 0.6, -10.0)
+	d.beat(32.4, func() -> void:
+		if is_instance_valid(mara):
+			mara.queue_free())
+
+
+## Eli's lantern would light whoever stands near him in a cutscene: put it out for the shot.
+func _hide_lantern_for(d: CineDirector, length: float) -> void:
+	var lamp := player.get_node_or_null("Eli's lantern") as Light3D
+	if lamp == null:
+		return
+	lamp.visible = false
+	d.beat(length - 0.1, func() -> void:
+		if is_instance_valid(lamp):
+			lamp.visible = true)
 
 
 func _chapter3_fires_done() -> void:
@@ -1932,7 +2156,7 @@ func _open_crypt() -> void:
 	ch3.crypt_open = true
 	_end_play()
 	game_won = true
-	Game.save_progress(3, true)
+	Game.save_progress(4)
 	_set_music_track(ENDING_MUSIC_PATH, TOWN_MUSIC_PATH)
 	await Game.fade_to(1.0, 1.2)
 	if Game.has_cutscene("crypt_opens"):
@@ -1942,7 +2166,7 @@ func _open_crypt() -> void:
 		await Game.fade_to(1.0, 1.2)
 		_cine_finish()
 	Game.busy = false
-	Game.goto_main_menu()
+	Game.start_chapter(4, true)
 
 
 func _take_ammo(index: int) -> void:
@@ -1985,6 +2209,8 @@ const HUSK_POINTS := {
 	2: [Vector3(-2.0, 0.0, 9.0), Vector3(2.5, 0.0, 4.0), Vector3(-1.5, 0.0, -3.0), Vector3(2.0, 0.0, -8.0)],
 	3: [Vector3(-2.5, 0.0, 12.0), Vector3(3.0, 0.0, 6.0), Vector3(-5.0, 0.0, -1.0), Vector3(1.5, 0.0, -12.0),
 		Vector3(-1.0, 0.0, -24.0), Vector3(5.0, 0.0, -17.0), Vector3(-6.0, 0.0, 15.0)],
+	# Cinder Rest: townsfolk standing where the ash caught them, until Eli walks too close.
+	4: [Vector3(-2.0, 0.0, 12.0), Vector3(3.5, 0.0, 9.0), Vector3(-4.5, 0.0, 2.5), Vector3(4.0, 0.0, -2.0), Vector3(-1.0, 0.0, -10.0)],
 }
 
 ## "The dead got up to listen": shambling townsfolk between Eli and the boss.
@@ -2682,6 +2908,8 @@ func _on_marshal_died() -> void:
 		hud.show_message("The Marshal falls. The chapel door stands open.", 4.0)
 		get_tree().create_timer(4.5).timeout.connect(func(): eli_says("eli_chapel", true))
 		siege_state = 0
+	elif chapter == 4:
+		ch4.deacon_down()
 	elif chapter == 3:
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_objective(ch3.objective_text())
@@ -2722,10 +2950,11 @@ func _on_player_died() -> void:
 	var death := PAUSE_SCRIPT.new()
 	death.mode = "death"
 	death.chapter = chapter
-	death.death_title = {1: "Dust takes the living", 2: "The mine claims you", 3: "The lamps go out"}.get(chapter, "")
+	death.death_title = {1: "Dust takes the living", 2: "The mine claims you", 3: "The lamps go out", 4: "The Choir sings you down"}.get(chapter, "")
 	death.death_text = {1: "The Cinder Marshal's shadow crosses your last view of Red Hollow. The Ash Bell keeps ringing.",
 		2: "The Bell-Wraith's lamp goes dark. Somewhere beyond the cage, Mara calls your name.",
-		3: "Up on Boot Hill a spade keeps working. In the telegraph office, fourteen people wait for a light that doesn't come."}.get(chapter, "")
+		3: "Up on Boot Hill a spade keeps working. In the telegraph office, fourteen people wait for a light that doesn't come.",
+		4: "Ash settles on your coat like it settled on everyone else in Cinder Rest. At the foot of the stair, Mara's lantern waits."}.get(chapter, "")
 	canvas.add_child(death)
 
 func _add_sign(text_value: String, pos: Vector3, font_size: int, color: Color) -> Label3D:

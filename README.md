@@ -17,7 +17,7 @@
 
 <p align="center">
   A first-person occult Western by <b>Blind Dragon Studios</b>.<br>
-  Three chapters · three boss fights · in-engine cutscenes.
+  Four chapters · four boss fights · in-engine cutscenes.
 </p>
 
 <p align="center">
@@ -47,6 +47,12 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
   </tr>
   <tr>
     <td colspan="2" align="center"><b>Chapter III: Lights in Red Hollow</b><br><sub>Every lamp in town is out. Light three signal fires for the survivors while the street breaks open around each one, then climb Boot Hill to stop the Undertaker, and find what's under the chapel.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/media/chapter_4.jpg" alt="The buried town of Cinder Rest under an ember-veined cavern roof"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><b>Chapter IV: Cinder Rest</b><br><sub>Under the crypt lies a whole town buried in ash, a century older than Red Hollow. Read what it left behind, hold the street against the living cultists of the Hollow Choir, and put down their Deacon at the old chapel door.</sub></td>
   </tr>
 </table>
 

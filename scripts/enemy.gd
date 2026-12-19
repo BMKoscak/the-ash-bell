@@ -12,6 +12,19 @@ const HUSK_HIT_SFX = preload("res://audio/sfx/husk_hit.wav")
 const HUSK_DEATH_SFX = preload("res://audio/sfx/husk_death.wav")
 const FOREMAN_ROAR_SFX = preload("res://audio/sfx/foreman_roar.wav")
 const HUSK_STEPS := [preload("res://audio/sfx/husk_step_0.wav"), preload("res://audio/sfx/husk_step_1.wav"), preload("res://audio/sfx/husk_step_2.wav"), preload("res://audio/sfx/husk_step_3.wav")]
+## Hollow Choir voices: whispered hymn fragments while they come, a cry when they fall.
+static var CHOIR_CHANT: Array = []
+static var CHOIR_DEATH: Array = []
+static func _load_choir_voices() -> void:
+	if not CHOIR_CHANT.is_empty() or not CHOIR_DEATH.is_empty():
+		return
+	for i in 6:
+		var c := "res://audio/vo/choir_chant_%d.ogg" % i
+		if ResourceLoader.exists(c):
+			CHOIR_CHANT.append(load(c))
+		var d := "res://audio/vo/choir_death_%d.ogg" % i
+		if ResourceLoader.exists(d):
+			CHOIR_DEATH.append(load(d))
 const BOOT_STEPS := [preload("res://audio/sfx/step_dust_0.wav"), preload("res://audio/sfx/step_dust_1.wav"), preload("res://audio/sfx/step_dust_2.wav"), preload("res://audio/sfx/step_dust_3.wav"), preload("res://audio/sfx/step_dust_4.wav"), preload("res://audio/sfx/step_dust_5.wav")]
 var voice_audio: AudioStreamPlayer3D
 var step_audio: AudioStreamPlayer3D
@@ -19,8 +32,9 @@ var _groan_timer := 0.0
 var _taunt_timer := 9.0
 ## Spoken lines per boss: taunts mid-fight, one line as they fall.
 const TAUNTS := {"marshal": ["res://audio/vo/marshal_taunt_0.ogg", "res://audio/vo/marshal_taunt_1.ogg"], "foreman": ["res://audio/vo/foreman_taunt_0.ogg"],
-	"undertaker": ["res://audio/vo/undertaker_taunt_0.ogg", "res://audio/vo/undertaker_taunt_1.ogg"]}
-const DEATH_LINES := {"marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg", "undertaker": "res://audio/vo/undertaker_death.ogg"}
+	"undertaker": ["res://audio/vo/undertaker_taunt_0.ogg", "res://audio/vo/undertaker_taunt_1.ogg"],
+	"deacon": ["res://audio/vo/deacon_taunt_0.ogg", "res://audio/vo/deacon_taunt_1.ogg"]}
+const DEATH_LINES := {"deacon": "res://audio/vo/deacon_death.ogg", "marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg", "undertaker": "res://audio/vo/undertaker_death.ogg"}
 ## Health fractions at which the Undertaker calls the dead up out of Boot Hill.
 var _summons_left := [0.66, 0.33]
 var _step_dist := 0.0
@@ -93,6 +107,19 @@ func _ready() -> void:
 		approach_speed = 2.0
 		attack_damage = 26
 		windup_duration = 1.05
+	if archetype == "choir":
+		# The Hollow Choir: living people. Quicker than the dead, quicker to the knife, and they fall
+		# like men do, without ash.
+		health = 70
+		approach_speed = _rng.randf_range(2.35, 2.8)
+		attack_damage = 12
+		windup_duration = 0.72
+	if archetype == "deacon":
+		health = 260
+		approach_speed = 2.1
+		attack_damage = 24
+		windup_duration = 0.92
+		_summons_left = [0.6, 0.3]
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.44
 	capsule.height = 1.86
@@ -240,12 +267,12 @@ func take_damage(amount: int) -> void:
 			timer = maxf(timer, 0.45)
 	if health <= 0:
 		_die()
-	elif archetype == "undertaker" and not _summons_left.is_empty() and float(health) / 240.0 <= _summons_left[0]:
+	elif (archetype == "undertaker" or archetype == "deacon") and not _summons_left.is_empty() and float(health) / (240.0 if archetype == "undertaker" else 260.0) <= _summons_left[0]:
 		_summons_left.pop_front()
 		state = "summon"
 		timer = 2.4
 		_play_anim("summon", 0.8, true)
-		var line := "res://audio/vo/undertaker_summon.ogg"
+		var line := "res://audio/vo/%s_summon.ogg" % archetype
 		if ResourceLoader.exists(line):
 			_say(load(line), true, 1.0)
 		else:
@@ -327,6 +354,11 @@ func _sound_tick(delta: float, moving_speed: float) -> void:
 				_say(load(pick), false, 1.0)
 				return
 	_groan_timer -= delta
+	if _groan_timer <= 0.0 and state == "approach" and archetype == "choir":
+		_groan_timer = _rng.randf_range(6.0, 12.0)
+		_load_choir_voices()
+		if not CHOIR_CHANT.is_empty():
+			_say(CHOIR_CHANT[_rng.randi() % CHOIR_CHANT.size()], false, _rng.randf_range(0.94, 1.06))
 	if _groan_timer <= 0.0 and state == "approach" and archetype == "husk":
 		_groan_timer = _rng.randf_range(4.0, 9.0) if archetype == "husk" else _rng.randf_range(7.0, 12.0)
 		var g: AudioStream = HUSK_GROANS[_rng.randi() % HUSK_GROANS.size()] if archetype != "foreman" else FOREMAN_ROAR_SFX
@@ -347,6 +379,8 @@ func _die() -> void:
 		return
 	if archetype == "husk":
 		_say(HUSK_DEATH_SFX, true)
+	elif archetype == "choir":
+		_say(CHOIR_DEATH[_rng.randi() % CHOIR_DEATH.size()] if not CHOIR_DEATH.is_empty() else HUSK_DEATH_SFX, true, _rng.randf_range(0.95, 1.08))
 	else:
 		_play_boss_sound(HUSK_DEATH_SFX, 0.62, 0.7)
 		if DEATH_LINES.has(archetype) and ResourceLoader.exists(DEATH_LINES[archetype]):
@@ -367,7 +401,12 @@ func _die() -> void:
 		if anim:
 			anim.pause()
 	died.emit()
-	if archetype == "husk":
+	if archetype == "choir":
+		var tw := create_tween()
+		tw.tween_interval(9.0)
+		tw.tween_property(pivot, "position:y", pivot.position.y - 0.6, 2.5)
+		tw.tween_callback(queue_free)
+	elif archetype == "husk":
 		var tw := create_tween()
 		tw.tween_interval(2.0)
 		tw.tween_callback(func(): Vfx.ash_burst(get_tree().current_scene, global_position, 1.0))
@@ -423,6 +462,9 @@ func _build_marshal() -> void:
 		return
 	if archetype == "undertaker":
 		_build_undertaker()
+		return
+	if archetype == "choir" or archetype == "deacon":
+		_build_choir(archetype == "deacon")
 		return
 	# Gunnar the Gunslinger (CC-BY, tegnemaskin): a rigged lawman, burnt through by the bell.
 	var m := ActorRig.load_character("gunnar_gunslinger.glb", 1.92)
@@ -497,6 +539,40 @@ func _attach_spade(m: Node3D) -> void:
 	blade.position = Vector3(0, -0.98, 0)
 	spade.add_child(blade)
 	spade.rotation_degrees = Vector3(90, 0, 0)
+
+
+## The Hollow Choir: hooded townsfolk in oxblood who chose to serve the Bell. Lanterns in hand,
+## knives under the robe. The Deacon leads them in Cinder Rest: taller, slower, a brass glow at
+## the throat, and he calls his flock out of the dark when he is hurt.
+func _build_choir(big: bool) -> void:
+	var file := "creepy_villager.glb"
+	var m := ActorRig.load_character(file, 2.06 if big else _rng.randf_range(1.72, 1.84))
+	var moves := {"idle": [UAL2, "Idle_Lantern"], "walk": [UAL1, "Jog_Fwd"], "attack": [UAL1, "Sword_Attack"],
+		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"]}
+	if big:
+		moves = {"idle": [UAL1, "Spell_Simple_Idle"], "walk": [UAL1, "Walk_Formal"], "attack": [UAL2, "Sword_Regular_B"],
+			"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "taunt": [UAL1, "Spell_Simple_Enter"], "summon": [UAL1, "Spell_Simple_Shoot"]}
+	_give(m, file, moves)
+	var glow := Color(1.0, 0.72, 0.32) if big else Color(1.0, 0.5, 0.2)
+	_attach_character(m, glow, 0.6 if big else 0.0, 2.6, Vector3(0.0, 1.55, 0.3), 0.5)
+	# Robes dyed oxblood: push the tunic and hood toward deep red, keep skin and bone pale.
+	for mesh_node in character_meshes:
+		var mi := mesh_node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			var mat := mi.get_surface_override_material(si) as BaseMaterial3D
+			if mat:
+				mat.albedo_color = mat.albedo_color * Color(1.25, 0.42, 0.38)
+	cinder_overlay.set_shader_parameter("rim_strength", 0.0 if not big else 0.06)
+	cinder_overlay.set_shader_parameter("ember", Color(1.0, 0.7, 0.3, 1.0))
+	if not big:
+		_attach_lantern(m)
+	if not anim_names.has("taunt"):
+		anim_names["taunt"] = anim_names.get("idle", "")
+	_play_anim("idle")
+	if anim:
+		anim.seek(_rng.randf_range(0.0, 2.0), true)
 
 
 ## Townsfolk the bell raised: rigged Mixamo characters walking on the gunslinger's motion,

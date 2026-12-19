@@ -88,7 +88,7 @@ he could not bear to burn them.
 
 ## Act II: The Town Beneath
 
-**4. Cinder Rest** *(~1.5 h)*. Under the crypt: a whole town, buried whole, streets and
+**4. Cinder Rest** *(~1.5 h, built in 1.9)*. Under the crypt: a whole town, buried whole, streets and
 houses intact, preserved in ash. It looks like Red Hollow. It is older than Red Hollow.
 Mara maps it; Eli clears it. The first living cultists of the Hollow Choir appear.
 

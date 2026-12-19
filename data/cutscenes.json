@@ -526,5 +526,81 @@
    "kicker": "End of Act I",
    "title": "The Town Beneath"
   }
+ },
+ "cinder_rest_intro": {
+  "music": "res://audio/the_red_vein.ogg",
+  "shots": [],
+  "live": true,
+  "length": 32.5,
+  "lines": [
+   {
+    "at": 3.0,
+    "for": 3.8,
+    "who": "Mara",
+    "text": "Eli... it's Red Hollow."
+   },
+   {
+    "at": 10.5,
+    "for": 4.2,
+    "who": "Eli",
+    "text": "Same street. Same chapel. Nobody's walked it in a hundred years."
+   },
+   {
+    "at": 17.0,
+    "for": 3.8,
+    "who": "Mara",
+    "text": "Older than that. Read the sign."
+   },
+   {
+    "at": 26.2,
+    "for": 4.4,
+    "who": "Mara",
+    "text": "I'll map it from the stair. You find out who lived here."
+   }
+  ],
+  "card": {
+   "at": 0.6,
+   "for": 5.0,
+   "kicker": "Chapter IV",
+   "title": "Cinder Rest"
+  }
+ },
+ "choir_chapel": {
+  "music": "res://audio/mara_is_alive.mp3",
+  "shots": [],
+  "live": true,
+  "length": 32.5,
+  "lines": [
+   {
+    "at": 2.2,
+    "for": 3.6,
+    "who": "Mara",
+    "text": "Fresh wax. Somebody lit these tonight."
+   },
+   {
+    "at": 9.0,
+    "for": 3.4,
+    "who": "Eli",
+    "text": "Hymnal's open. Somebody comes down here to pray."
+   },
+   {
+    "at": 16.4,
+    "for": 4.0,
+    "who": "Mara",
+    "text": "Eli. That coat. That's Father Sandoval's coat."
+   },
+   {
+    "at": 23.5,
+    "for": 3.6,
+    "who": "Eli",
+    "text": "Then the Father's got some explaining to do."
+   }
+  ],
+  "card": {
+   "at": 27.0,
+   "for": 5.5,
+   "kicker": "End of Chapter IV",
+   "title": "The Choir"
+  }
  }
 }

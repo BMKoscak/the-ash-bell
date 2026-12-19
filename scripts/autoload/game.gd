@@ -36,6 +36,15 @@ const CHAPTERS := [
 		"art": "res://assets/ui/chapter_3.jpg",
 		"intro": "lights_intro",
 	},
+	{
+		"id": 4,
+		"name": "Chapter IV",
+		"title": "Cinder Rest",
+		"place": "Beneath the chapel  ·  1702",
+		"blurb": "Under the crypt lies a whole town, buried whole in ash. Same street, same chapel, a hundred years older than Red Hollow. Somebody still lights its candles.",
+		"art": "res://assets/ui/chapter_4.jpg",
+		"intro": "cinder_rest_intro",
+	},
 ]
 
 ## Chapter the gameplay scene should build when it loads.
