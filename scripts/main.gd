@@ -83,6 +83,7 @@ var _bell_light_base := 1.0
 var canvas: CanvasLayer
 var hud: Control
 var discovery: Discovery
+var side_jobs: SideJobs
 var horse: Horse
 var pause_menu: Control
 var boss_revealed := false
@@ -345,6 +346,10 @@ func _build_town() -> void:
 	discovery.name = "Discovery"
 	level_root.add_child(discovery)
 	discovery.setup(self)
+	side_jobs = SideJobs.new()
+	side_jobs.name = "Side jobs"
+	level_root.add_child(side_jobs)
+	side_jobs.setup(self, discovery.get("_glint_tex"))
 	_build_gunsmith_bench()
 	horse = Horse.new()
 	horse.name = "Horse"
@@ -1670,6 +1675,12 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 		if Input.is_action_just_pressed("interact"):
 			horse.mount(player)
 			player.set_mount(horse)
+	elif prompt == "" and side_jobs and side_jobs.prompt()[1] != "":
+		var sp := side_jobs.prompt()
+		key = sp[0]
+		prompt = sp[1]
+		if Input.is_action_just_pressed("interact"):
+			side_jobs.interact()
 	elif prompt == "" and discovery and player.global_position.distance_to(GUNSMITH_BENCH + Vector3(0, player.global_position.y, 0)) < 2.6:
 		key = "E"
 		prompt = "Wren's bench: upgrade the Colt"
@@ -2237,6 +2248,8 @@ func _update_pack_music(delta: float) -> void:
 	for e in _live_husks():
 		if e.get("active") and player.global_position.distance_to(e.global_position) < 18.0:
 			hunting += 1
+	if side_jobs:
+		hunting += side_jobs.live_hunting(player.global_position)
 	var explore := TOWN_MUSIC_PATH if chapter == 1 else MINE_MUSIC_PATH
 	if hunting >= 2:
 		_pack_calm = 0.0

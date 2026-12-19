@@ -74,5 +74,5 @@ takedown from behind, quiet ammo).
 3. Sites, one by one, each dressed to final quality before the next.
 4. Discovery systems, journal, collectibles.
 5. Gunsmith and tools.
-6. Side jobs and bounties.
+6. Side jobs and bounties. (Done: `scripts/world/side_jobs.gd`, tested by `tools/test_jobs.tscn`.)
 7. Audio pass and in-engine art.

@@ -24,6 +24,10 @@ Blender +Y is Godot -Z, so "front" faces Blender -Y (Godot +Z).
   noose           rope noose hanging 1.6 m below its origin
   silver_nugget   cinder-silver nugget (collectible)
   bell_fragment   curved bronze shard (collectible)
+  sealed_shaft    planked-over prospect shaft with a broken gap and a windlass frame
+  iron_key        the San Bartolo bell tower key
+  letter_bundle   three letters tied with string (The Undelivered)
+  bounty_tag      brass tag taken off a risen outlaw
 """
 import bpy, bmesh, sys, os, math, random
 from mathutils import Vector, Matrix, noise
@@ -36,7 +40,7 @@ M_PLASTER = pbr("adobe_plaster", "clay_plaster", tint=(0.86, 0.80, 0.72), sat=0.
 M_ADOBE = pbr("adobe_block", "clay_block_wall", tint=(0.80, 0.70, 0.60), sat=0.7)
 M_BRONZE = flat("old_bronze", (0.24, 0.17, 0.09), 0.42, 1.0)
 M_VERDI = flat("verdigris", (0.22, 0.34, 0.28), 0.7, 0.3)
-M_CANVAS = flat("canvas", (0.17, 0.145, 0.105), 0.97)
+M_CANVAS = pbr("canvas", "rough_linen", tint=(0.66, 0.60, 0.50), sat=0.6)
 M_FLAG = flat("red_cloth", (0.32, 0.03, 0.02), 0.9)
 M_BLACK = flat("adit_dark", (0.004, 0.004, 0.004), 1.0)
 M_WATER = flat("trough_water", (0.03, 0.035, 0.03), 0.06)
@@ -395,7 +399,7 @@ export("headframe", parts)
 # ================================================================ survey camp
 parts = []
 TW, TL, WH, RH = 3.0, 4.0, 1.4, 2.6
-def canvas_panel(name, pts, sag=0.06, nu=8, nv=6):
+def canvas_panel(name, pts, sag=0.11, nu=16, nv=12):
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new("UVMap")
     P = [Vector(p) for p in pts]
@@ -406,14 +410,25 @@ def canvas_panel(name, pts, sag=0.06, nu=8, nv=6):
             u, v = i / nu, j / nv
             p = (P[0] * (1 - u) + P[1] * u) * (1 - v) + (P[3] * (1 - u) + P[2] * u) * v
             p.z -= math.sin(math.pi * u) * math.sin(math.pi * v) * sag
-            p += Vector((0, 0, noise.noise(p * 3.0) * 0.015))
+            # Creases running down from the ridge and pole points, plus loose wrinkling.
+            crease = math.sin(u * math.pi * 5.0 + noise.noise(p * 1.7) * 2.0) * 0.022 * math.sin(math.pi * v)
+            p += Vector((0, 0, noise.noise(p * 3.0) * 0.03 + noise.noise(p * 9.0) * 0.008 + crease))
             row.append(bm.verts.new(p))
         grid.append(row)
     for j in range(nv):
         for i in range(nu):
             f = bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
             for lp, (ii, jj) in zip(f.loops, [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]):
-                lp[uvl].uv = (ii / nu, jj / nv)
+                lp[uvl].uv = (ii / nu * (P[1] - P[0]).length / 0.5, jj / nv * (P[3] - P[0]).length / 0.5)
+    # Face away from the tent's middle, then give the cloth a little thickness so the inside
+    # shades too (the panels used to show their unlit backs from outside).
+    bm.normal_update()
+    mid = Vector((0, 0, 1.0))
+    cen = sum((f.calc_center_median() for f in bm.faces), Vector()) / len(bm.faces)
+    avg_n = sum((f.normal for f in bm.faces), Vector()).normalized()
+    if avg_n.dot(cen - mid) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.012)
     o = new_obj(name, bm, M_CANVAS)
     o.data.materials[0].use_backface_culling = False
     return o
@@ -612,6 +627,58 @@ o = new_obj("bell_shard", bm, M_BRONZE)
 o.rotation_euler = (1.25, 0.2, 0)
 o.location = (0, 0, 0.05)
 export("bell_fragment", [o])
+
+# ================================================================ side jobs
+# Sealed shaft: a timber collar round a black pit, planked over with a gap gnawed through.
+parts = []
+for sx in (-1, 1):
+    b = timber("shaft_sill", 3.2, 0.3, 0.28, 700 + sx, M_OAK, axis="X"); b.location = (-1.6, sx * 1.45, 0.02); parts.append(b)
+    b = timber("shaft_sill", 2.6, 0.3, 0.28, 704 + sx, M_OAK, axis="Y"); b.location = (sx * 1.45, -1.3, 0.02); parts.append(b)
+pit = strap("shaft_pit", 2.6, 6.0, 2.6, M_BLACK); pit.location = (0, 0, -3.0); parts.append(pit)
+for k in range(7):
+    if k in (3, 4):
+        continue        # something came up through here
+    b = timber("shaft_plank", 3.0, 0.34, 0.05, 710 + k, M_WOOD, axis="Y")
+    b.location = (-1.2 + k * 0.4, -1.5, 0.3 + (0.02 if k % 2 else 0.0))
+    b.rotation_euler.y = (k - 3) * 0.015
+    parts.append(b)
+bk = timber("shaft_plank_broken", 1.3, 0.34, 0.05, 719, M_WOOD, axis="Y")
+bk.location = (0.1, 0.4, 0.15); bk.rotation_euler = (0.7, 0.1, 0.2); parts.append(bk)
+for sx in (-1, 1):      # A-frame windlass posts with the crank gone
+    p = timber("shaft_post", 2.4, 0.16, 0.16, 720 + sx, M_OAK); p.location = (sx * 1.7, 0, 0.0); p.rotation_euler.y = sx * 0.12; parts.append(p)
+ax = pole("shaft_axle", 3.6, 0.09, 0.09, 724, M_OAK, seg=10); ax.rotation_euler = (0, math.pi / 2, 0); ax.location = (-1.8, 0, 2.15); parts.append(ax)
+parts.append(tube("shaft_rope", [(0.2, 0, 2.1), (0.25, 0.05, 1.2), (0.2, 0.1, 0.2), (0.3, 0.2, -1.5)], 0.02, M_ROPE))
+sg = timber("shaft_sign", 1.2, 0.36, 0.04, 726, M_OAK, axis="X"); sg.location = (-0.6, -1.75, 0.75); sg.rotation_euler.x = -1.2; parts.append(sg)
+export("sealed_shaft", parts)
+
+# Iron key from the bell tower: bow ring, shank, bit.
+parts = []
+bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=18, radius1=0.035, radius2=0.035, depth=0.01)
+o = new_obj("key_bow", bm, M_IRON); o.location = (0, 0.0, 0.01); parts.append(o)
+hole = strap("key_bow_hole", 0.03, 0.012, 0.03, M_BLACK); hole.location = (0, 0, 0.012); parts.append(hole)
+sh = pole("key_shank", 0.13, 0.008, 0.008, 730, M_IRON, seg=8); sh.rotation_euler = (math.pi / 2, 0, 0); sh.location = (0, 0.03, 0.01); parts.append(sh)
+bit = strap("key_bit", 0.012, 0.012, 0.04, M_IRON); bit.location = (0.018, 0.145, 0.01); parts.append(bit)
+bit2 = strap("key_bit2", 0.012, 0.012, 0.025, M_IRON); bit2.location = (0.014, 0.12, 0.01); parts.append(bit2)
+export("iron_key", parts)
+
+# A bundle of three letters tied with string.
+parts = []
+for k in range(3):
+    e = strap("letter_env", 0.2, 0.004, 0.12, M_PAPER); e.location = (k * 0.006, k * 0.004, 0.003 + k * 0.005)
+    e.rotation_euler.z = (k - 1) * 0.09; parts.append(e)
+parts.append(tube("letter_string", [(-0.002, -0.07, 0.02), (-0.002, 0.07, 0.02)], 0.002, M_ROPE, seg=5))
+parts.append(tube("letter_string2", [(-0.11, 0.0, 0.02), (0.11, 0.0, 0.02)], 0.002, M_ROPE, seg=5))
+export("letter_bundle", parts)
+
+# Bounty tag: a stamped brass disc on a cord, taken off a risen outlaw.
+parts = []
+bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.045, radius2=0.042, depth=0.006)
+o = new_obj("tag_disc", bm, M_BRASS); o.location = (0, 0, 0.004); parts.append(o)
+for k in range(5):
+    a = k / 5 * math.tau
+    parts.append(rivet("tag_star", (math.sin(a) * 0.022, math.cos(a) * 0.022, 0.0075), 0.006, M_IRON))
+parts.append(tube("tag_cord", [(0, 0.045, 0.004), (0.05, 0.09, 0.002), (0.12, 0.07, 0.002), (0.15, 0.0, 0.002)], 0.003, M_ROPE, seg=5))
+export("bounty_tag", parts)
 
 # ---------------------------------------------------------------- write
 bpy.ops.object.select_all(action="SELECT")

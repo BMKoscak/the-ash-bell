@@ -76,6 +76,25 @@ func _ready() -> void:
 	var g2 := Control.new()
 	g2.custom_minimum_size.y = 18
 	right.add_child(g2)
+	var jl := SideJobs.journal_lines()
+	right.add_child(UIKit.caps("Side jobs", 15, UIKit.BRASS, 5))
+	if jl.is_empty():
+		var nj := UIKit.label("Nothing taken on yet. People out on the basin need things done: try the ranch, the way station and the railroad camp.", 19, UIKit.MUTED, UIKit.SERIF_ITALIC)
+		nj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		right.add_child(nj)
+	for line in jl:
+		var h := HBoxContainer.new()
+		var a := UIKit.label(line[0], 20, UIKit.MUTED if line[2] else UIKit.BRASS, UIKit.BODY_SEMIBOLD)
+		a.custom_minimum_size.x = 210
+		h.add_child(a)
+		var b := UIKit.label(line[1], 19, UIKit.MUTED if line[2] else UIKit.PARCHMENT, UIKit.BODY_MEDIUM)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.add_child(b)
+		right.add_child(h)
+	var g3 := Control.new()
+	g3.custom_minimum_size.y = 14
+	right.add_child(g3)
 	right.add_child(UIKit.caps("Survey pages", 15, UIKit.BRASS, 5))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -10,6 +10,7 @@ static var discovered: Array = []
 static var collected: Array = []
 static var silver := 0
 static var upgrades: Array = []
+static var jobs: Dictionary = {}     # side job id -> stage (0 = not started)
 static var _loaded := false
 static var _data: Dictionary = {}
 
@@ -24,6 +25,7 @@ static func ensure() -> void:
 		collected = cf.get_value("journal", "collected", [])
 		silver = int(cf.get_value("journal", "silver", 0))
 		upgrades = cf.get_value("journal", "upgrades", [])
+		jobs = cf.get_value("journal", "jobs", {})
 
 
 static func save() -> void:
@@ -32,6 +34,7 @@ static func save() -> void:
 	cf.set_value("journal", "collected", collected)
 	cf.set_value("journal", "silver", silver)
 	cf.set_value("journal", "upgrades", upgrades)
+	cf.set_value("journal", "jobs", jobs)
 	cf.save(PATH)
 
 
@@ -40,6 +43,7 @@ static func reset() -> void:
 	collected = []
 	silver = 0
 	upgrades = []
+	jobs = {}
 	_loaded = true
 	save()
 
@@ -76,6 +80,17 @@ static func discover(site_id: String) -> bool:
 static func add_silver(n: int) -> void:
 	ensure()
 	silver += n
+	save()
+
+
+static func job(id: String) -> int:
+	ensure()
+	return int(jobs.get(id, 0))
+
+
+static func set_job(id: String, stage: int) -> void:
+	ensure()
+	jobs[id] = stage
 	save()
 
 

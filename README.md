@@ -68,6 +68,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | 🗺️ **An open frontier** | A 1.6 km desert basin around Red Hollow with mesas, buttes and washes, and seven places to find: San Bartolo Mission, the Tolland mine head, the railroad cut, Dry Creek Ranch, the Harlan homestead, the stage way station and the hanging tree. |
 | 🐎 **A horse** | Whistle (<kbd>H</kbd>) and it comes; walk, trot or gallop, steered by where you look, with the Colt still in hand. |
 | 📜 **Things worth finding** | Mara's 12 survey pages, 20 grave markers, 6 fragments of the San Bartolo bell and 30 pieces of cinder-silver, kept in a journal (<kbd>J</kbd>) with a hand-shaded map. |
+| 🪓 **Side jobs** | Five jobs out on the basin: clear the dead from Dry Creek's corral, chase the way station's lost mail, follow Mara's survey stakes to a sealed shaft, ring the San Bartolo bell, and hunt three hanged outlaws who walked out of Boot Hill. |
 | 🔧 **Wren's bench** | Spend cinder-silver at the smithy on six Colt upgrades: blessed rounds, a slicked hammer, a faster loading gate, a long barrel, engraved grips and cinder rounds. |
 | 🌵 **A photographic frontier** | Scanned rocks, plants and props, PBR materials, volumetric fog, AgX tonemapping and a photographed sky. |
 | 🎻 **An original score** | Ten tracks, playable from the Soundtrack screen and included as MP3s you can keep. |

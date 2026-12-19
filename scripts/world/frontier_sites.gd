@@ -46,6 +46,18 @@ static func _site(id: String) -> Node3D:
 	return n
 
 
+## Sun-weathered adobe: dust climbing the foot of the walls and rain streaks down from the top.
+static func weather(n: Node, ground_y: float, dust := 1.6) -> void:
+	var g := Realism.grime_overlay().duplicate() as ShaderMaterial
+	g.set_shader_parameter("base_y", ground_y)
+	g.set_shader_parameter("dust_height", dust)
+	g.set_shader_parameter("dust_color", Color(0.58, 0.40, 0.28))
+	g.set_shader_parameter("streak_amount", 0.55)
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if not String(mi.name).to_lower().contains("bell"):
+			(mi as MeshInstance3D).material_overlay = g
+
+
 ## Ground height under a site-local point.
 static func _gy(site: Node3D, x: float, z: float) -> float:
 	return Frontier.height(site.position.x + x, site.position.z + z)
@@ -200,16 +212,17 @@ static func _mission() -> void:
 	var bell := ruin.find_child("MissionBell", true, false)
 	if bell:
 		bell.add_to_group("mission_bell")
+	weather(ruin, _gy(s, 0.0, -12.0), 2.4)
 	# Walled campo santo to the east, its gate facing the road.
 	var cx := 12.0
 	var cz := -6.0
 	for k in 3:
-		kit(s, "mission_wall", cx + k * 4.0, cz - 6.0, 0.0)
+		weather(kit(s, "mission_wall", cx + k * 4.0, cz - 6.0, 0.0), _gy(s, cx + k * 4.0, cz - 6.0), 1.2)
 		if k != 1:
-			kit(s, "mission_wall", cx + k * 4.0, cz + 6.0, 0.0)
+			weather(kit(s, "mission_wall", cx + k * 4.0, cz + 6.0, 0.0), _gy(s, cx + k * 4.0, cz + 6.0), 1.2)
 	for k in 3:
-		kit(s, "mission_wall", cx - 0.2, cz - 6.0 + k * 4.0 + 4.0, PI * 0.5)
-		kit(s, "mission_wall", cx + 12.2, cz - 6.0 + k * 4.0 + 4.0, PI * 0.5)
+		weather(kit(s, "mission_wall", cx - 0.2, cz - 6.0 + k * 4.0 + 4.0, PI * 0.5), _gy(s, cx, cz + k * 4.0 - 2.0), 1.2)
+		weather(kit(s, "mission_wall", cx + 12.2, cz - 6.0 + k * 4.0 + 4.0, PI * 0.5), _gy(s, cx + 12.2, cz + k * 4.0 - 2.0), 1.2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1771
 	for i in 4:
@@ -313,8 +326,10 @@ static func _railroad() -> void:
 	kit(s, "handcar", car_p.x, car_p.y, yaw).position.y += 0.05
 	kit(s, "rail_stack", 4.0, 4.0, yaw + 0.1)
 	kit(s, "rail_stack", 1.0, 10.0, yaw - 0.05)
-	kit(s, "wall_tent", -10.0, 6.0, 0.6).name = "Survey tent"
-	kit(s, "wall_tent", -14.0, -4.0, 0.9)
+	var tent := kit(s, "wall_tent", -10.0, 6.0, 0.6)
+	tent.name = "Survey tent"
+	weather(tent, _gy(s, -10.0, 6.0), 0.9)
+	weather(kit(s, "wall_tent", -14.0, -4.0, 0.9), _gy(s, -14.0, -4.0), 0.9)
 	kit(s, "transit", -2.0, -4.0, 0.3).name = "Transit"
 	scan(s, "stone_fire_pit", -6.0, 12.0, 0.0, 1.0)
 	scan(s, "WoodenTable_02", -9.0, 11.0, 0.4, 1.0)
