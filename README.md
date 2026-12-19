@@ -16,7 +16,7 @@
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/download%20free-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Download The Ash Bell free on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Made with Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows PC">
-  <img src="https://img.shields.io/badge/version-1.10.1-c8592a?style=for-the-badge" alt="Version 1.10.1">
+  <img src="https://img.shields.io/badge/version-1.10.2-c8592a?style=for-the-badge" alt="Version 1.10.2">
   <img src="https://img.shields.io/badge/genre-weird%20west%20horror%20FPS-5a2a1a?style=for-the-badge" alt="Genre: weird west horror FPS">
 </p>
 
@@ -150,7 +150,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 ## Download and play
 
-**The Ash Bell is free.** **Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.10.1-Setup.exe`). Our own setup app, not a Windows wizard: pick a folder or keep the default, choose shortcuts, and play. It installs per user with no administrator prompt, registers in Windows *Apps*, and brings its own uninstaller. The plain game folder is also available through the itch.io app.
+**The Ash Bell is free.** **Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.10.2-Setup.exe`). Our own setup app, not a Windows wizard: pick a folder or keep the default, choose shortcuts, and play. It installs per user with no administrator prompt, registers in Windows *Apps*, and brings its own uninstaller. The plain game folder is also available through the itch.io app.
 
 <p align="center">
   <img src="docs/media/installer_welcome.jpg" alt="The Ash Bell custom installer: welcome screen" width="32%">
@@ -180,7 +180,7 @@ Every boss telegraphs its attacks. A well-timed parry staggers them and deals he
    git clone https://github.com/BMKoscak/the-ash-bell.git
    ```
 3. Open `project.godot` in Godot and press <kbd>F5</kbd>, or export with the included **Windows Desktop** preset.
-4. To build the installer, export to `../ashbell_build/windows/` and run `bash tools/installer/custom/build.sh 1.10.1`. It compiles the setup app (C#, using the .NET Framework 4 compiler that ships with Windows), bakes in the art, fonts and theme, and appends the game as a payload.
+4. To build the installer, export to `../ashbell_build/windows/` and run `bash tools/installer/custom/build.sh 1.10.2`. It compiles the setup app (C#, using the .NET Framework 4 compiler that ships with Windows), bakes in the art, fonts and theme, and appends the game as a payload.
 
 <details>
 <summary><b>Project layout</b></summary>
