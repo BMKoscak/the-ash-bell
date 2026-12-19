@@ -602,5 +602,119 @@
    "kicker": "End of Chapter IV",
    "title": "The Choir"
   }
+ },
+ "choir_intro": {
+  "music": "res://audio/the_red_vein.ogg",
+  "shots": [],
+  "live": true,
+  "length": 30.5,
+  "lines": [
+   {
+    "at": 2.5,
+    "for": 3.0,
+    "who": "Mara",
+    "text": "Down. Lanterns."
+   },
+   {
+    "at": 9.5,
+    "for": 4.4,
+    "who": "Eli",
+    "text": "They're not dead. Those are Red Hollow faces under those hoods."
+   },
+   {
+    "at": 16.5,
+    "for": 5.0,
+    "who": "Mara",
+    "text": "Then don't shoot unless you have to. If one of them rings that hand-bell, they all come."
+   },
+   {
+    "at": 24.2,
+    "for": 4.4,
+    "who": "Eli",
+    "text": "Their book, their roll, whatever they keep down here. I want names."
+   }
+  ],
+  "card": {
+   "at": 0.6,
+   "for": 5.0,
+   "kicker": "Chapter V",
+   "title": "The Choir"
+  }
+ },
+ "cantor_reveal": {
+  "music": "",
+  "shots": [],
+  "live": true,
+  "length": 24.5,
+  "lines": [
+   {
+    "at": 1.5,
+    "for": 4.6,
+    "who": "The Cantor",
+    "text": "Listen, scout. Every grave in this town is in tune."
+   },
+   {
+    "at": 8.0,
+    "for": 4.0,
+    "who": "The Cantor",
+    "text": "Sandoval kept the door. I keep the time."
+   },
+   {
+    "at": 13.4,
+    "for": 3.2,
+    "who": "The Cantor",
+    "text": "Rise. And keep time."
+   },
+   {
+    "at": 19.0,
+    "for": 3.6,
+    "who": "Eli",
+    "text": "I never could carry a tune."
+   }
+  ],
+  "card": {
+   "at": 19.5,
+   "for": 4.5,
+   "kicker": "The Hollow Choir",
+   "title": "The Cantor"
+  }
+ },
+ "choir_roll": {
+  "music": "res://audio/mara_is_alive.mp3",
+  "shots": [],
+  "live": true,
+  "length": 30.5,
+  "lines": [
+   {
+    "at": 2.0,
+    "for": 4.0,
+    "who": "Mara",
+    "text": "Eleven names. Half the pews in Red Hollow."
+   },
+   {
+    "at": 9.0,
+    "for": 4.2,
+    "who": "Mara",
+    "text": "And here. Tomas Sandoval. Keeper of the Door. In his own hand."
+   },
+   {
+    "at": 16.5,
+    "for": 4.0,
+    "who": "Eli",
+    "text": "Twenty years he's stood in that pulpit over us."
+   },
+   {
+    "at": 23.0,
+    "for": 3.4,
+    "who": "Eli",
+    "text": "Then we go up. Tonight."
+   }
+  ],
+  "card": {
+   "at": 26.0,
+   "for": 4.5,
+   "kicker": "End of Chapter V",
+   "title": "Sandoval's Confession"
+  }
  }
 }

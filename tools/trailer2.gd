@@ -77,6 +77,36 @@ const S := {
 	"crypt": {"ch": 3, "len": 8.0, "husks": "hide", "bait": Vector3(30, 0, 30),
 		"cam": [[0.0, Vector3(2.6, 1.0, -22.0), Vector3(0, 0.3, -25.8), 42.0], [8.0, Vector3(1.0, 2.6, -23.0), Vector3(0, 0.0, -26.0), 46.0]],
 		"ev": [[0.0, "crypt"], [1.5, "crypt_open"]]},
+	# --- 1.9 ---
+	# Cinder Rest: the buried street under the ember-veined cavern roof, ash falling.
+	"ch4_street": {"ch": 4, "len": 8.0, "husks": "freeze", "bait": Vector3(0, 0, 60),
+		"cam": [[0.0, Vector3(1.2, 1.3, 22), Vector3(0, 2.6, -25), 46.0], [8.0, Vector3(0.4, 2.8, 8), Vector3(0, 1.8, -28), 42.0]]},
+	# The Deacon at the old chapel door, calling his choir.
+	"deacon": {"ch": 4, "len": 7.0, "husks": "hide", "bait": Vector3(0, 0, 60), "boss_show": true,
+		"boss_at": Vector3(0, 0, -31.5), "boss_to": Vector3(0, 0, -20),
+		"cam": [[0.0, "bossf+1.3,1.1,4.6", "boss+0,1.6,0", 36.0], [7.0, "bossf+0.6,1.3,2.8", "boss+0,1.8,0", 30.0]],
+		"ev": [[0.8, "anim", "taunt"], [4.0, "anim", "summon"]]},
+	# The Choir's lanterns coming down the street in procession, low lens.
+	"choir_patrol": {"ch": 5, "len": 7.0, "husks": "keep", "bait": Vector3(0, 0, 70),
+		"cam": [[0.0, Vector3(-3.4, 0.45, 4.0), Vector3(0, 1.4, -8), 40.0], [7.0, Vector3(-2.6, 0.6, 1.0), Vector3(0.5, 1.5, -9), 36.0]]},
+	# The Cantor strikes his fork: the ring tears across the street toward the lens.
+	"cantor_fork": {"ch": 5, "len": 6.0, "husks": "hide", "bait": Vector3(0, 0, -11.0),
+		"cam": [[0.0, "boss+2.8,1.0,7.0", "boss+0,1.4,0", 44.0], [6.0, "boss+1.8,1.3,5.2", "boss+0,1.5,0", 40.0]],
+		"ev": [[1.0, "fork"], [4.2, "fork"]]},
+	# First person against the Cantor: the shockwave hits the screen, the Colt answers.
+	"fp_cantor": {"ch": 5, "len": 6.0, "husks": "hide", "fp": true, "bait": Vector3(0.6, 0, -11.5),
+		"aim_at": Vector3(0, 1.5, -18.5),
+		"ev": [[0.6, "fork"], [1.6, "fire"], [2.1, "fire"], [2.6, "fan"]]},
+	# A desert spirit forms out of ember-light at the Harlan homestead.
+	"spirit": {"ch": 1, "len": 8.0, "husks": "hide", "spirit": "stag",
+		"cam": [[0.0, "spirit+4.2,0.6,4.4", "spirit+0,1.0,0", 34.0], [8.0, "spirit+2.6,1.1,2.8", "spirit+0,1.2,0", 30.0]],
+		"ev": [[0.0, "spirit_form"]]},
+	"spirit_fox": {"ch": 1, "len": 6.0, "husks": "hide", "spirit": "fox",
+		"cam": [[0.0, "spirit+2.6,0.35,2.8", "spirit+0,0.5,0", 32.0], [6.0, "spirit+1.6,0.5,1.8", "spirit+0,0.55,0", 28.0]],
+		"ev": [[0.0, "spirit_form"]]},
+	# The open basin from the air at dusk: mesas, washes, the mission on its rise.
+	"frontier": {"ch": 1, "len": 9.0, "husks": "freeze", "bait": Vector3(0, 0, 60),
+		"cam": [[0.0, Vector3(-60, 70, 160), Vector3(80, 10, 540), 50.0], [9.0, Vector3(-10, 45, 300), Vector3(80, 12, 540), 46.0]]},
 }
 
 var shot: Dictionary
@@ -90,6 +120,8 @@ var boss: Node3D
 var _events: Array = []
 var _hatch: Node3D
 var _last_aim := Vector3.ZERO
+var _fork_drive := false
+var _spirit: Dictionary = {}
 
 
 func _ready() -> void:
@@ -126,6 +158,8 @@ func _process(d: float) -> void:
 		print("ROLL frame ", Engine.get_frames_drawn())
 	while not _events.is_empty() and float(_events[0][0]) <= st:
 		_fire_event(_events.pop_front())
+	if _fork_drive and m.get("ch5"):
+		m.ch5._fork_pulse(d)
 	_frame(st)
 	if st >= float(shot.len):
 		get_tree().quit()
@@ -144,8 +178,16 @@ func _setup(cs: Node) -> void:
 			boss.global_position = m._ground_at(shot.boss_at)
 			var to: Vector3 = shot.get("boss_to", shot.boss_at + Vector3(0, 0, 1))
 			boss.look_at(Vector3(to.x, boss.global_position.y, to.z), Vector3.UP)
+	if boss and shot.get("boss_show", false):
+		boss.visible = true
+	if m.get("ch5"):
+		m.ch5.stage = 3   # no reveal cutscene, no watchers raising alarms mid-shot
 	var fp := bool(shot.get("fp", false))
 	var bait: Vector3 = shot.get("bait", Vector3(0, -50, 80))
+	if shot.has("spirit") and m.get("spirits"):
+		_spirit = m.spirits.spirits[shot.spirit]
+		var sp: Vector3 = _spirit.pos
+		bait = sp + Vector3(6.0, 0, 6.0)
 	p.global_position = m._ground_at(bait) + Vector3(0, 0.1, 0)
 	if fp:
 		p.set_active(true)
@@ -168,6 +210,8 @@ func _setup(cs: Node) -> void:
 				e.set_active(false)
 			"hunt":
 				e.set_active(true)
+			"keep":
+				pass
 	var k := 0
 	for pt in shot.get("extra", []):
 		var e = m._make_husk(m._ground_at(pt), 300 + k)
@@ -216,6 +260,9 @@ func _resolve(v) -> Vector3:
 			if d < best:
 				best = d
 				base = (n as Node3D).global_position
+	elif parts[0] == "spirit" and not _spirit.is_empty():
+		base = (_spirit.node as Node3D).global_position
+		base.y = float(_spirit.pos.y)
 	elif parts[0] == "mara" and m.get("mara_actor"):
 		base = (m.get("mara_actor") as Node3D).global_position
 	var f := parts[1].split_floats(",")
@@ -314,3 +361,11 @@ func _fire_event(ev: Array) -> void:
 			p.hero.request_fan()
 		"inspect":
 			p.hero.request_inspect()
+		"fork":
+			_fork_drive = true
+			boss.visible = true
+			m.ch5._pulse_t = 0.0
+			m.ch5._pulse_left = -1.0
+		"spirit_form":
+			_spirit.reveal = 0.0
+			_spirit.state = "forming"

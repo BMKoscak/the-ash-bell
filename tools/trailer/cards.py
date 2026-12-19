@@ -199,12 +199,15 @@ if __name__ == "__main__":
                              ("IS LISTENING.", 92, 900, (240, 150, 80), 40, 12, C + 0, 0.25)], seed=7, fade_out=0.12)
     if want("logo"):
         logo_reveal("logo", 6.5, "assets/brand/the_ash_bell_logo.png",
-                    [("VERSION 1.6  ·  RED HOLLOW REBUILT", 30, 700, BRASS, 30, 12, 815, 2.6)])
+                    [("VERSION 1.9  ·  THE CHOIR", 30, 700, BRASS, 30, 12, 815, 2.6)])
     if want("end"):
         card("end", 4.5, [("OUT NOW", 70, 900, BONE, 40, 16, C - 110, 0.2),
-                          ("FREE ON ITCH.IO  ·  ONE-CLICK INSTALL", 40, 700, BRASS, 30, 14, C - 10, 0.6),
+                          ("FIVE CHAPTERS  ·  FREE ON ITCH.IO", 40, 700, BRASS, 30, 14, C - 10, 0.6),
                           ("blind-dragon-studios.itch.io/the-ash-bell", 26, 500, (190, 180, 165), 6, 3, C + 60, 1.0)],
              seed=8, fade_out=1.0)
+    if want("choir"):
+        card("choir", 1.7, [("THE LIVING", 92, 900, BONE, 40, 12, C - 120, 0.0),
+                            ("SING FOR THEM.", 92, 900, (240, 150, 80), 40, 12, C + 0, 0.25)], seed=10, fade_out=0.12)
     if want("dead"):
         card("dead", 1.3, [("THE DEAD WALK.", 92, 900, BONE, 50, 14, C - 60, 0.0)], seed=9, fade_out=0.1)
     if want("embers"):

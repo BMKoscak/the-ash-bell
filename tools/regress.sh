@@ -12,6 +12,8 @@ run reveal1 res://tools/capture_reveal.tscn -- "$O/reveal1" 1
 run reveal2 res://tools/capture_reveal.tscn -- "$O/reveal2" 2
 run ch3 res://tools/capture_ch3.tscn -- "$O/ch3" 0
 run ch4 res://tools/capture_ch4.tscn -- "$O/ch4" 0
+run ch5 res://tools/capture_ch5.tscn -- "$O/ch5" 0
+run spirits res://tools/test_spirits.tscn -- "$O/spirits"
 run jobs res://tools/test_jobs.tscn -- "$O/jobs"
 run discovery res://tools/test_discovery.tscn -- "$O/discovery"
 run horse res://tools/test_horse.tscn -- "$O/horse"

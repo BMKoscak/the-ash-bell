@@ -45,6 +45,15 @@ const CHAPTERS := [
 		"art": "res://assets/ui/chapter_4.jpg",
 		"intro": "cinder_rest_intro",
 	},
+	{
+		"id": 5,
+		"name": "Chapter V",
+		"title": "The Choir",
+		"place": "Cinder Rest  ·  the night after",
+		"blurb": "The Hollow Choir walk the buried street in procession, lanterns swinging. Under the hoods are faces from Red Hollow. Take what they keep, and find the Cantor who keeps their time.",
+		"art": "res://assets/ui/chapter_5.jpg",
+		"intro": "choir_intro",
+	},
 ]
 
 ## Chapter the gameplay scene should build when it loads.

@@ -1,10 +1,10 @@
 ; The Ash Bell - Windows installer (Inno Setup 6).
-; Build:  ISCC.exe /DAppVersion=1.8.0 tools\installer\ashbell.iss
+; Build:  ISCC.exe /DAppVersion=1.9.0 tools\installer\ashbell.iss
 ; Packs ..\ashbell_build\windows (game, pack, Terrain3D library, soundtrack, credits)
 ; into ..\ashbell_build\TheAshBell-<version>-Setup.exe
 
 #ifndef AppVersion
-  #define AppVersion "1.8.0"
+  #define AppVersion "1.9.0"
 #endif
 #define BuildDir "..\..\..\ashbell_build\windows"
 

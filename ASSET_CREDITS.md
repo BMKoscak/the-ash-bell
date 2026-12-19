@@ -97,7 +97,16 @@ All Sketchfab models below are licensed **CC BY 4.0** (https://creativecommons.o
 - The Hollow Choir and the Deacon use "Creepy Villager" (already credited above) with a new robe tint, and Quaternius Universal Animation Library moves (CC0).
 - Voice lines for Mara, Eli, the Deacon and the Choir generated with ElevenLabs for this game.
 
+## Chapter V: The Choir, and the desert spirits (v1.9, Blind Dragon Studios)
+- `scripts/world/chapter5.gd`: the Choir's patrols, lantern sight, takedowns, alarm bells and the Cantor fight.
+- `shaders/fork_shockwave.gdshader`, `shaders/screen_shock.gdshader`, `shaders/candle_flame.gdshader` and `shaders/desert_spirit.gdshader`: the Cantor's tuning-fork shockwave, its screen refraction, candle flames and the ember-light spirit bodies, written for this game.
+- Poly Haven scans (CC0, polyhaven.com): brass_candleholders, wooden_candlestick, vintage_wooden_drawer_01, small_wooden_table_01, rusted_spade_01, postcard_set_01, treasure_chest.
+- Spirit animals: "Fox", "Wolf" and "Stag" by Quaternius (CC0), via poly.pizza.
+- Spirit owl: "Great horned owl" by Poly by Google, licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), via poly.pizza. Changed: rendered with an original ember-light shader.
+- Voice lines for Mara, Eli, the Cantor, the Choir and the four desert spirits generated with ElevenLabs for this game. Fork, handbell, takedown and shockwave sounds generated with ElevenLabs; the spirit hum was synthesised for this game.
+
 ## Built in-house (Blender, 2026)
+- `assets/models/cinder/cinder_props.glb`: lift cage and lever, workbench, stone stair, oak beam, candle clusters, town sign, broken bell mould, lectern, open book, fork case, tuning fork, cloth-simulated coat, crypt collar, door and steps, miner's hat and the Choir roll, built by `tools/blender/build_cinder_props.py` from Poly Haven CC0 textures.
 - `assets/models/boot_hill/boot_hill_kit.glb`: graves, crosses, headstones, picket fence, gate and spade, built by `tools/blender/build_boot_hill.py` from Poly Haven CC0 textures and scanned stones (namaqualand_stones_01, namaqualand_rocks_01).
 - `assets/models/frontier/frontier_props.glb`: lamp posts, telegraph poles, fire barrels, signal braziers, bell frame and ammo crates, built by `tools/blender/build_frontier_props.py` from Poly Haven CC0 textures.
 - `assets/models/town/red_hollow_town.glb`: the eight Main Street buildings (saloon, general store, sheriff, hotel, bank, barber, smithy, livery) with clapboard siding, false fronts, porches and balconies, built by `tools/blender/build_town.py` from Poly Haven CC0 textures.

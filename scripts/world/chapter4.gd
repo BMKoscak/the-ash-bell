@@ -215,31 +215,25 @@ func _build_stair() -> void:
 	var stair := Node3D.new()
 	stair.name = "Crypt stair"
 	main.level_root.add_child(stair)
-	var stone := Realism.pbr("clay_block_wall", 2.0, Color(0.5, 0.47, 0.44))
+	stair.set_meta("no_auto_collide", true)
 	var body := StaticBody3D.new()
 	stair.add_child(body)
 	for i in 26:
-		var step := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(3.2, 0.42, 0.9)
-		step.mesh = bm
-		step.material_override = stone
-		step.position = Vector3(0.0, 0.21 + i * 0.42, 31.0 + i * 0.75)
-		stair.add_child(step)
+		var step := PropKit.place(stair, "stair_step", Vector3(0.0, 0.21 + i * 0.42, 31.0 + i * 0.75), 0.0, PropKit.CINDER)
 		var cs := CollisionShape3D.new()
 		var b := BoxShape3D.new()
-		b.size = bm.size
+		b.size = Vector3(3.2, 0.42, 0.9)
 		cs.shape = b
 		cs.position = step.position
 		body.add_child(cs)
 	for side in [-1.0, 1.0]:
-		var wall := MeshInstance3D.new()
-		var wm := BoxMesh.new()
-		wm.size = Vector3(0.6, 13.0, 21.0)
-		wall.mesh = wm
-		wall.material_override = stone
-		wall.position = Vector3(side * 1.9, 5.5, 40.5)
-		stair.add_child(wall)
+		PropKit.place(stair, "stair_wall", Vector3(side * 1.9, 5.5, 40.5), 0.0, PropKit.CINDER)
+		var ws := CollisionShape3D.new()
+		var wb := BoxShape3D.new()
+		wb.size = Vector3(0.6, 13.0, 21.0)
+		ws.shape = wb
+		ws.position = Vector3(side * 1.9, 5.5, 40.5)
+		body.add_child(ws)
 	var shaft := SpotLight3D.new()
 	shaft.name = "Crypt light"
 	shaft.light_color = Color(1.0, 0.62, 0.32)
@@ -288,52 +282,25 @@ func _build_ashfall() -> void:
 
 ## Fresh candles at the old chapel door: dark until Cinder Rest has been read.
 func _build_candles() -> void:
-	var wax := StandardMaterial3D.new()
-	wax.albedo_color = Color(0.86, 0.80, 0.66)
-	wax.roughness = 0.55
-	wax.subsurf_scatter_enabled = true
-	wax.subsurf_scatter_strength = 0.4
-	var flame_m := StandardMaterial3D.new()
-	flame_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flame_m.albedo_color = Color(1.0, 0.75, 0.35)
-	flame_m.emission_enabled = true
-	flame_m.emission = Color(1.0, 0.58, 0.2)
-	flame_m.emission_energy_multiplier = 6.0
-	flame_m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	for i in CANDLES.size():
-		var root := Node3D.new()
+		var root := PropKit.place(main.level_root, "candle_cluster", main._ground_at(CANDLES[i]), randf() * TAU, PropKit.CINDER)
 		root.name = "Choir candles %d" % i
-		main.level_root.add_child(root)
-		root.global_position = main._ground_at(CANDLES[i])
 		for k in 5:
-			var c := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			var h := randf_range(0.18, 0.42)
-			cm.top_radius = 0.028
-			cm.bottom_radius = 0.032
-			cm.height = h
-			c.mesh = cm
-			c.material_override = wax
-			var off := Vector3(randf_range(-0.22, 0.22), h * 0.5, randf_range(-0.22, 0.22))
-			c.position = off
-			root.add_child(c)
-			var f := MeshInstance3D.new()
-			var fq := QuadMesh.new()
-			fq.size = Vector2(0.03, 0.06)
-			f.mesh = fq
-			f.material_override = flame_m
-			f.position = off + Vector3(0, h * 0.5 + 0.035, 0)
+			var mark := root.find_child("Flame%d" % k, true, false) as Node3D
+			if mark == null:
+				continue
+			var f := CandleFlame.make()
 			f.visible = false
-			root.add_child(f)
+			mark.add_child(f)
 			_candle_flames.append(f)
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.62, 0.3)
 		l.light_energy = 0.0
 		l.omni_range = 5.0
+		l.shadow_enabled = true
 		l.position = Vector3(0, 0.45, 0)
 		root.add_child(l)
 		_candle_lights.append(l)
-
 
 func _make_glint() -> Texture2D:
 	var g := Gradient.new()
@@ -375,71 +342,30 @@ func _place_marker(mk: Dictionary) -> void:
 
 ## Something physical to read at each marker, so the glint sits on an object.
 func _build_marker_prop(n: Node3D, id: String) -> void:
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.36, 0.33, 0.30)
-	wood.roughness = 0.95
-	var clay := StandardMaterial3D.new()
-	clay.albedo_color = Color(0.30, 0.22, 0.18)
-	clay.roughness = 1.0
-	var paper := StandardMaterial3D.new()
-	paper.albedo_color = Color(0.62, 0.57, 0.47)
-	paper.roughness = 0.9
 	match id:
 		"sign":
-			for side in [-1.0, 1.0]:
-				_box(n, Vector3(0.09, 1.7, 0.09), Vector3(side * 0.85, 0.85, 0), wood, Vector3(0, 0, side * 2.0))
-			_box(n, Vector3(2.0, 0.62, 0.06), Vector3(0, 1.35, 0.02), wood, Vector3(0, 0, -3.0))
+			PropKit.place(n, "town_sign", Vector3.ZERO, 0.0, PropKit.CINDER)
 			var t := Label3D.new()
 			t.text = "CINDER REST\nFOUNDED 1702"
-			t.font_size = 46
+			t.font = load("res://assets/fonts/Rye-Regular.ttf")
+			t.font_size = 40
 			t.pixel_size = 0.0042
-			t.modulate = Color(0.78, 0.73, 0.64)
+			t.modulate = Color(0.74, 0.69, 0.6)
 			t.outline_size = 0
-			t.position = Vector3(0, 1.36, 0.06)
-			t.rotation_degrees.z = -3.0
+			t.shaded = true
+			t.position = Vector3(0, 1.35, 0.105)
+			t.rotation_degrees.z = -2.0
 			n.add_child(t)
-			n.get_child(0).position.y = 1.9
+			n.get_child(0).position.y = 1.95
 		"ledger":
-			_box(n, Vector3(0.9, 0.78, 0.6), Vector3(0, 0.39, 0), wood)
-			for side in [-1.0, 1.0]:
-				_box(n, Vector3(0.24, 0.025, 0.32), Vector3(side * 0.12, 0.8, 0), paper, Vector3(0, 0, -side * 5.0))
-			_box(n, Vector3(0.5, 0.015, 0.34), Vector3(0, 0.786, 0), clay)
-			n.get_child(0).position.y = 1.25
+			var table := PropKit.scan(n, "vintage_wooden_drawer_01", Vector3.ZERO, 0.3)
+			var top := PropKit.top_of(table) if table.is_inside_tree() else 0.75
+			PropKit.place(n, "open_book", Vector3(0, top, 0), 0.25, PropKit.CINDER)
+			n.get_child(0).position.y = top + 0.5
 		"mould":
-			var m := MeshInstance3D.new()
-			var c := CylinderMesh.new()
-			c.top_radius = 0.55
-			c.bottom_radius = 1.05
-			c.height = 1.6
-			c.radial_segments = 24
-			m.mesh = c
-			m.material_override = clay
-			m.position = Vector3(0, 0.8, 0)
-			n.add_child(m)
-			var cap := MeshInstance3D.new()
-			var sp := SphereMesh.new()
-			sp.radius = 0.55
-			sp.height = 0.55
-			sp.is_hemisphere = true
-			cap.mesh = sp
-			cap.material_override = clay
-			cap.position = Vector3(0, 1.6, 0)
-			n.add_child(cap)
-			n.get_child(0).position.y = 2.5
+			PropKit.place(n, "bell_mould", Vector3.ZERO, 0.6, PropKit.CINDER)
+			n.get_child(0).position.y = 2.4
 
-
-func _box(n: Node3D, size: Vector3, at: Vector3, mat: Material, rot := Vector3.ZERO) -> void:
-	var b := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	b.mesh = bm
-	b.material_override = mat
-	b.position = at
-	b.rotation_degrees = rot
-	n.add_child(b)
-
-
-# ------------------------------------------------------------------ play
 
 func process(delta: float) -> void:
 	_t += delta

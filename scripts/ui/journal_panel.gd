@@ -65,6 +65,7 @@ func _ready() -> void:
 		["Mara's survey pages", "%d / %d" % [Journal.tally("pages").x, 12]],
 		["Grave markers read", "%d / %d" % [Journal.tally("graves").x, 20]],
 		["Bell fragments", "%d / %d" % [Journal.tally("fragments").x, 6]],
+		["Desert spirits heard", "%d / %d" % [Spirits.journal_count().x, Spirits.journal_count().y]],
 		["Cinder-silver carried", str(Journal.silver)],
 	]:
 		var h := HBoxContainer.new()

@@ -1,28 +1,47 @@
+<!--
+  The Ash Bell: free first-person occult Western horror shooter for Windows, made in Godot 4.8.
+  Keywords: western horror game, weird west FPS, supernatural western, free indie horror game,
+  Godot 4 game, open world desert, revolver shooter, boss fights, story-driven indie game.
+-->
+
 <p align="center">
-  <img src="docs/media/logo.png" alt="The Ash Bell" width="46%">
+  <img src="docs/media/logo.png" alt="The Ash Bell logo: a cracked bronze bell, a free occult Western horror FPS" width="46%">
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.jpg" alt="The Ash Bell: Red Hollow from above at dusk, the chapel at the end of Main Street" width="100%">
+  <img src="docs/media/hero.jpg" alt="The Ash Bell gameplay: Red Hollow, an Arizona frontier town, at dusk with the chapel at the end of Main Street" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/play%20on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Play on itch.io"></a>
-  <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Godot 4.8">
-  <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows">
-  <img src="https://img.shields.io/badge/version-1.8.0-c8592a?style=for-the-badge" alt="Version 1.8.0">
+  <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/download%20free-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Download The Ash Bell free on itch.io"></a>
+  <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Made with Godot 4.8">
+  <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows PC">
+  <img src="https://img.shields.io/badge/version-1.9.0-c8592a?style=for-the-badge" alt="Version 1.9.0">
+  <img src="https://img.shields.io/badge/genre-weird%20west%20horror%20FPS-5a2a1a?style=for-the-badge" alt="Genre: weird west horror FPS">
 </p>
+
+<h1 align="center">The Ash Bell</h1>
 
 <h3 align="center"><i>Red Hollow, Arizona Territory, 1891. The bell rang from beneath the earth, and the dead climbed back into town.</i></h3>
 
 <p align="center">
-  A first-person occult Western by <b>Blind Dragon Studios</b>.<br>
-  Four chapters · four boss fights · in-engine cutscenes.
+  <b>The Ash Bell</b> is a free <b>first-person occult Western horror shooter</b> for Windows by <b>Blind Dragon Studios</b>.<br>
+  Five story chapters · five boss fights · an open desert frontier · a horse · voiced in-engine cutscenes.
 </p>
 
 <p align="center">
-  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 1.6 trailer" width="80%"></a><br>
-  <sub>95 seconds, every shot recorded in the game. Music, voices and sound from the game.</sub>
+  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 1.9 gameplay trailer" width="80%"></a><br>
+  <sub>▶ The 1.9 trailer: every shot recorded in the game, with the game's own score, voices and sound.</sub>
+</p>
+
+<p align="center">
+  <a href="#the-story">Story</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#download-and-play">Download</a> ·
+  <a href="#build-from-source">Build</a> ·
+  <a href="#music">Soundtrack</a> ·
+  <a href="#credits">Credits</a>
 </p>
 
 ---
@@ -54,6 +73,12 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
   <tr>
     <td colspan="2" align="center"><b>Chapter IV: Cinder Rest</b><br><sub>Under the crypt lies a whole town buried in ash, a century older than Red Hollow. Read what it left behind, hold the street against the living cultists of the Hollow Choir, and put down their Deacon at the old chapel door.</sub></td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/media/chapter_5.jpg" alt="Hooded Choir cultists with lanterns patrol a dark street in The Ash Bell, Chapter V"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><b>Chapter V: The Choir</b><br><sub>The Choir are living people from Red Hollow. Slip past their lanterns, take them down quietly before anyone rings a handbell, steal their hymnal, roll and tuning-fork case, and silence the Cantor, whose fork splits the air in shockwaves.</sub></td>
+  </tr>
 </table>
 
 ## Features
@@ -62,7 +87,9 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 |---|---|
 | 🔫 **A revolver that feels like one** | Six rounds, a scanned Colt Single Action Army, a parry that staggers bosses if you read their wind-up. |
 | 💀 **The risen dead of Red Hollow** | Charred, shambling husks with smouldering burn marks and ember eyes. Two shots put one down to ash. |
-| 🔔 **Three boss fights** | The Cinder Marshal on Main Street, the Bell-Wraith Foreman in the mine and the Undertaker on Boot Hill, who calls the dead out of their graves as he weakens. Each is introduced by a live in-engine reveal. |
+| 🔔 **Five boss fights** | The Cinder Marshal on Main Street, the Bell-Wraith Foreman in the mine, the Undertaker on Boot Hill, the Deacon of the Hollow Choir and the Cantor, whose tuning fork throws a ring of force across the street. Each is introduced by a live in-engine reveal. |
+| 🕯️ **Stealth with the Choir** | In Chapter V the enemies are living cultists with lanterns. Stay out of their light, take them down from behind, and kill anyone reaching for an alarm bell before the whole Choir wakes. |
+| 🦊 **Desert spirits** | Four animals made of ember-light wait out on the basin: the Ash Fox, the Bell Owl, the Lantern Wolf and the Cinder Stag. Each tells a voiced piece of the valley's buried history and leaves a hint, and a cache, for whoever listens. |
 | 🧟 **Motion-captured movement** | Every character runs on a CC0 animation library retargeted at runtime: the dead shamble, claw, stagger when hit, fall when killed and drag themselves up out of the ground. |
 | ⛪ **Hold the chapel** | Before the bell can ring, three waves of the dead come for it, the last clawing up out of Boot Hill. |
 | 🎬 **In-engine cutscenes** | Six story scenes played live in the real levels with a cinematic camera: the prologue, both boss reveals, the bell, the descent and the ending. |
@@ -84,6 +111,10 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 <table>
   <tr>
+    <td><img src="docs/media/shot_spirit.jpg" alt="The Cinder Stag, a desert spirit of ember-light, at the Harlan homestead"></td>
+    <td><img src="docs/media/shot_cantor.jpg" alt="The Cantor's tuning-fork shockwave rips across the street"></td>
+  </tr>
+  <tr>
     <td><img src="docs/media/shot_menu.jpg" alt="Title screen"></td>
     <td><img src="docs/media/shot_marshal.jpg" alt="The Cinder Marshal's reveal"></td>
   </tr>
@@ -97,9 +128,9 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
   </tr>
 </table>
 
-## Play
+## Download and play
 
-**Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.8.0-Setup.exe`): it adds Start menu and desktop shortcuts and an uninstaller. The plain game folder is also available through the itch.io app.
+**The Ash Bell is free.** **Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.9.0-Setup.exe`): it adds Start menu and desktop shortcuts and an uninstaller. The plain game folder is also available through the itch.io app.
 
 | Action | Key |
 |---|---|
@@ -107,11 +138,11 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | Fire · Reload | Left click · <kbd>R</kbd> |
 | Parry (during a boss wind-up) | Right click |
 | Quickstep · Jump | <kbd>Shift</kbd> · <kbd>Space</kbd> |
-| Take ammo, ring the bell, open the cage | <kbd>E</kbd> |
+| Take ammo, read, listen to a spirit, take a cultist down from behind | <kbd>E</kbd> |
 | Whistle for your horse · Journal | <kbd>H</kbd> · <kbd>J</kbd> |
 | Pause | <kbd>Esc</kbd> |
 
-Both bosses telegraph their attacks. A well-timed parry staggers them and deals heavy damage. Ammunition caches are scattered around town and in the mine.
+Every boss telegraphs its attacks. A well-timed parry staggers them and deals heavy damage. Ammunition caches are scattered around town and in the mine.
 
 **Requirements:** 64-bit Windows and a GPU with Vulkan or DirectX 12 support. The game was developed on an RTX 3060 Ti; on weaker hardware, lower *Graphics quality* and *Render resolution* (FSR 2 upscaling) in Settings → Graphics.
 
@@ -164,11 +195,18 @@ The original cues were composed for the game with Google Flow Music:
 
 Made by **Blind Dragon Studios** in Godot 4.8.
 
-- Store art and cutscene concept stills were generated with Nano Banana 3 in Google Flow. Every cutscene plays live in the engine; no generated video is used.
+- Voices were performed with ElevenLabs voices. Every cutscene plays live in the engine; no generated video is used, and screenshots and trailers are captured in the game.
 - Characters, the Colt and many props are Sketchfab models under **CC BY 4.0**; scanned plants, rocks, skies and materials come from **Poly Haven (CC0)**; fonts are **SIL OFL**.
 - Every third-party asset, its author and its licence is listed in [`ASSET_CREDITS.md`](ASSET_CREDITS.md). Those credits must stay with any copy of the game.
 
+## FAQ
+
+<details><summary><b>Is The Ash Bell free?</b></summary>Yes. Download it free on <a href="https://blind-dragon-studios.itch.io/the-ash-bell">itch.io</a>; you can pay what you want if you'd like to support the studio.</details>
+<details><summary><b>What kind of game is it?</b></summary>A story-driven, first-person weird-west horror shooter: a revolver, the risen dead, living cultists, boss fights, and an open desert basin to ride and explore between chapters.</details>
+<details><summary><b>How long is it?</b></summary>Five chapters plus side jobs, bounties, collectibles and the desert spirits. More chapters are planned; see <a href="docs/STORY.md">the story plan</a>.</details>
+<details><summary><b>What engine is it made in?</b></summary>Godot 4.8, with the source in this repository.</details>
+
 <p align="center">
-  <img src="docs/media/art_banner.jpg" alt="" width="70%"><br>
+  <img src="docs/media/art_banner.jpg" alt="The Ash Bell, an occult Western by Blind Dragon Studios" width="70%"><br>
   <sub>© 2026 Blind Dragon Studios. Third-party assets are used under the licences listed in ASSET_CREDITS.md.</sub>
 </p>

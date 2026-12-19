@@ -33,8 +33,9 @@ var _taunt_timer := 9.0
 ## Spoken lines per boss: taunts mid-fight, one line as they fall.
 const TAUNTS := {"marshal": ["res://audio/vo/marshal_taunt_0.ogg", "res://audio/vo/marshal_taunt_1.ogg"], "foreman": ["res://audio/vo/foreman_taunt_0.ogg"],
 	"undertaker": ["res://audio/vo/undertaker_taunt_0.ogg", "res://audio/vo/undertaker_taunt_1.ogg"],
-	"deacon": ["res://audio/vo/deacon_taunt_0.ogg", "res://audio/vo/deacon_taunt_1.ogg"]}
-const DEATH_LINES := {"deacon": "res://audio/vo/deacon_death.ogg", "marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg", "undertaker": "res://audio/vo/undertaker_death.ogg"}
+	"deacon": ["res://audio/vo/deacon_taunt_0.ogg", "res://audio/vo/deacon_taunt_1.ogg"],
+	"cantor": ["res://audio/vo/cantor_taunt_0.ogg", "res://audio/vo/cantor_taunt_1.ogg"]}
+const DEATH_LINES := {"cantor": "res://audio/vo/cantor_death.ogg", "deacon": "res://audio/vo/deacon_death.ogg", "marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg", "undertaker": "res://audio/vo/undertaker_death.ogg"}
 ## Health fractions at which the Undertaker calls the dead up out of Boot Hill.
 var _summons_left := [0.66, 0.33]
 var _step_dist := 0.0
@@ -120,6 +121,13 @@ func _ready() -> void:
 		attack_damage = 24
 		windup_duration = 0.92
 		_summons_left = [0.6, 0.3]
+	if archetype == "cantor":
+		# The Cantor: conducts the dead with a bell-metal tuning fork. Summons on each phase.
+		health = 300
+		approach_speed = 2.0
+		attack_damage = 22
+		windup_duration = 0.9
+		_summons_left = [0.7, 0.45, 0.2]
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.44
 	capsule.height = 1.86
@@ -267,7 +275,7 @@ func take_damage(amount: int) -> void:
 			timer = maxf(timer, 0.45)
 	if health <= 0:
 		_die()
-	elif (archetype == "undertaker" or archetype == "deacon") and not _summons_left.is_empty() and float(health) / (240.0 if archetype == "undertaker" else 260.0) <= _summons_left[0]:
+	elif SUMMON_MAX.has(archetype) and not _summons_left.is_empty() and float(health) / SUMMON_MAX[archetype] <= _summons_left[0]:
 		_summons_left.pop_front()
 		state = "summon"
 		timer = 2.4
@@ -379,6 +387,8 @@ func _die() -> void:
 		return
 	if archetype == "husk":
 		_say(HUSK_DEATH_SFX, true)
+	elif silent:
+		pass
 	elif archetype == "choir":
 		_say(CHOIR_DEATH[_rng.randi() % CHOIR_DEATH.size()] if not CHOIR_DEATH.is_empty() else HUSK_DEATH_SFX, true, _rng.randf_range(0.95, 1.08))
 	else:
@@ -463,8 +473,8 @@ func _build_marshal() -> void:
 	if archetype == "undertaker":
 		_build_undertaker()
 		return
-	if archetype == "choir" or archetype == "deacon":
-		_build_choir(archetype == "deacon")
+	if archetype == "choir" or archetype == "deacon" or archetype == "cantor":
+		_build_choir(archetype != "choir")
 		return
 	# Gunnar the Gunslinger (CC-BY, tegnemaskin): a rigged lawman, burnt through by the bell.
 	var m := ActorRig.load_character("gunnar_gunslinger.glb", 1.92)
@@ -515,29 +525,7 @@ func _attach_spade(m: Node3D) -> void:
 	# Undo the model's import scale so the spade is sized in metres.
 	var sc := ActorRig._relative_transform(m, sk).basis.get_scale()
 	spade.scale = Vector3(1.0 / maxf(sc.x, 0.0001), 1.0 / maxf(sc.y, 0.0001), 1.0 / maxf(sc.z, 0.0001))
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.28, 0.19, 0.12)
-	wood.roughness = 0.85
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.22, 0.21, 0.2)
-	iron.metallic = 0.85
-	iron.roughness = 0.55
-	var haft := MeshInstance3D.new()
-	var hm := CylinderMesh.new()
-	hm.top_radius = 0.018
-	hm.bottom_radius = 0.022
-	hm.height = 1.25
-	haft.mesh = hm
-	haft.material_override = wood
-	haft.position = Vector3(0, -0.25, 0)
-	spade.add_child(haft)
-	var blade := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.24, 0.3, 0.02)
-	blade.mesh = bm
-	blade.material_override = iron
-	blade.position = Vector3(0, -0.98, 0)
-	spade.add_child(blade)
+	PropKit.scan(spade, "rusted_spade_01", Vector3(0, -0.35, 0), 0.0)
 	spade.rotation_degrees = Vector3(90, 0, 0)
 
 
@@ -548,13 +536,14 @@ func _build_choir(big: bool) -> void:
 	var file := "creepy_villager.glb"
 	var m := ActorRig.load_character(file, 2.06 if big else _rng.randf_range(1.72, 1.84))
 	var moves := {"idle": [UAL2, "Idle_Lantern"], "walk": [UAL1, "Jog_Fwd"], "attack": [UAL1, "Sword_Attack"],
-		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"]}
+		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "patrol": [UAL1, "Walk_Formal"]}
 	if big:
 		moves = {"idle": [UAL1, "Spell_Simple_Idle"], "walk": [UAL1, "Walk_Formal"], "attack": [UAL2, "Sword_Regular_B"],
 			"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "taunt": [UAL1, "Spell_Simple_Enter"], "summon": [UAL1, "Spell_Simple_Shoot"]}
 	_give(m, file, moves)
 	var glow := Color(1.0, 0.72, 0.32) if big else Color(1.0, 0.5, 0.2)
-	_attach_character(m, glow, 0.6 if big else 0.0, 2.6, Vector3(0.0, 1.55, 0.3), 0.5)
+	var glow_energy := 0.0 if archetype == "cantor" else (0.6 if big else 0.0)
+	_attach_character(m, glow, glow_energy, 2.6, Vector3(0.0, 1.55, 0.3), 0.5)
 	# Robes dyed oxblood: push the tunic and hood toward deep red, keep skin and bone pale.
 	for mesh_node in character_meshes:
 		var mi := mesh_node as MeshInstance3D
@@ -563,11 +552,17 @@ func _build_choir(big: bool) -> void:
 		for si in mi.mesh.get_surface_count():
 			var mat := mi.get_surface_override_material(si) as BaseMaterial3D
 			if mat:
-				mat.albedo_color = mat.albedo_color * Color(1.25, 0.42, 0.38)
+				# The Cantor wears bleached linen, not the Choir's oxblood.
+				mat.albedo_color = mat.albedo_color * (Color(1.05, 1.0, 0.9) if archetype == "cantor" else Color(1.25, 0.42, 0.38))
 	cinder_overlay.set_shader_parameter("rim_strength", 0.0 if not big else 0.06)
 	cinder_overlay.set_shader_parameter("ember", Color(1.0, 0.7, 0.3, 1.0))
+	# The Choir are living people: no ember cracks in the skin, only grime from the overlay rim.
+	for mesh_node in character_meshes:
+		(mesh_node as MeshInstance3D).material_overlay = null
 	if not big:
 		_attach_lantern(m)
+	if archetype == "cantor":
+		_attach_fork(m)
 	if not anim_names.has("taunt"):
 		anim_names["taunt"] = anim_names.get("idle", "")
 	_play_anim("idle")
@@ -594,6 +589,10 @@ func _build_husk() -> void:
 	if anim:
 		anim.seek(_rng.randf_range(0.0, 3.0), true)
 
+
+const SUMMON_MAX := {"undertaker": 240.0, "deacon": 260.0, "cantor": 300.0}
+## A quiet takedown: no cry, so the rest of the Choir doesn't hear it.
+var silent := false
 
 const UAL1 := "res://assets/anim/ual1.glb"
 const UAL2 := "res://assets/anim/ual2.glb"
@@ -694,64 +693,12 @@ func _attach_miner_hat(m: Node3D) -> void:
 	hat.name = "Miner hat"
 	hat.transform = head_rest.affine_inverse() * hat_world
 	att.add_child(hat)
-	var felt := Realism.pbr("old_wood_floor", 0.6, Color(0.16, 0.13, 0.11), 0.0, 1.0, 0.4)
-	var crown := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.095
-	cm.bottom_radius = 0.115
-	cm.height = 0.12
-	cm.radial_segments = 20
-	crown.mesh = cm
-	crown.material_override = felt
-	crown.position = Vector3(0, 0.03, -0.01)
-	crown.scale = Vector3(1.0, 1.0, 1.15)
-	hat.add_child(crown)
-	var brim := MeshInstance3D.new()
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.19
-	bm.bottom_radius = 0.2
-	bm.height = 0.014
-	bm.radial_segments = 24
-	brim.mesh = bm
-	brim.material_override = felt
-	brim.position = Vector3(0, -0.03, 0.0)
-	brim.rotation = Vector3(-0.12, 0, 0)
-	brim.scale = Vector3(1.0, 1.0, 1.1)
-	hat.add_child(brim)
-	var brass := Realism.pbr("metal_plate_02", 0.3, Color(0.85, 0.62, 0.32), 0.85, 0.6)
-	var lamp := MeshInstance3D.new()
-	var lm := CylinderMesh.new()
-	lm.top_radius = 0.022
-	lm.bottom_radius = 0.03
-	lm.height = 0.06
-	lamp.mesh = lm
-	lamp.material_override = brass
-	lamp.position = Vector3(0, 0.04, 0.125)
-	hat.add_child(lamp)
-	var reflector := MeshInstance3D.new()
-	var rm := CylinderMesh.new()
-	rm.top_radius = 0.045
-	rm.bottom_radius = 0.02
-	rm.height = 0.025
-	reflector.mesh = rm
-	reflector.material_override = brass
-	reflector.position = Vector3(0, 0.06, 0.15)
-	reflector.rotation = Vector3(PI * 0.5, 0, 0)
-	hat.add_child(reflector)
-	var flame_mat := StandardMaterial3D.new()
-	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flame_mat.albedo_color = Color(1.0, 0.85, 0.55)
-	flame_mat.emission_enabled = true
-	flame_mat.emission = Color(1.0, 0.7, 0.35)
-	flame_mat.emission_energy_multiplier = 8.0
-	var flame := MeshInstance3D.new()
-	var fm := SphereMesh.new()
-	fm.radius = 0.016
-	fm.height = 0.03
-	flame.mesh = fm
-	flame.material_override = flame_mat
-	flame.position = Vector3(0, 0.06, 0.162)
-	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var kit := PropKit.make("miner_hat", PropKit.CINDER)
+	kit.position = Vector3(0, -0.03, 0)
+	kit.scale = Vector3(1.0, 1.0, 1.12)
+	hat.add_child(kit)
+	var flame := CandleFlame.make(0.04, false)
+	flame.position = Vector3(0, 0.01, 0.2)
 	hat.add_child(flame)
 	var beam := SpotLight3D.new()
 	beam.name = "Carbide beam"
@@ -790,13 +737,35 @@ func _attach_lantern(m: Node3D) -> void:
 		holder.add_child(lamp)
 	var flame := OmniLight3D.new()
 	flame.light_color = Color(1.0, 0.55, 0.22)
-	flame.light_energy = 0.75
+	flame.light_energy = 0.55
 	flame.omni_range = 6.0
 	flame.light_size = 0.05
 	flame.shadow_enabled = true
 	flame.light_volumetric_fog_energy = 0.03
 	flame.position = Vector3(0.0, -0.12, 0.0)
 	holder.add_child(flame)
+
+
+## The Cantor's tuning fork: two tines of bell metal, faintly glowing, in his right hand.
+func _attach_fork(m: Node3D) -> void:
+	var sk := ActorRig.skeleton_of(m)
+	var hand := ActorRig.find_bone(sk, "CC_Base_R_Hand") if sk else -1
+	if hand < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.bone_idx = hand
+	sk.add_child(att)
+	var fork := PropKit.make("tuning_fork", PropKit.CINDER)
+	att.add_child(fork)
+	var sc := ActorRig._relative_transform(m, sk).basis.get_scale()
+	fork.scale = Vector3(1.0 / maxf(sc.x, 0.0001), 1.0 / maxf(sc.y, 0.0001), 1.0 / maxf(sc.z, 0.0001))
+	fork.position = Vector3(0.0, 0.06, 0.03) * fork.scale
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.5, 0.2)
+	l.light_energy = 0.5
+	l.omni_range = 2.5
+	l.position = Vector3(0, 0.25, 0)
+	fork.add_child(l)
 
 
 func _attach_character(model: Node3D, glow_color: Color, glow_energy: float, glow_range: float, glow_position: Vector3, tint: float) -> void:

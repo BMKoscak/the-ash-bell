@@ -36,13 +36,7 @@ func _ready() -> void:
 	clapper = rig.get_node("Swing/ClapperPivot")
 	# The scan's beam is open at the back: a solid oak beam replaces it.
 	(rig.get_node("Beam") as Node3D).visible = false
-	var beam := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(2.5, 0.24, 0.24)
-	beam.mesh = bm
-	beam.material_override = Realism.pbr("old_wood_floor", 1.2, Color(0.62, 0.5, 0.4))
-	beam.position = Vector3(0, 0.12, 0)
-	add_child(beam)
+	PropKit.place(self, "oak_beam", Vector3(0, 0.12, 0), 0.0, PropKit.CINDER)
 
 
 ## Pulls the rope for `seconds`, working the swing up to `amplitude` radians and holding it there.
