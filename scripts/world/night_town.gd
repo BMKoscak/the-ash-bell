@@ -5,7 +5,7 @@ extends RefCounted
 ## Applied once, after the town is built (chapter 1).
 
 const DUSK_HDRI := "res://assets/hdri/qwantani_dusk_2_puresky.hdr"
-const LANTERN_SCENE_PATH := "res://assets/models/polyhaven/lantern_01/Lantern_01_2k.gltf"
+const LANTERN_SCENE_PATH := "res://assets/models/tripo/ritual_lantern_tripo.glb"
 const FIRE_LOOP := "res://audio/sfx/lantern_fire.wav"
 const STREET_Z_FROM := 20.0
 const STREET_Z_TO := -32.0
@@ -110,8 +110,8 @@ static func _street_lanterns(main: Node, parent: Node3D) -> void:
 			var hang := Vector3(x - side * 0.65, 2.55, z)
 			if scene:
 				var lamp := scene.instantiate() as Node3D
-				lamp.position = hang - Vector3(0.0, 0.2, 0.0)
-				lamp.scale = Vector3.ONE * 1.05
+				lamp.position = hang - Vector3(0.0, 0.36, 0.0)
+				lamp.scale = Vector3.ONE * 0.36
 				parent.add_child(lamp)
 				if main.has_method("_attach_lantern_sound") and i % 3 == 0:
 					main.call("_attach_lantern_sound", lamp)

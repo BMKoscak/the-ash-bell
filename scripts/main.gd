@@ -25,7 +25,7 @@ const RUSTED_IRON_TEXTURE = preload("res://assets/textures/rusted_iron_albedo.jp
 const DUST_PLUME_ATLAS = preload("res://assets/textures/dust_plume_atlas.jpg")
 const DUST_PLUME_SHADER = preload("res://shaders/dust_plume_atlas.gdshader")
 const RED_HOLLOW_STREET_SHADER = preload("res://shaders/red_hollow_road.gdshader")
-const LANTERN_SCENE = preload("res://assets/models/polyhaven/lantern_01/Lantern_01_2k.gltf")
+const LANTERN_SCENE = preload("res://assets/models/tripo/ritual_lantern_tripo.glb")
 const BARREL_SCENE = preload("res://assets/models/polyhaven/wine_barrel_01/wine_barrel_01_2k.gltf")
 const STAGECOACH_SCENE = preload("res://assets/models/mint_cc0/western_stagecoach.glb")
 const FRONTIER_CHURCH_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/frontier-church.glb")
@@ -43,6 +43,9 @@ const MARSHAL_MUSIC_PATH := "res://audio/the_cinder_marshal.mp3"
 const MINE_MUSIC_PATH := "res://audio/the_red_vein.ogg"
 const FOREMAN_MUSIC_PATH := "res://audio/the_foreman_below.mp3"
 const ENDING_MUSIC_PATH := "res://audio/mara_is_alive.mp3"
+const CINDER_REST_MUSIC_PATH := "res://audio/cinder_rest_1702.mp3"
+const CHOIR_MUSIC_PATH := "res://audio/the_hollow_choir.mp3"
+const CONFESSION_MUSIC_PATH := "res://audio/sandovals_confession.mp3"
 const TOWN_AMBIENCE_PATH := "res://audio/sfx/red_hollow_wind_loop.wav"
 const MINE_AMBIENCE_PATH := "res://audio/sfx/red_vein_mine_loop.wav"
 const GRAVE_RISE_SFX = preload("res://audio/sfx/grave_rise.wav")
@@ -1077,9 +1080,9 @@ func _add_puddles() -> void:
 
 func _add_lantern(position_value: Vector3) -> void:
 	var lantern := LANTERN_SCENE.instantiate() as Node3D
-	lantern.name = "Poly Haven brass mine lantern"
+	lantern.name = "Occult ritual mine lantern"
 	lantern.position = position_value - Vector3(0.0, 0.14, 0.0)
-	lantern.scale = Vector3.ONE * 1.18
+	lantern.scale = Vector3.ONE * 0.36
 	level_root.add_child(lantern)
 	var light := OmniLight3D.new()
 	light.name = "Amber mine lantern"
@@ -1398,16 +1401,16 @@ func _start_game(show_card := true) -> void:
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 	elif chapter == 5:
 		_set_objective(ch5.objective_text(), false)
-		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
+		_set_music_track(CINDER_REST_MUSIC_PATH, MINE_MUSIC_PATH)
 		_set_ambience_track(MINE_AMBIENCE_PATH)
 		get_tree().create_timer(4.0).timeout.connect(func(): ch5._say("mara_choir_start", "Mara: I'll stay in the chapel's shadow. Their book, their roll, their fork case. Don't let them see you.", 0.0))
 	elif chapter == 6:
 		_set_objective(ch6.objective_text(), false)
-		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
+		_set_music_track(CONFESSION_MUSIC_PATH, TOWN_MUSIC_PATH)
 		get_tree().create_timer(3.5).timeout.connect(func(): ch6._say("mara_conf_start", "Mara: He's waiting for us, Eli. Look at him. He knew we'd come up those stairs.", 0.0))
 	elif chapter == 4:
 		_set_objective(ch4.objective_text(), false)
-		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
+		_set_music_track(CINDER_REST_MUSIC_PATH, MINE_MUSIC_PATH)
 		_set_ambience_track(MINE_AMBIENCE_PATH)
 		get_tree().create_timer(5.0).timeout.connect(func(): ch4._say("mara_rest_start", "Mara: Go on. I'll map it from here. Read me anything with writing on it.", 0.0))
 	else:
@@ -1993,7 +1996,7 @@ func _reveal_cantor() -> void:
 	for e in _live_husks():
 		e.set_active(true)
 	combat_music_started = true
-	_set_music_track(MARSHAL_MUSIC_PATH, MINE_MUSIC_PATH)
+	_set_music_track(CHOIR_MUSIC_PATH, CINDER_REST_MUSIC_PATH)
 	_set_objective(ch5.objective_text())
 	hud.show_message("Every few breaths he strikes the fork. Stay out of the ring when it sounds.", 4.5)
 
@@ -2568,7 +2571,7 @@ func _update_pack_music(delta: float) -> void:
 			hunting += 1
 	if side_jobs:
 		hunting += side_jobs.live_hunting(player.global_position)
-	var explore := TOWN_MUSIC_PATH if chapter == 1 or chapter == 3 or chapter == 6 else MINE_MUSIC_PATH
+	var explore := TOWN_MUSIC_PATH if chapter == 1 or chapter == 3 else (CONFESSION_MUSIC_PATH if chapter == 6 else (CINDER_REST_MUSIC_PATH if chapter == 4 or chapter == 5 else MINE_MUSIC_PATH))
 	if hunting >= 2:
 		_pack_calm = 0.0
 		_set_music_track(HUSK_COMBAT_MUSIC_PATH, explore)
@@ -3386,7 +3389,7 @@ func _reveal_precentor() -> void:
 	marshal.set("scripted", false)
 	marshal.set_active(true)
 	combat_music_started = true
-	_set_music_track(MARSHAL_MUSIC_PATH, TOWN_MUSIC_PATH)
+	_set_music_track(CONFESSION_MUSIC_PATH, CHOIR_MUSIC_PATH)
 	_set_objective(ch6.objective_text())
 	hud.show_message("He sends his torch-bearers for the Father. Keep them off the steps.", 4.5)
 

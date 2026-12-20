@@ -9,6 +9,7 @@ extends Node3D
 signal struck(strength: float)
 
 const RIG := preload("res://assets/models/sk/bell/ash_bell_rig.tscn")
+const BELL_TRIPO := preload("res://assets/models/tripo/ash_bell_tripo.glb")
 const GRAVITY := 9.8
 const BELL_LENGTH := 0.62      # metres, pivot to the bell's centre of mass
 const CLAPPER_LENGTH := 0.78   # pivot to the clapper ball (the rope adds weight below)
@@ -36,6 +37,14 @@ func _ready() -> void:
 	clapper = rig.get_node("Swing/ClapperPivot")
 	# The scan's beam is open at the back: a solid oak beam replaces it.
 	(rig.get_node("Beam") as Node3D).visible = false
+	(rig.get_node("Swing/Body") as Node3D).visible = false
+	(rig.get_node("Swing/ClapperPivot/Clapper") as Node3D).visible = false
+	var hero_bell := BELL_TRIPO.instantiate() as Node3D
+	hero_bell.name = "AshBellTripo"
+	# Match Swing/Body height (1.2336 m) and align top yoke at y = 0.0178.
+	hero_bell.scale = Vector3.ONE * 1.2333
+	hero_bell.position = Vector3(0.0, -1.2158, 0.0)
+	swing.add_child(hero_bell)
 	PropKit.place(self, "oak_beam", Vector3(0, 0.12, 0), 0.0, PropKit.CINDER)
 
 

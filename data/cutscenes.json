@@ -78,43 +78,43 @@
     "lines": [
       {
         "at": 0.9,
-        "for": 2.95,
+        "for": 2.68,
         "who": "Eli",
         "text": "Mara's letter came three days late."
       },
       {
         "at": 4.4,
-        "for": 4.22,
+        "for": 3.8,
         "who": "Eli",
         "text": "\"Don't come,\" it said. \"The bell is wrong.\""
       },
       {
         "at": 9.17,
-        "for": 7.12,
+        "for": 5.5,
         "who": "Eli",
         "text": "Three nights ago my sister walked into the old Tolland mine. Nobody followed her."
       },
       {
         "at": 16.84,
-        "for": 5.12,
+        "for": 4.7,
         "who": "Eli",
         "text": "Last night the chapel bell rang. Nobody was pulling the rope."
       },
       {
         "at": 22.51,
-        "for": 2.7,
+        "for": 2.46,
         "who": "Eli",
         "text": "And the dead got up to listen."
       }
     ],
     "card": {
-      "at": 23.01,
+      "at": 25.22,
       "for": 3.3,
       "kicker": "Chapter I",
       "title": "The Ash Bell",
       "sub": "Red Hollow, Arizona Territory  ·  1891"
     },
-    "length": 26.71,
+    "length": 28.87,
     "live": true
   },
   "marshal_reveal": {
@@ -141,7 +141,7 @@
     "lines": [
       {
         "at": 2.6,
-        "for": 5.6,
+        "for": 4.5,
         "who": "The Cinder Marshal",
         "text": "Chapel's closed, stranger. That bell is spoken for."
       }
@@ -313,13 +313,13 @@
     "lines": [
       {
         "at": 1.2,
-        "for": 2.3,
+        "for": 1.8,
         "who": "Mara",
         "text": "Eli! Behind the lamp!"
       },
       {
         "at": 3.9,
-        "for": 2.0,
+        "for": 1.57,
         "who": "Mara",
         "text": "Don't let him ring it!"
       }
@@ -477,13 +477,13 @@
     "lines": [
       {
         "at": 1.0,
-        "for": 7.54,
+        "for": 6.1,
         "who": "The Undertaker",
         "text": "Every night I put them back in the ground. Every night they climb out again."
       },
       {
         "at": 9.09,
-        "for": 5.3,
+        "for": 4.3,
         "who": "The Undertaker",
         "text": "But you'll lie still. I think you'll lie still for me."
       }
@@ -493,35 +493,35 @@
     "music": "res://audio/mara_is_alive.mp3",
     "shots": [],
     "live": true,
-    "length": 19.55,
+    "length": 21.21,
     "lines": [
       {
         "at": 1.6,
-        "for": 3.94,
+        "for": 3.3,
         "who": "Mara",
         "text": "Eli. The chapel floor. It's moving."
       },
       {
         "at": 6.09,
-        "for": 4.02,
+        "for": 2.88,
         "who": "Eli",
         "text": "That's no crypt. That's a road."
       },
       {
         "at": 10.66,
-        "for": 2.9,
+        "for": 2.63,
         "who": "Mara",
         "text": "Under the town that was here first."
       },
       {
         "at": 14.11,
-        "for": 3.94,
+        "for": 3.2,
         "who": "Wren",
         "text": "Whatever's down there... it just knocked."
       }
     ],
     "card": {
-      "at": 15.85,
+      "at": 17.56,
       "for": 3.3,
       "kicker": "End of Act I",
       "title": "The Town Beneath"
@@ -649,25 +649,25 @@
     "lines": [
       {
         "at": 0.9,
-        "for": 5.42,
+        "for": 4.4,
         "who": "The Cantor",
         "text": "Listen, scout. Every grave in this town is in tune."
       },
       {
         "at": 6.87,
-        "for": 4.22,
+        "for": 3.6,
         "who": "The Cantor",
         "text": "Sandoval kept the door. I keep the time."
       },
       {
         "at": 11.64,
-        "for": 2.74,
+        "for": 2.3,
         "who": "The Cantor",
         "text": "Rise. And keep time."
       },
       {
         "at": 14.93,
-        "for": 4.52,
+        "for": 2.22,
         "who": "Eli",
         "text": "I never could carry a tune."
       }
@@ -803,35 +803,35 @@
     "music": "",
     "shots": [],
     "live": true,
-    "length": 17.3,
+    "length": 19.54,
     "lines": [
       {
         "at": 0.9,
-        "for": 5.52,
+        "for": 3.9,
         "who": "The Precentor",
         "text": "Brother Sandoval. You left the hymn unfinished."
       },
       {
         "at": 6.97,
-        "for": 3.22,
+        "for": 3.1,
         "who": "Father Sandoval",
         "text": "I finished with it, Abram. Go back down."
       },
       {
         "at": 10.74,
-        "for": 2.88,
+        "for": 2.57,
         "who": "The Precentor",
         "text": "Then we will sing it over you."
       },
       {
         "at": 14.17,
-        "for": 1.63,
+        "for": 1.47,
         "who": "The Precentor",
         "text": "All voices!"
       }
     ],
     "card": {
-      "at": 13.6,
+      "at": 15.89,
       "for": 3.3,
       "kicker": "The Hollow Choir",
       "title": "The Precentor"

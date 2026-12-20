@@ -58,5 +58,23 @@
   "file": "res://audio/mara_is_alive.mp3",
   "ost": "10 - Mara Is Alive.mp3",
   "note": "Three knocks."
+ },
+ {
+  "title": "Cinder Rest, 1702",
+  "file": "res://audio/cinder_rest_1702.mp3",
+  "ost": "11 - Cinder Rest, 1702.mp3",
+  "note": "The town buried beneath the chapel."
+ },
+ {
+  "title": "The Hollow Choir",
+  "file": "res://audio/the_hollow_choir.mp3",
+  "ost": "12 - The Hollow Choir.mp3",
+  "note": "Lanterns in the ash, and the Cantor's fork."
+ },
+ {
+  "title": "Sandoval's Confession",
+  "file": "res://audio/sandovals_confession.mp3",
+  "ost": "13 - Sandoval's Confession.mp3",
+  "note": "The third nightfall and the Precentor."
  }
 ]

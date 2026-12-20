@@ -507,11 +507,14 @@ func _build_marshal() -> void:
 	if archetype == "choir" or archetype == "deacon" or archetype == "cantor" or archetype == "precentor":
 		_build_choir(archetype != "choir")
 		return
-	# Gunnar the Gunslinger (CC-BY, tegnemaskin): a rigged lawman, burnt through by the bell.
-	var m := ActorRig.load_character("gunnar_gunslinger.glb", 1.92)
-	_give(m, "gunnar_gunslinger.glb", {"attack": [UAL2, "Melee_Hook"], "hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "aim": [UAL1, "Pistol_Aim_Neutral"]})
-	_attach_character(m, Color(1.0, 0.10, 0.025), 0.9, 2.7, Vector3(0.0, 1.70, 0.20), 0.62)
-	anim_names.merge({"idle": "03-handonholster", "walk": "02-walk-normal", "taunt": "01-powerpose"}, true)
+	# Tripo HD v2.5 Cinder Marshal: rigged 65-bone Mixamo lawman, burnt through by the bell.
+	var file := "res://assets/models/tripo/cinder_marshal_tripo.glb"
+	var m := ActorRig.load_character(file, 1.94)
+	_give(m, file, {"idle": [UAL1, "Idle"], "walk": [UAL1, "Walk_Formal"], "attack": [UAL2, "Melee_Hook"], "hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "aim": [UAL1, "Pistol_Aim_Neutral"], "taunt": [UAL2, "Idle_No"]})
+	_attach_character(m, Color(1.0, 0.10, 0.025), 0.9, 2.7, Vector3(0.0, 1.70, 0.20), 0.92)
+	character_model.position.y += 0.087
+	if cinder_overlay:
+		cinder_overlay.set_shader_parameter("rim_strength", 0.22)
 	_play_anim("idle")
 
 
@@ -762,11 +765,11 @@ func _attach_lantern(m: Node3D) -> void:
 	att.add_child(holder)
 	_lamp_att = att
 	_lamp = holder
-	var path := "res://assets/models/ph/Lantern_01/Lantern_01.gltf"
+	var path := "res://assets/models/tripo/ritual_lantern_tripo.glb"
 	if ResourceLoader.exists(path):
 		var lamp := (load(path) as PackedScene).instantiate() as Node3D
-		lamp.scale = Vector3.ONE * 0.9
-		lamp.position = Vector3(0.0, -0.28, 0.0)
+		lamp.scale = Vector3.ONE * 0.34
+		lamp.position = Vector3(0.0, -0.34, 0.0)
 		holder.add_child(lamp)
 	var flame := OmniLight3D.new()
 	flame.light_color = Color(1.0, 0.55, 0.22)

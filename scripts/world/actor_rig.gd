@@ -53,6 +53,9 @@ static func load_character(file: String, height: float) -> Node3D:
 		var s := height * 0.855 / span
 		model.scale *= s
 		model.position.y = -(foot_y - 0.045 * span / 0.855) * s
+	if "tripo/" in file:
+		# Tripo Mixamo exports face +X in rest pose; align to +Z before retargeting.
+		model.rotation.y = -PI * 0.5
 	return wrapper
 
 
