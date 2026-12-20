@@ -4,8 +4,11 @@ extends Control
 
 signal closed
 
-const MAP_SIZE := 300
+const MAP_SIZE := 192
 static var _map_tex: Texture2D
+static var waypoint_pos := Vector2.ZERO
+static var waypoint_active := false
+static var waypoint_label := ""
 
 var player_pos := Vector3.ZERO
 var _reader_col: VBoxContainer
@@ -44,6 +47,9 @@ func _ready() -> void:
 	var marks := _Marks.new()
 	UIKit.full_rect(marks)
 	marks.player_pos = player_pos
+	marks.wp_active = waypoint_active
+	marks.wp_pos = waypoint_pos
+	marks.wp_label = waypoint_label
 	holder.add_child(marks)
 
 	# Right: tallies and pages.
@@ -129,7 +135,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_J):
+	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_J):
 		get_viewport().set_input_as_handled()
 		UISound.play("back")
 		closed.emit()
@@ -168,6 +174,9 @@ static func map_texture() -> Texture2D:
 
 class _Marks extends Control:
 	var player_pos := Vector3.ZERO
+	var wp_active := false
+	var wp_pos := Vector2.ZERO
+	var wp_label := ""
 
 	func _to_map(x: float, z: float) -> Vector2:
 		return Vector2((x + Frontier.HALF) / (Frontier.HALF * 2.0), (z + Frontier.HALF) / (Frontier.HALF * 2.0)) * size
@@ -186,9 +195,26 @@ class _Marks extends Control:
 			if Journal.discovered.has(id):
 				draw_circle(p, 7.0, Color(0.55, 0.12, 0.06))
 				draw_arc(p, 11.0, 0, TAU, 24, ink, 1.5)
-				draw_string(font, p + Vector2(14, 6), String(s.title).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
+				var title_txt := String(s.title).to_upper()
+				if p.x > size.x - 165.0:
+					draw_string(font, p + Vector2(-180, 6), title_txt, HORIZONTAL_ALIGNMENT_RIGHT, 166, 16, ink)
+				else:
+					draw_string(font, p + Vector2(14, 6), title_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
 			else:
 				draw_string(font, p - Vector2(5, -6), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(ink, 0.6))
+		# Wren's gunsmith bench mark inside Red Hollow.
+		var bench := _to_map(23.0, -22.6)
+		draw_circle(bench, 3.5, Color(0.80, 0.64, 0.38))
+		# Active story waypoint pin.
+		if wp_active:
+			var wp := _to_map(wp_pos.x, wp_pos.y)
+			var pts := PackedVector2Array([wp + Vector2(0, -11), wp + Vector2(9, 0), wp + Vector2(0, 11), wp + Vector2(-9, 0)])
+			draw_colored_polygon(pts, Color(0.95, 0.72, 0.25))
+			draw_arc(wp, 14.0, 0, TAU, 24, Color(0.95, 0.72, 0.25, 0.85), 2.0)
+			if wp_label != "":
+				var lx := wp.x - 180.0 if wp.x > size.x - 180.0 else wp.x + 16.0
+				var al := HORIZONTAL_ALIGNMENT_RIGHT if wp.x > size.x - 180.0 else HORIZONTAL_ALIGNMENT_LEFT
+				draw_string(font, Vector2(lx, wp.y - 12), wp_label.to_upper(), al, 164, 14, Color(0.95, 0.72, 0.25))
 		var pp := _to_map(player_pos.x, player_pos.z)
 		draw_circle(pp, 6.0, Color(0.95, 0.85, 0.55))
 		draw_arc(pp, 6.0, 0, TAU, 20, ink, 2.0)

@@ -15,6 +15,11 @@ func _ready() -> void:
 	UIKit.full_rect(self)
 	theme = UIKit.theme()
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var scrim := ColorRect.new()
+	scrim.color = Color(0.04, 0.03, 0.025, 0.78)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.full_rect(scrim)
+	add_child(scrim)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 0)
 	UIKit.full_rect(root)
@@ -72,18 +77,20 @@ func _ready() -> void:
 		["toggle", "V-Sync", "vsync", "Locks frame rate to your display to avoid tearing."],
 		["slider", "Brightness", "brightness", 0.6, 1.5, 0.02, "Adjust until the lantern-lit mine is dark but readable."],
 		["toggle", "Film grain", "film_grain", "Fine grain over cutscenes and menus."],
+		["toggle", "Motion blur", "motion_blur", "Subtle blur when turning the camera quickly."],
 	]))
 	_pages.append(_page(page_holder, [
 		["slider", "Master volume", "master", 0.0, 1.0, 0.01, "Overall loudness."],
 		["slider", "Music", "music", 0.0, 1.0, 0.01, "The score."],
-		["slider", "Effects", "sfx", 0.0, 1.0, 0.01, "Gunfire, footsteps, the bosses and the interface."],
-		["slider", "Ambience", "ambience", 0.0, 1.0, 0.01, "Wind in the street, the low rumble of the mine."],
-		["slider", "Cinematics", "cinematic", 0.0, 1.0, 0.01, "Sound in cutscenes."],
+		["slider", "Effects", "sfx", 0.0, 1.0, 0.01, "Gunfire, footsteps, impacts and enemies."],
+		["slider", "Voice", "voice", 0.0, 1.0, 0.01, "Spoken dialogue in cutscenes and gameplay."],
+		["slider", "Ambience", "ambience", 0.0, 1.0, 0.01, "Wind, fires, and the low rumble of the mine."],
+		["slider", "Interface", "ui", 0.0, 1.0, 0.01, "Menu ticks, prompts and journal sounds."],
+		["slider", "Cinematics", "cinematic", 0.0, 1.0, 0.01, "Sound effects in cutscenes."],
 	]))
 	_pages.append(_page(page_holder, [
 		["toggle", "Subtitles", "subtitles", "Show spoken lines in cutscenes."],
 		["choice", "Subtitle size", "subtitle_size", ["Small", "Medium", "Large"], "Size of subtitle text."],
-		["toggle", "Aim assist", "aim_assist", "Slows the crosshair slightly over an enemy."],
 	]))
 	_pages.append(_controls_page(page_holder))
 
@@ -282,8 +289,10 @@ func _controls_page(holder: Control) -> Control:
 	list.add_theme_constant_override("separation", 4)
 	scroll.add_child(list)
 	var binds := [
-		["Move", "W A S D"], ["Look", "Mouse"], ["Fire", "Left mouse"], ["Aim down the sights", "Right mouse (hold)"],
-		["Fan the hammer", "F"], ["Pistol-whip parry", "Q"], ["Reload", "R"], ["Inspect revolver", "V"], ["Quickstep / sprint", "Shift"], ["Jump", "Space"], ["Interact", "E"], ["Pause", "Esc"],
+		["Move / Steer horse", "W A S D"], ["Look / Aim", "Mouse"], ["Fire", "Left mouse"], ["Aim down the sights", "Right mouse (hold)"],
+		["Sprint / Horse gallop", "Shift (hold)"], ["Quickstep dodge", "Ctrl / Alt"], ["Jump / Horse jump", "Space"],
+		["Fan the hammer", "F"], ["Pistol-whip parry", "Q"], ["Reload", "R"], ["Inspect revolver", "V"],
+		["Interact / Mount horse", "E"], ["Whistle for horse", "H"], ["Journal & Map", "J"], ["Pause", "Esc"],
 	]
 	for b in binds:
 		var row := PanelContainer.new()

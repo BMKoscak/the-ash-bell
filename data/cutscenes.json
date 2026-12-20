@@ -1,884 +1,884 @@
 {
- "prologue": {
-  "music": "res://audio/red_hollow_theme.wav",
-  "shots": [
-   {
-    "image": "res://assets/cutscenes/prologue_1.jpg",
-    "seconds": 9.0,
-    "zoom": [
-     1.0,
-     1.1
+  "prologue": {
+    "music": "res://audio/red_hollow_theme.wav",
+    "shots": [
+      {
+        "image": "res://assets/cutscenes/prologue_1.jpg",
+        "seconds": 9.0,
+        "zoom": [
+          1.0,
+          1.1
+        ],
+        "pan": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            -0.02,
+            0.0
+          ]
+        ]
+      },
+      {
+        "image": "res://assets/cutscenes/prologue_2.jpg",
+        "seconds": 8.0,
+        "zoom": [
+          1.12,
+          1.02
+        ],
+        "pan": [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "image": "res://assets/cutscenes/prologue_3.jpg",
+        "seconds": 8.0,
+        "zoom": [
+          1.0,
+          1.14
+        ],
+        "pan": [
+          [
+            0.0,
+            0.02
+          ],
+          [
+            0.0,
+            -0.01
+          ]
+        ]
+      },
+      {
+        "image": "res://assets/cutscenes/prologue_4.jpg",
+        "seconds": 11.0,
+        "zoom": [
+          1.02,
+          1.1
+        ],
+        "pan": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      }
     ],
-    "pan": [
-     [
-      0.0,
-      0.0
-     ],
-     [
-      -0.02,
-      0.0
-     ]
-    ]
-   },
-   {
-    "image": "res://assets/cutscenes/prologue_2.jpg",
-    "seconds": 8.0,
-    "zoom": [
-     1.12,
-     1.02
+    "lines": [
+      {
+        "at": 0.9,
+        "for": 2.95,
+        "who": "Eli",
+        "text": "Mara's letter came three days late."
+      },
+      {
+        "at": 4.4,
+        "for": 4.22,
+        "who": "Eli",
+        "text": "\"Don't come,\" it said. \"The bell is wrong.\""
+      },
+      {
+        "at": 9.17,
+        "for": 7.12,
+        "who": "Eli",
+        "text": "Three nights ago my sister walked into the old Tolland mine. Nobody followed her."
+      },
+      {
+        "at": 16.84,
+        "for": 5.12,
+        "who": "Eli",
+        "text": "Last night the chapel bell rang. Nobody was pulling the rope."
+      },
+      {
+        "at": 22.51,
+        "for": 2.7,
+        "who": "Eli",
+        "text": "And the dead got up to listen."
+      }
     ],
-    "pan": [
-     [
-      0.01,
-      0.0
-     ],
-     [
-      0.0,
-      0.0
-     ]
-    ]
-   },
-   {
-    "image": "res://assets/cutscenes/prologue_3.jpg",
-    "seconds": 8.0,
-    "zoom": [
-     1.0,
-     1.14
-    ],
-    "pan": [
-     [
-      0.0,
-      0.02
-     ],
-     [
-      0.0,
-      -0.01
-     ]
-    ]
-   },
-   {
-    "image": "res://assets/cutscenes/prologue_4.jpg",
-    "seconds": 11.0,
-    "zoom": [
-     1.02,
-     1.1
-    ],
-    "pan": [
-     [
-      0.0,
-      0.0
-     ],
-     [
-      0.0,
-      0.0
-     ]
-    ]
-   }
-  ],
-  "lines": [
-   {
-    "at": 1.0,
-    "for": 4.0,
-    "who": "Eli",
-    "text": "Mara's letter came three days late."
-   },
-   {
-    "at": 5.2,
-    "for": 3.4,
-    "who": "Eli",
-    "text": "\"Don't come,\" it said. \"The bell is wrong.\""
-   },
-   {
-    "at": 9.6,
-    "for": 7.0,
-    "who": "Eli",
-    "text": "Three nights ago my sister walked into the old Tolland mine. Nobody followed her."
-   },
-   {
-    "at": 17.4,
-    "for": 6.2,
-    "who": "Eli",
-    "text": "Last night the chapel bell rang. Nobody was pulling the rope."
-   },
-   {
-    "at": 25.6,
-    "for": 3.6,
-    "who": "Eli",
-    "text": "And the dead got up to listen."
-   }
-  ],
-  "card": {
-   "at": 27.5,
-   "for": 6.0,
-   "kicker": "Chapter I",
-   "title": "The Ash Bell",
-   "sub": "Red Hollow, Arizona Territory  ·  1891"
+    "card": {
+      "at": 23.01,
+      "for": 3.3,
+      "kicker": "Chapter I",
+      "title": "The Ash Bell",
+      "sub": "Red Hollow, Arizona Territory  ·  1891"
+    },
+    "length": 26.71,
+    "live": true
   },
-  "length": 34.0,
-  "live": true
- },
- "marshal_reveal": {
-  "shots": [
-   {
-    "image": "res://assets/cutscenes/marshal_reveal_1.jpg",
-    "seconds": 8.0,
-    "zoom": [
-     1.18,
-     1.0
+  "marshal_reveal": {
+    "shots": [
+      {
+        "image": "res://assets/cutscenes/marshal_reveal_1.jpg",
+        "seconds": 8.0,
+        "zoom": [
+          1.18,
+          1.0
+        ],
+        "pan": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      }
     ],
-    "pan": [
-     [
-      0.0,
-      0.0
-     ],
-     [
-      0.0,
-      0.0
-     ]
-    ]
-   }
-  ],
-  "lines": [
-   {
-    "at": 3.4,
-    "for": 5.4,
-    "who": "The Cinder Marshal",
-    "text": "Chapel's closed, stranger. That bell is spoken for."
-   }
-  ],
-  "length": 8.5,
-  "live": true
- },
- "bell_rung": {
-  "music": "res://audio/red_hollow_theme.wav",
-  "music_from": 30.0,
-  "shots": [
-   {
-    "image": "res://assets/cutscenes/bell_rung_1.jpg",
-    "seconds": 7.0,
-    "zoom": [
-     1.0,
-     1.08
+    "lines": [
+      {
+        "at": 2.6,
+        "for": 5.6,
+        "who": "The Cinder Marshal",
+        "text": "Chapel's closed, stranger. That bell is spoken for."
+      }
     ],
-    "pan": [
-     [
-      0.0,
-      0.0
-     ],
-     [
-      0.0,
-      0.01
-     ]
-    ]
-   },
-   {
-    "image": "res://assets/cutscenes/bell_rung_2.jpg",
-    "seconds": 7.0,
-    "zoom": [
-     1.1,
-     1.0
-    ],
-    "pan": [
-     [
-      0.0,
-      0.0
-     ],
-     [
-      0.0,
-      0.0
-     ]
-    ]
-   },
-   {
-    "image": "res://assets/cutscenes/bell_rung_3.jpg",
-    "seconds": 8.0,
-    "zoom": [
-     1.0,
-     1.12
-    ],
-    "pan": [
-     [
-      0.0,
-      0.0
-     ],
-     [
-      0.0,
-      0.0
-     ]
-    ]
-   }
-  ],
-  "lines": [
-   {
-    "at": 7.5,
-    "for": 4.0,
-    "who": "",
-    "text": "Every dead thing in the street folds to ash."
-   },
-   {
-    "at": 15.0,
-    "for": 3.0,
-    "who": "Eli",
-    "text": "Three knocks."
-   },
-   {
-    "at": 18.2,
-    "for": 4.0,
-    "who": "Eli",
-    "text": "Like when we were kids. She's alive."
-   }
-  ],
-  "length": 23.0,
-  "live": true
- },
- "descent": {
-  "music": "res://audio/below_the_red_vein.wav",
-  "shots": [
-   {
-    "image": "res://assets/cutscenes/descent_1.jpg",
-    "seconds": 8.0,
-    "zoom": [
-     1.0,
-     1.1
-    ],
-    "pan": [
-     [
-      0.0,
-      -0.02
-     ],
-     [
-      0.0,
-      0.02
-     ]
-    ]
-   },
-   {
-    "image": "res://assets/cutscenes/descent_2.jpg",
-    "seconds": 9.0,
-    "zoom": [
-     1.08,
-     1.0
-    ],
-    "pan": [
-     [
-      0.0,
-      0.0
-     ],
-     [
-      0.0,
-      0.0
-     ]
-    ]
-   }
-  ],
-  "lines": [
-   {
-    "at": 2.0,
-    "for": 4.6,
-    "who": "Eli",
-    "text": "Whatever rang that bell, it's down here with her."
-   }
-  ],
-  "card": {
-   "at": 9.5,
-   "for": 6.5,
-   "kicker": "Chapter II",
-   "title": "The Red Vein",
-   "sub": "Beneath Red Hollow"
+    "length": 9.0,
+    "live": true
   },
-  "length": 16.5,
-  "live": true
- },
- "foreman_reveal": {
-  "shots": [
-   {
-    "image": "res://assets/cutscenes/foreman_reveal_1.jpg",
-    "seconds": 8.0,
-    "zoom": [
-     1.0,
-     1.15
+  "bell_rung": {
+    "music": "res://audio/red_hollow_theme.wav",
+    "music_from": 30.0,
+    "shots": [
+      {
+        "image": "res://assets/cutscenes/bell_rung_1.jpg",
+        "seconds": 7.0,
+        "zoom": [
+          1.0,
+          1.08
+        ],
+        "pan": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ]
+      },
+      {
+        "image": "res://assets/cutscenes/bell_rung_2.jpg",
+        "seconds": 7.0,
+        "zoom": [
+          1.1,
+          1.0
+        ],
+        "pan": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "image": "res://assets/cutscenes/bell_rung_3.jpg",
+        "seconds": 8.0,
+        "zoom": [
+          1.0,
+          1.12
+        ],
+        "pan": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      }
     ],
-    "pan": [
-     [
-      0.0,
-      0.0
-     ],
-     [
-      0.0,
-      0.0
-     ]
-    ]
-   }
-  ],
-  "lines": [
-   {
-    "at": 1.5,
-    "for": 3.0,
-    "who": "Mara",
-    "text": "Eli! Behind the lamp!"
-   },
-   {
-    "at": 4.8,
-    "for": 3.0,
-    "who": "Mara",
-    "text": "Don't let him ring it!"
-   }
-  ],
-  "length": 8.5,
-  "live": true
- },
- "ending": {
-  "music": "res://audio/mara_is_alive.mp3",
-  "shots": [
-   {
-    "image": "res://assets/cutscenes/ending_1.jpg",
-    "seconds": 8.0,
-    "zoom": [
-     1.0,
-     1.08
+    "lines": [
+      {
+        "at": 4.8,
+        "for": 3.2,
+        "who": "",
+        "text": "Every dead thing in the street folds to ash."
+      },
+      {
+        "at": 9.8,
+        "for": 1.7,
+        "who": "Eli",
+        "text": "Three knocks."
+      },
+      {
+        "at": 11.9,
+        "for": 3.9,
+        "who": "Eli",
+        "text": "Like when we were kids. She's alive."
+      }
     ],
-    "pan": [
-     [
-      0.0,
-      0.0
-     ],
-     [
-      0.0,
-      0.0
-     ]
-    ]
-   },
-   {
-    "image": "res://assets/cutscenes/ending_2.jpg",
-    "seconds": 10.0,
-    "zoom": [
-     1.1,
-     1.0
-    ],
-    "pan": [
-     [
-      0.0,
-      0.0
-     ],
-     [
-      0.0,
-      0.0
-     ]
-    ]
-   },
-   {
-    "image": "res://assets/cutscenes/ending_3.jpg",
-    "seconds": 12.0,
-    "zoom": [
-     1.0,
-     1.15
-    ],
-    "pan": [
-     [
-      0.0,
-      0.0
-     ],
-     [
-      0.0,
-      0.0
-     ]
-    ]
-   }
-  ],
-  "lines": [
-   {
-    "at": 1.5,
-    "for": 2.4,
-    "who": "Mara",
-    "text": "You came."
-   },
-   {
-    "at": 4.2,
-    "for": 2.8,
-    "who": "Eli",
-    "text": "You told me not to."
-   },
-   {
-    "at": 8.4,
-    "for": 4.6,
-    "who": "Mara",
-    "text": "This was in the Foreman's hand. Same mark as the chapel bell."
-   },
-   {
-    "at": 13.4,
-    "for": 5.2,
-    "who": "Mara",
-    "text": "It isn't under the town, Eli. It's under the town that was here first."
-   },
-   {
-    "at": 19.5,
-    "for": 3.5,
-    "who": "",
-    "text": "Somewhere deep in the rock, a bell rings once."
-   }
-  ],
-  "card": {
-   "at": 23.0,
-   "for": 5.5,
-   "kicker": "Next",
-   "title": "Lights in Red Hollow"
+    "length": 17.0,
+    "live": true
   },
-  "length": 29.0,
-  "live": true
- },
- "lights_intro": {
-  "music": "res://audio/ash_on_the_wind.ogg",
-  "shots": [],
-  "live": true,
-  "length": 33.0,
-  "lines": [
-   {
-    "at": 2.0,
-    "for": 4.5,
-    "who": "Mara",
-    "text": "Every window's dark. They've stopped lighting the lamps."
-   },
-   {
-    "at": 6.9,
-    "for": 4.1,
-    "who": "Wren",
-    "text": "Hey! Up here! You two walked out of that mine?"
-   },
-   {
-    "at": 11.2,
-    "for": 3.9,
-    "who": "Eli",
-    "text": "Most of the way. Who's left?"
-   },
-   {
-    "at": 15.3,
-    "for": 6.0,
-    "who": "Wren",
-    "text": "Fourteen of us, holed up in the telegraph office. The dead come out when the lamps go dark."
-   },
-   {
-    "at": 21.5,
-    "for": 6.2,
-    "who": "Wren",
-    "text": "Light the three signal fires on Main Street. Folks see all three, they'll know it's safe to run."
-   },
-   {
-    "at": 27.9,
-    "for": 3.3,
-    "who": "Mara",
-    "text": "I'll keep the wire warm. Go on, Eli."
-   }
-  ]
- },
- "undertaker_reveal": {
-  "shots": [],
-  "live": true,
-  "length": 13.6,
-  "lines": [
-   {
-    "at": 1.0,
-    "for": 7.2,
-    "who": "The Undertaker",
-    "text": "Every night I put them back in the ground. Every night they climb out again."
-   },
-   {
-    "at": 8.5,
-    "for": 5.0,
-    "who": "The Undertaker",
-    "text": "But you'll lie still. I think you'll lie still for me."
-   }
-  ]
- },
- "crypt_opens": {
-  "music": "res://audio/mara_is_alive.mp3",
-  "shots": [],
-  "live": true,
-  "length": 35.0,
-  "lines": [
-   {
-    "at": 2.6,
-    "for": 3.6,
-    "who": "Mara",
-    "text": "Eli. The chapel floor. It's moving."
-   },
-   {
-    "at": 15.2,
-    "for": 3.7,
-    "who": "Eli",
-    "text": "That's no crypt. That's a road."
-   },
-   {
-    "at": 19.0,
-    "for": 2.6,
-    "who": "Mara",
-    "text": "Under the town that was here first."
-   },
-   {
-    "at": 23.2,
-    "for": 3.6,
-    "who": "Wren",
-    "text": "Whatever's down there... it just knocked."
-   }
-  ],
-  "card": {
-   "at": 28.0,
-   "for": 6.0,
-   "kicker": "End of Act I",
-   "title": "The Town Beneath"
+  "descent": {
+    "music": "res://audio/below_the_red_vein.wav",
+    "shots": [
+      {
+        "image": "res://assets/cutscenes/descent_1.jpg",
+        "seconds": 8.0,
+        "zoom": [
+          1.0,
+          1.1
+        ],
+        "pan": [
+          [
+            0.0,
+            -0.02
+          ],
+          [
+            0.0,
+            0.02
+          ]
+        ]
+      },
+      {
+        "image": "res://assets/cutscenes/descent_2.jpg",
+        "seconds": 9.0,
+        "zoom": [
+          1.08,
+          1.0
+        ],
+        "pan": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      }
+    ],
+    "lines": [
+      {
+        "at": 1.6,
+        "for": 4.0,
+        "who": "Eli",
+        "text": "Whatever rang that bell, it's down here with her."
+      }
+    ],
+    "card": {
+      "at": 4.6,
+      "for": 3.3,
+      "kicker": "Chapter II",
+      "title": "The Red Vein",
+      "sub": "Beneath Red Hollow"
+    },
+    "length": 8.3,
+    "live": true
+  },
+  "foreman_reveal": {
+    "shots": [
+      {
+        "image": "res://assets/cutscenes/foreman_reveal_1.jpg",
+        "seconds": 8.0,
+        "zoom": [
+          1.0,
+          1.15
+        ],
+        "pan": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      }
+    ],
+    "lines": [
+      {
+        "at": 1.2,
+        "for": 2.3,
+        "who": "Mara",
+        "text": "Eli! Behind the lamp!"
+      },
+      {
+        "at": 3.9,
+        "for": 2.0,
+        "who": "Mara",
+        "text": "Don't let him ring it!"
+      }
+    ],
+    "length": 7.2,
+    "live": true
+  },
+  "ending": {
+    "music": "res://audio/mara_is_alive.mp3",
+    "shots": [
+      {
+        "image": "res://assets/cutscenes/ending_1.jpg",
+        "seconds": 8.0,
+        "zoom": [
+          1.0,
+          1.08
+        ],
+        "pan": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "image": "res://assets/cutscenes/ending_2.jpg",
+        "seconds": 10.0,
+        "zoom": [
+          1.1,
+          1.0
+        ],
+        "pan": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "image": "res://assets/cutscenes/ending_3.jpg",
+        "seconds": 12.0,
+        "zoom": [
+          1.0,
+          1.15
+        ],
+        "pan": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      }
+    ],
+    "lines": [
+      {
+        "at": 1.2,
+        "for": 2.4,
+        "who": "Mara",
+        "text": "You came."
+      },
+      {
+        "at": 4.1,
+        "for": 1.8,
+        "who": "Eli",
+        "text": "You told me not to."
+      },
+      {
+        "at": 6.6,
+        "for": 4.65,
+        "who": "Mara",
+        "text": "This was in the Foreman's hand. Same mark as the chapel bell."
+      },
+      {
+        "at": 11.75,
+        "for": 5.35,
+        "who": "Mara",
+        "text": "It isn't under the town, Eli. It's under the town that was here first."
+      },
+      {
+        "at": 17.7,
+        "for": 2.8,
+        "who": "",
+        "text": "Somewhere deep in the rock, a bell rings once."
+      }
+    ],
+    "card": {
+      "at": 19.1,
+      "for": 3.3,
+      "kicker": "Next",
+      "title": "Lights in Red Hollow"
+    },
+    "length": 22.8,
+    "live": true
+  },
+  "lights_intro": {
+    "music": "res://audio/ash_on_the_wind.ogg",
+    "shots": [],
+    "live": true,
+    "length": 35.03,
+    "lines": [
+      {
+        "at": 1.0,
+        "for": 4.82,
+        "who": "Mara",
+        "text": "Every window's dark. They've stopped lighting the lamps."
+      },
+      {
+        "at": 6.37,
+        "for": 4.42,
+        "who": "Wren",
+        "text": "Hey! Up here! You two walked out of that mine?"
+      },
+      {
+        "at": 11.34,
+        "for": 4.18,
+        "who": "Eli",
+        "text": "Most of the way. Who's left?"
+      },
+      {
+        "at": 16.07,
+        "for": 6.34,
+        "who": "Wren",
+        "text": "Fourteen of us, holed up in the telegraph office. The dead come out when the lamps go dark."
+      },
+      {
+        "at": 22.96,
+        "for": 6.5,
+        "who": "Wren",
+        "text": "Light the three signal fires on Main Street. Folks see all three, they'll know it's safe to run."
+      },
+      {
+        "at": 30.01,
+        "for": 3.62,
+        "who": "Mara",
+        "text": "I'll keep the wire warm. Go on, Eli."
+      }
+    ]
+  },
+  "undertaker_reveal": {
+    "shots": [],
+    "live": true,
+    "length": 15.79,
+    "lines": [
+      {
+        "at": 1.0,
+        "for": 7.54,
+        "who": "The Undertaker",
+        "text": "Every night I put them back in the ground. Every night they climb out again."
+      },
+      {
+        "at": 9.09,
+        "for": 5.3,
+        "who": "The Undertaker",
+        "text": "But you'll lie still. I think you'll lie still for me."
+      }
+    ]
+  },
+  "crypt_opens": {
+    "music": "res://audio/mara_is_alive.mp3",
+    "shots": [],
+    "live": true,
+    "length": 19.55,
+    "lines": [
+      {
+        "at": 1.6,
+        "for": 3.94,
+        "who": "Mara",
+        "text": "Eli. The chapel floor. It's moving."
+      },
+      {
+        "at": 6.09,
+        "for": 4.02,
+        "who": "Eli",
+        "text": "That's no crypt. That's a road."
+      },
+      {
+        "at": 10.66,
+        "for": 2.9,
+        "who": "Mara",
+        "text": "Under the town that was here first."
+      },
+      {
+        "at": 14.11,
+        "for": 3.94,
+        "who": "Wren",
+        "text": "Whatever's down there... it just knocked."
+      }
+    ],
+    "card": {
+      "at": 15.85,
+      "for": 3.3,
+      "kicker": "End of Act I",
+      "title": "The Town Beneath"
+    }
+  },
+  "cinder_rest_intro": {
+    "music": "res://audio/the_red_vein.ogg",
+    "shots": [],
+    "live": true,
+    "length": 19.85,
+    "lines": [
+      {
+        "at": 1.6,
+        "for": 2.9,
+        "who": "Mara",
+        "text": "Eli... it's Red Hollow."
+      },
+      {
+        "at": 5.05,
+        "for": 5.82,
+        "who": "Eli",
+        "text": "Same street. Same chapel. Nobody's walked it in a hundred years."
+      },
+      {
+        "at": 11.42,
+        "for": 2.86,
+        "who": "Mara",
+        "text": "Older than that. Read the sign."
+      },
+      {
+        "at": 14.83,
+        "for": 3.52,
+        "who": "Mara",
+        "text": "I'll map it from the stair. You find out who lived here."
+      }
+    ],
+    "card": {
+      "at": 16.15,
+      "for": 3.3,
+      "kicker": "Chapter IV",
+      "title": "Cinder Rest"
+    }
+  },
+  "choir_chapel": {
+    "music": "res://audio/mara_is_alive.mp3",
+    "shots": [],
+    "live": true,
+    "length": 19.83,
+    "lines": [
+      {
+        "at": 1.6,
+        "for": 3.62,
+        "who": "Mara",
+        "text": "Fresh wax. Somebody lit these tonight."
+      },
+      {
+        "at": 5.77,
+        "for": 3.62,
+        "who": "Eli",
+        "text": "Hymnal's open. Somebody comes down here to pray."
+      },
+      {
+        "at": 9.94,
+        "for": 4.82,
+        "who": "Mara",
+        "text": "Eli. That coat. That's Father Sandoval's coat."
+      },
+      {
+        "at": 15.31,
+        "for": 3.02,
+        "who": "Eli",
+        "text": "Then the Father's got some explaining to do."
+      }
+    ],
+    "card": {
+      "at": 16.13,
+      "for": 3.3,
+      "kicker": "End of Chapter IV",
+      "title": "The Choir"
+    }
+  },
+  "choir_intro": {
+    "music": "res://audio/the_red_vein.ogg",
+    "shots": [],
+    "live": true,
+    "length": 22.69,
+    "lines": [
+      {
+        "at": 1.6,
+        "for": 1.88,
+        "who": "Mara",
+        "text": "Down. Lanterns."
+      },
+      {
+        "at": 4.03,
+        "for": 4.82,
+        "who": "Eli",
+        "text": "They're not dead. Those are Red Hollow faces under those hoods."
+      },
+      {
+        "at": 9.4,
+        "for": 5.82,
+        "who": "Mara",
+        "text": "Then don't shoot unless you have to. If one of them rings that hand-bell, they all come."
+      },
+      {
+        "at": 15.77,
+        "for": 5.42,
+        "who": "Eli",
+        "text": "Their book, their roll, whatever they keep down here. I want names."
+      }
+    ],
+    "card": {
+      "at": 18.99,
+      "for": 3.3,
+      "kicker": "Chapter V",
+      "title": "The Choir"
+    }
+  },
+  "cantor_reveal": {
+    "music": "",
+    "shots": [],
+    "live": true,
+    "length": 20.95,
+    "lines": [
+      {
+        "at": 0.9,
+        "for": 5.42,
+        "who": "The Cantor",
+        "text": "Listen, scout. Every grave in this town is in tune."
+      },
+      {
+        "at": 6.87,
+        "for": 4.22,
+        "who": "The Cantor",
+        "text": "Sandoval kept the door. I keep the time."
+      },
+      {
+        "at": 11.64,
+        "for": 2.74,
+        "who": "The Cantor",
+        "text": "Rise. And keep time."
+      },
+      {
+        "at": 14.93,
+        "for": 4.52,
+        "who": "Eli",
+        "text": "I never could carry a tune."
+      }
+    ],
+    "card": {
+      "at": 17.25,
+      "for": 3.3,
+      "kicker": "The Hollow Choir",
+      "title": "The Cantor"
+    }
+  },
+  "choir_roll": {
+    "music": "res://audio/mara_is_alive.mp3",
+    "shots": [],
+    "live": true,
+    "length": 20.45,
+    "lines": [
+      {
+        "at": 0.9,
+        "for": 4.02,
+        "who": "Mara",
+        "text": "Eleven names. Half the pews in Red Hollow."
+      },
+      {
+        "at": 5.47,
+        "for": 6.32,
+        "who": "Mara",
+        "text": "And here. Tomas Sandoval. Keeper of the Door. In his own hand."
+      },
+      {
+        "at": 12.34,
+        "for": 3.39,
+        "who": "Eli",
+        "text": "Twenty years he's stood in that pulpit over us."
+      },
+      {
+        "at": 16.28,
+        "for": 2.67,
+        "who": "Eli",
+        "text": "Then we go up. Tonight."
+      }
+    ],
+    "card": {
+      "at": 16.75,
+      "for": 3.3,
+      "kicker": "End of Chapter V",
+      "title": "Sandoval's Confession"
+    }
+  },
+  "confession_intro": {
+    "music": "res://audio/mara_is_alive.mp3",
+    "shots": [],
+    "live": true,
+    "length": 20.23,
+    "lines": [
+      {
+        "at": 0.9,
+        "for": 3.92,
+        "who": "Father Sandoval",
+        "text": "You went down. Of course you went down."
+      },
+      {
+        "at": 5.37,
+        "for": 3.72,
+        "who": "Mara",
+        "text": "We found the roll, Father. Your name is on it."
+      },
+      {
+        "at": 9.64,
+        "for": 4.22,
+        "who": "Father Sandoval",
+        "text": "Then you'd better hear the rest of it. Before they come."
+      },
+      {
+        "at": 14.41,
+        "for": 4.32,
+        "who": "Eli",
+        "text": "Talk fast, Father. I've got six rounds and no patience."
+      }
+    ],
+    "card": {
+      "at": 16.53,
+      "for": 3.3,
+      "kicker": "Chapter VI",
+      "title": "Sandoval's Confession"
+    }
+  },
+  "sandoval_confession": {
+    "music": "",
+    "shots": [],
+    "live": true,
+    "length": 41.0,
+    "lines": [
+      {
+        "at": 1.0,
+        "for": 5.72,
+        "who": "Father Sandoval",
+        "text": "Twenty years ago I wore their oxblood. I sang in that chapel down there."
+      },
+      {
+        "at": 7.27,
+        "for": 9.02,
+        "who": "Father Sandoval",
+        "text": "When the Bell woke the first time, it took the whole town. We built Red Hollow on top of the ash to keep it sleeping."
+      },
+      {
+        "at": 16.84,
+        "for": 8.12,
+        "who": "Father Sandoval",
+        "text": "I kept the crypt shut. I lied to every soul in this town, every Sunday, for twenty years."
+      },
+      {
+        "at": 25.51,
+        "for": 2.05,
+        "who": "Eli",
+        "text": "And now the door's open."
+      },
+      {
+        "at": 28.11,
+        "for": 6.22,
+        "who": "Father Sandoval",
+        "text": "They'll come for me tonight. A choir does not forgive the one who stopped singing."
+      },
+      {
+        "at": 34.88,
+        "for": 4.72,
+        "who": "Mara",
+        "text": "Then we hold the town. Wren has her lamps. Eli has his gun."
+      }
+    ]
+  },
+  "precentor_reveal": {
+    "music": "",
+    "shots": [],
+    "live": true,
+    "length": 17.3,
+    "lines": [
+      {
+        "at": 0.9,
+        "for": 5.52,
+        "who": "The Precentor",
+        "text": "Brother Sandoval. You left the hymn unfinished."
+      },
+      {
+        "at": 6.97,
+        "for": 3.22,
+        "who": "Father Sandoval",
+        "text": "I finished with it, Abram. Go back down."
+      },
+      {
+        "at": 10.74,
+        "for": 2.88,
+        "who": "The Precentor",
+        "text": "Then we will sing it over you."
+      },
+      {
+        "at": 14.17,
+        "for": 1.63,
+        "who": "The Precentor",
+        "text": "All voices!"
+      }
+    ],
+    "card": {
+      "at": 13.6,
+      "for": 3.3,
+      "kicker": "The Hollow Choir",
+      "title": "The Precentor"
+    }
+  },
+  "confession_end": {
+    "music": "",
+    "shots": [],
+    "live": true,
+    "length": 28.08,
+    "lines": [
+      {
+        "at": 0.9,
+        "for": 5.32,
+        "who": "Father Sandoval",
+        "text": "There's one more door. Under Tolland's foundry, sealed with their mark."
+      },
+      {
+        "at": 6.77,
+        "for": 5.42,
+        "who": "Father Sandoval",
+        "text": "This is the key I swore I'd throw down a well. I never could."
+      },
+      {
+        "at": 12.74,
+        "for": 1.7,
+        "who": "Eli",
+        "text": "What's behind it?"
+      },
+      {
+        "at": 14.99,
+        "for": 4.82,
+        "who": "Mara",
+        "text": "The Bell's tongue. Father wrote it in the margin, twenty years ago."
+      },
+      {
+        "at": 20.36,
+        "for": 6.22,
+        "who": "Father Sandoval",
+        "text": "Listen. It's ringing again. Somewhere east, in the dark."
+      }
+    ],
+    "card": {
+      "at": 24.38,
+      "for": 3.3,
+      "kicker": "End of Chapter VI",
+      "title": "To the Foundry"
+    }
   }
- },
- "cinder_rest_intro": {
-  "music": "res://audio/the_red_vein.ogg",
-  "shots": [],
-  "live": true,
-  "length": 32.5,
-  "lines": [
-   {
-    "at": 3.0,
-    "for": 3.8,
-    "who": "Mara",
-    "text": "Eli... it's Red Hollow."
-   },
-   {
-    "at": 10.5,
-    "for": 4.2,
-    "who": "Eli",
-    "text": "Same street. Same chapel. Nobody's walked it in a hundred years."
-   },
-   {
-    "at": 17.0,
-    "for": 3.8,
-    "who": "Mara",
-    "text": "Older than that. Read the sign."
-   },
-   {
-    "at": 26.2,
-    "for": 4.4,
-    "who": "Mara",
-    "text": "I'll map it from the stair. You find out who lived here."
-   }
-  ],
-  "card": {
-   "at": 0.6,
-   "for": 5.0,
-   "kicker": "Chapter IV",
-   "title": "Cinder Rest"
-  }
- },
- "choir_chapel": {
-  "music": "res://audio/mara_is_alive.mp3",
-  "shots": [],
-  "live": true,
-  "length": 32.5,
-  "lines": [
-   {
-    "at": 2.2,
-    "for": 3.6,
-    "who": "Mara",
-    "text": "Fresh wax. Somebody lit these tonight."
-   },
-   {
-    "at": 9.0,
-    "for": 3.4,
-    "who": "Eli",
-    "text": "Hymnal's open. Somebody comes down here to pray."
-   },
-   {
-    "at": 16.4,
-    "for": 4.0,
-    "who": "Mara",
-    "text": "Eli. That coat. That's Father Sandoval's coat."
-   },
-   {
-    "at": 23.5,
-    "for": 3.6,
-    "who": "Eli",
-    "text": "Then the Father's got some explaining to do."
-   }
-  ],
-  "card": {
-   "at": 27.0,
-   "for": 5.5,
-   "kicker": "End of Chapter IV",
-   "title": "The Choir"
-  }
- },
- "choir_intro": {
-  "music": "res://audio/the_red_vein.ogg",
-  "shots": [],
-  "live": true,
-  "length": 30.5,
-  "lines": [
-   {
-    "at": 2.5,
-    "for": 3.0,
-    "who": "Mara",
-    "text": "Down. Lanterns."
-   },
-   {
-    "at": 9.5,
-    "for": 4.4,
-    "who": "Eli",
-    "text": "They're not dead. Those are Red Hollow faces under those hoods."
-   },
-   {
-    "at": 16.5,
-    "for": 5.0,
-    "who": "Mara",
-    "text": "Then don't shoot unless you have to. If one of them rings that hand-bell, they all come."
-   },
-   {
-    "at": 24.2,
-    "for": 4.4,
-    "who": "Eli",
-    "text": "Their book, their roll, whatever they keep down here. I want names."
-   }
-  ],
-  "card": {
-   "at": 0.6,
-   "for": 5.0,
-   "kicker": "Chapter V",
-   "title": "The Choir"
-  }
- },
- "cantor_reveal": {
-  "music": "",
-  "shots": [],
-  "live": true,
-  "length": 24.5,
-  "lines": [
-   {
-    "at": 1.5,
-    "for": 4.6,
-    "who": "The Cantor",
-    "text": "Listen, scout. Every grave in this town is in tune."
-   },
-   {
-    "at": 8.0,
-    "for": 4.0,
-    "who": "The Cantor",
-    "text": "Sandoval kept the door. I keep the time."
-   },
-   {
-    "at": 13.4,
-    "for": 3.2,
-    "who": "The Cantor",
-    "text": "Rise. And keep time."
-   },
-   {
-    "at": 19.0,
-    "for": 3.6,
-    "who": "Eli",
-    "text": "I never could carry a tune."
-   }
-  ],
-  "card": {
-   "at": 19.5,
-   "for": 4.5,
-   "kicker": "The Hollow Choir",
-   "title": "The Cantor"
-  }
- },
- "choir_roll": {
-  "music": "res://audio/mara_is_alive.mp3",
-  "shots": [],
-  "live": true,
-  "length": 30.5,
-  "lines": [
-   {
-    "at": 2.0,
-    "for": 4.0,
-    "who": "Mara",
-    "text": "Eleven names. Half the pews in Red Hollow."
-   },
-   {
-    "at": 9.0,
-    "for": 4.2,
-    "who": "Mara",
-    "text": "And here. Tomas Sandoval. Keeper of the Door. In his own hand."
-   },
-   {
-    "at": 16.5,
-    "for": 4.0,
-    "who": "Eli",
-    "text": "Twenty years he's stood in that pulpit over us."
-   },
-   {
-    "at": 23.0,
-    "for": 3.4,
-    "who": "Eli",
-    "text": "Then we go up. Tonight."
-   }
-  ],
-  "card": {
-   "at": 26.0,
-   "for": 4.5,
-   "kicker": "End of Chapter V",
-   "title": "Sandoval's Confession"
-  }
- },
- "confession_intro": {
-  "music": "res://audio/mara_is_alive.mp3",
-  "shots": [],
-  "live": true,
-  "length": 30.0,
-  "lines": [
-   {
-    "at": 2.0,
-    "for": 4.2,
-    "who": "Father Sandoval",
-    "text": "You went down. Of course you went down."
-   },
-   {
-    "at": 9.0,
-    "for": 4.0,
-    "who": "Mara",
-    "text": "We found the roll, Father. Your name is on it."
-   },
-   {
-    "at": 16.0,
-    "for": 4.5,
-    "who": "Father Sandoval",
-    "text": "Then you'd better hear the rest of it. Before they come."
-   },
-   {
-    "at": 23.0,
-    "for": 4.6,
-    "who": "Eli",
-    "text": "Talk fast, Father. I've got six rounds and no patience."
-   }
-  ],
-  "card": {
-   "at": 0.6,
-   "for": 5.0,
-   "kicker": "Chapter VI",
-   "title": "Sandoval's Confession"
-  }
- },
- "sandoval_confession": {
-  "music": "",
-  "shots": [],
-  "live": true,
-  "length": 42.0,
-  "lines": [
-   {
-    "at": 1.0,
-    "for": 6.0,
-    "who": "Father Sandoval",
-    "text": "Twenty years ago I wore their oxblood. I sang in that chapel down there."
-   },
-   {
-    "at": 8.0,
-    "for": 9.3,
-    "who": "Father Sandoval",
-    "text": "When the Bell woke the first time, it took the whole town. We built Red Hollow on top of the ash to keep it sleeping."
-   },
-   {
-    "at": 17.5,
-    "for": 8.0,
-    "who": "Father Sandoval",
-    "text": "I kept the crypt shut. I lied to every soul in this town, every Sunday, for twenty years."
-   },
-   {
-    "at": 25.6,
-    "for": 2.4,
-    "who": "Eli",
-    "text": "And now the door's open."
-   },
-   {
-    "at": 29.6,
-    "for": 6.5,
-    "who": "Father Sandoval",
-    "text": "They'll come for me tonight. A choir does not forgive the one who stopped singing."
-   },
-   {
-    "at": 36.2,
-    "for": 5.0,
-    "who": "Mara",
-    "text": "Then we hold the town. Wren has her lamps. Eli has his gun."
-   }
-  ]
- },
- "precentor_reveal": {
-  "music": "",
-  "shots": [],
-  "live": true,
-  "length": 22.5,
-  "lines": [
-   {
-    "at": 1.5,
-    "for": 5.8,
-    "who": "The Precentor",
-    "text": "Brother Sandoval. You left the hymn unfinished."
-   },
-   {
-    "at": 8.0,
-    "for": 3.5,
-    "who": "Father Sandoval",
-    "text": "I finished with it, Abram. Go back down."
-   },
-   {
-    "at": 13.2,
-    "for": 3.2,
-    "who": "The Precentor",
-    "text": "Then we will sing it over you."
-   },
-   {
-    "at": 18.6,
-    "for": 2.4,
-    "who": "The Precentor",
-    "text": "All voices!"
-   }
-  ],
-  "card": {
-   "at": 17.8,
-   "for": 4.5,
-   "kicker": "The Hollow Choir",
-   "title": "The Precentor"
-  }
- },
- "confession_end": {
-  "music": "",
-  "shots": [],
-  "live": true,
-  "length": 34.0,
-  "lines": [
-   {
-    "at": 1.0,
-    "for": 5.6,
-    "who": "Father Sandoval",
-    "text": "There's one more door. Under Tolland's foundry, sealed with their mark."
-   },
-   {
-    "at": 7.5,
-    "for": 5.7,
-    "who": "Father Sandoval",
-    "text": "This is the key I swore I'd throw down a well. I never could."
-   },
-   {
-    "at": 14.0,
-    "for": 2.4,
-    "who": "Eli",
-    "text": "What's behind it?"
-   },
-   {
-    "at": 18.5,
-    "for": 5.1,
-    "who": "Mara",
-    "text": "The Bell's tongue. Father wrote it in the margin, twenty years ago."
-   },
-   {
-    "at": 25.0,
-    "for": 6.5,
-    "who": "Father Sandoval",
-    "text": "Listen. It's ringing again. Somewhere east, in the dark."
-   }
-  ],
-  "card": {
-   "at": 29.0,
-   "for": 4.5,
-   "kicker": "End of Chapter VI",
-   "title": "To the Foundry"
-  }
- }
 }

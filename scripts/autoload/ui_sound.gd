@@ -20,7 +20,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in 6:
 		var p := AudioStreamPlayer.new()
-		p.bus = "SFX"
+		p.bus = "UI"
 		add_child(p)
 		_players.append(p)
 	for k in SOUNDS:
@@ -44,6 +44,12 @@ func play(id: String, volume_db: float = -6.0) -> void:
 			p.pitch_scale = randf_range(0.97, 1.03) if id == "hover" else 1.0
 			p.play()
 			return
+	# All voices busy: steal the first slot so rapid confirmations never go silent.
+	var steal := _players[0]
+	steal.stream = _streams[id]
+	steal.volume_db = volume_db
+	steal.pitch_scale = randf_range(0.97, 1.03) if id == "hover" else 1.0
+	steal.play()
 
 
 ## Suppress hover ticks while a screen grabs initial focus.

@@ -236,7 +236,7 @@ func _spot(id: String, kind_job: String, pos: Vector3, variant: String, glint :=
 		g.position.y = 0.4
 		g.name = "Glint"
 		n.add_child(g)
-	spots.append({"id": id, "job": kind_job, "pos": pos, "node": n, "phase": randf() * TAU})
+	spots.append({"id": id, "job": kind_job, "pos": pos, "node": n, "glint": n.get_node_or_null("Glint"), "phase": randf() * TAU})
 
 
 func prompt() -> Array:
@@ -547,10 +547,15 @@ func _process(delta: float) -> void:
 		if flat < reach and absf(pp.y - s.pos.y) < 4.0 and flat < best + (reach - REACH):
 			best = flat - (reach - REACH)
 			focus = i
-		var g := (s.node as Node3D).get_node_or_null("Glint") as Sprite3D
+		var d2 := pp.distance_squared_to(s.pos)
+		var g: Sprite3D = s.get("glint")
 		if g:
-			var d := pp.distance_to(s.pos)
-			g.modulate.a = (0.35 + 0.55 * pow(maxf(0.0, sin(t * 1.9 + s.phase)), 4.0)) * clampf(1.0 - (d - 8.0) / 40.0, 0.0, 1.0)
+			if d2 < 48.0 * 48.0:
+				g.visible = true
+				var d := sqrt(d2)
+				g.modulate.a = (0.35 + 0.55 * pow(maxf(0.0, sin(t * 1.9 + s.phase)), 4.0)) * clampf(1.0 - (d - 8.0) / 40.0, 0.0, 1.0)
+			elif g.visible:
+				g.visible = false
 	_tick -= delta
 	if _tick > 0.0:
 		return

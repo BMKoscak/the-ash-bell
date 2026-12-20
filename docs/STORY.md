@@ -3,20 +3,20 @@
 Target: about 30 hours for a full playthrough. Roughly 20 hours of main story across 14
 chapters, plus about 10 hours of side jobs, bounties, exploration and secrets.
 
-Chapters I and II are built and playable. Everything below them is the plan they get
+Chapters I through VI are built and playable. Everything below them is the plan they get
 built from.
 
 ---
 
 ## Premise
 
-Nevada territory, 1891. Red Hollow is a silver town that dug too deep. Under the Tolland
+Arizona Territory, 1891. Red Hollow is a silver town that dug too deep. Under the Tolland
 mine lies an older town nobody remembers building. Under that lies the Bell.
 
 The Bell does not ring for the living. Every toll raises the dead within earshot, and
 they come to listen. Someone has been ringing it.
 
-Eli Vance came to Red Hollow because his sister Mara wrote him a letter telling him not
+Eli Harlan came to Red Hollow because his sister Mara wrote him a letter telling him not
 to. By the end of Chapter II he has her back. The town is still dying, and the Bell has
 rung again, somewhere deep in the rock.
 
@@ -29,22 +29,22 @@ rung again, somewhere deep in the rock.
 - **The risen keep a shape of what they were.** A marshal still enforces the law; a miner
   still digs. Bosses are the ones who held on hardest.
 - **Ash and three knocks.** The dead turn to ash when a bell they serve is silenced. Three
-  knocks is the Vance family signal and the game's recurring motif: Eli's revolver can
+  knocks is the Harlan family signal and the game's recurring motif: Eli's revolver can
   fan three shots, the ending of each act lands on three tolls.
 - **The revolver.** Eli's Colt was their father's. Its cylinder is cinder silver, which is
   why it hurts the dead. Late in the game it starts to hum when a bell is near.
 
 ## Cast
 
-- **Eli Vance.** Ex-army scout, quiet, tired, funny when he has to be. He came for
+- **Eli Harlan.** Ex-army scout, quiet, tired, funny when he has to be. He came for
   his sister and keeps staying for the town.
-- **Mara Vance.** Younger sister, a surveyor's assistant who reads rock and old maps
+- **Mara Harlan.** Younger sister, a surveyor's assistant who reads rock and old maps
   better than anyone. She has been underground three days and came back knowing things.
 - **The Cinder Marshal (boss, Ch. I).** Red Hollow's first lawman, risen to guard the
   chapel bell.
 - **The Bell-Wraith Foreman (boss, Ch. II).** Ran the Tolland night shift, the one that
   broke into the old town.
-- **Father Aurelio Sandoval.** Red Hollow's priest. He knows exactly what the chapel bell
+- **Father Tomas Sandoval.** Red Hollow's priest. He knows exactly what the chapel bell
   is, and he has been lying about it for twenty years.
 - **Silas Tolland.** Owner of the mine, three towns and a railroad spur. He wants
   the Bell's metal, not its power. That makes him more dangerous than the cult.
@@ -78,7 +78,7 @@ bell himself, and the dead fold to ash. Three knocks answer from below.
 **2. The Red Vein** *(built)*. Down the Tolland mine. The Foreman. Mara in the lift cage.
 She has a cinder-silver token with the Mark: "It's under the town that was here first."
 
-**3. Lights in Red Hollow** *(new; ~1.5 h)*. The hub opens. The town is half dead, half
+**3. Lights in Red Hollow** *(built)*. The hub opens. The town is half dead, half
 barricaded. Wren gets the telegraph and the arc lamps working; Eli clears the streets at
 night so the survivors can come out. Father Sandoval refuses to open the chapel crypt.
 Side jobs unlock here: bounties posted at the sheriff's office, Wren's upgrade bench,
@@ -88,16 +88,16 @@ he could not bear to burn them.
 
 ## Act II: The Town Beneath
 
-**4. Cinder Rest** *(~1.5 h, built in 1.9)*. Under the crypt: a whole town, buried whole, streets and
+**4. Cinder Rest** *(built)*. Under the crypt: a whole town, buried whole, streets and
 houses intact, preserved in ash. It looks like Red Hollow. It is older than Red Hollow.
 Mara maps it; Eli clears it. The first living cultists of the Hollow Choir appear.
 
-**5. The Choir** *(~1.5 h)*. The cult's chapel in Cinder Rest is still in use. Fresh
+**5. The Choir** *(built)*. The cult's chapel in Cinder Rest is still in use. Fresh
 candles. Fresh hymnals. Somebody in Red Hollow comes down here to pray. A stealth-heavy
 chapter: the Choir is human and can be avoided, or talked past, or shot.
 *Boss: The Cantor,* who conducts the dead with a tuning fork made from bell metal.
 
-**6. Sandoval's Confession** *(~1.5 h)*. Back up top. Sandoval admits he was a Choir
+**6. Sandoval's Confession** *(built)*. Back up top. Sandoval admits he was a Choir
 member, and that Red Hollow was built on purpose, on top of Cinder Rest, to keep the
 Bell buried. Twenty years of lying to protect the town. The Choir comes for him. A
 siege of the town hub at night, bigger than Boot Hill.
@@ -136,8 +136,8 @@ salt flats, and he has just told the Bellwright where Eli is.
 Bellwright's pilgrims walk across it carrying lanterns, thousands of them. Rescue Mara.
 
 **13. The Bellwright** *(~1.5 h)*. The founding town, the first one, intact, alive,
-inhabited by the people who built Cinder Rest. The Bellwright unmasks: Josiah Vance,
-the Vance family's great-grandfather. Three knocks was his signal before it was
+inhabited by the people who built Cinder Rest. The Bellwright unmasks: Josiah Harlan,
+the Harlan family's great-grandfather. Three knocks was his signal before it was
 theirs.
 
 **14. The Great Bell** *(~1 h)*. The bell under everything. Mara reads its rock, Eli
@@ -154,7 +154,7 @@ Post-credits: three knocks, somewhere in the dark.
 - **Bounties (12).** Named risen outlaws on the sheriff's board, each with a short
   story and a unique fight. Rewards are cinder-silver rounds and grip upgrades.
 - **Wren's bench.** Revolver upgrades: faster loading gate, heavier frame, cinder
-  rounds, engraved cylinder (each engraving tells part of the Vance history).
+  rounds, engraved cylinder (each engraving tells part of the Harlan history).
 - **The Ledger.** 40 collectible pages from Cinder Rest's town ledger. Together they
   tell how the first town chose the Bell.
 - **Graves of Red Hollow.** Every named headstone on Boot Hill has a short story; some

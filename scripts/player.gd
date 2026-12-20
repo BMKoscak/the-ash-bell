@@ -1,19 +1,19 @@
 extends CharacterBody3D
 
 signal health_changed(current: int, maximum: int)
+signal stamina_changed(current: float, maximum: float)
 signal ammo_changed(clip: int, reserve: int)
 signal pause_requested
 signal enemy_hit_confirmed(killed: bool)
 
 const MAX_HEALTH := 100
+const MAX_STAMINA := 100.0
 const CLIP_SIZE := 6
-const WALK_SPEED := 5.2
-const SPRINT_SPEED := 8.0
+const WALK_SPEED := 5.0
+const SPRINT_SPEED := 8.6
 const GRAVITY := 22.0
 const REVOLVER_WALNUT_ALBEDO = preload("res://assets/textures/revolver_walnut_albedo.jpg")
 const REVOLVER_STEEL_ALBEDO = preload("res://assets/textures/revolver_steel_albedo.jpg")
-const SHOT_SFX = preload("res://audio/sfx/revolver_shot.wav")
-const RELOAD_SFX = preload("res://audio/sfx/revolver_reload.wav")
 const PARRY_SFX = preload("res://audio/sfx/parry_clang.wav")
 const DASH_SFX = preload("res://audio/sfx/quickstep_whoosh.wav")
 const DUST_STEPS := ["step_dust_0", "step_dust_1", "step_dust_2", "step_dust_3", "step_dust_4", "step_dust_5"]
@@ -25,6 +25,17 @@ var _wood_steps: AudioStreamRandomizer
 const HURT_SFX = preload("res://audio/sfx/player_hurt.wav")
 
 var health := MAX_HEALTH
+var stamina := MAX_STAMINA
+var _stamina_delay := 0.0
+var _exhausted := false
+var _sprint_blend := 0.0
+var _bob_phase := 0.0
+var _was_on_floor := true
+var _land_dip := 0.0
+var _land_vel := 0.0
+var _last_air_vy := 0.0
+var _ride_cam_y := 1.0
+var _ride_roll := 0.0
 var clip_ammo := CLIP_SIZE
 var reserve_ammo := 24
 var active := false
@@ -93,6 +104,9 @@ func set_active(value: bool) -> void:
 	active = value
 	if not value:
 		velocity = Vector3.ZERO
+		if _heartbeat and _heartbeat.playing:
+			_heartbeat.stop()
+			_heartbeat.volume_db = -40.0
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not active:
@@ -119,7 +133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			hero.request_inspect()
 		elif event.keycode == KEY_Q:
 			hero.request_whip()
-		elif event.keycode == KEY_SHIFT and mount == null:
+		elif event.is_action_pressed("quickstep") and mount == null:
 			_dash()
 
 func _physics_process(delta: float) -> void:
@@ -138,69 +152,106 @@ func _physics_process(delta: float) -> void:
 		return
 	var move_input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish_dir := (transform.basis * Vector3(move_input.x, 0.0, move_input.y)).normalized()
-	var speed := SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED
+	var want_sprint := (Input.is_action_pressed("sprint") if InputMap.has_action("sprint") else Input.is_key_pressed(KEY_SHIFT)) \
+		and move_input.y < -0.15 and is_on_floor() and not hero.want_ads and not _exhausted and stamina > 0.0 and dash_timer <= 0.0
+	if want_sprint:
+		stamina = maxf(0.0, stamina - 18.0 * delta)
+		_stamina_delay = 0.65
+		if stamina <= 0.0:
+			_exhausted = true
+		stamina_changed.emit(stamina, MAX_STAMINA)
+	else:
+		_stamina_delay = maxf(0.0, _stamina_delay - delta)
+		if _stamina_delay <= 0.0 and stamina < MAX_STAMINA:
+			stamina = minf(MAX_STAMINA, stamina + 28.0 * delta)
+			if _exhausted and stamina >= 22.0:
+				_exhausted = false
+			stamina_changed.emit(stamina, MAX_STAMINA)
+	_sprint_blend = move_toward(_sprint_blend, 1.0 if want_sprint else 0.0, delta * 6.5)
+	var speed := lerpf(WALK_SPEED, SPRINT_SPEED, _sprint_blend)
 	if hero.ads > 0.5:
 		speed = WALK_SPEED * 0.62
 	if dash_timer > 0.0:
-		velocity.x = wish_dir.x * 15.0
-		velocity.z = wish_dir.z * 15.0
+		var dd := wish_dir if wish_dir.length_squared() > 0.01 else transform.basis.z
+		velocity.x = dd.x * 14.5
+		velocity.z = dd.z * 14.5
 	else:
-		velocity.x = wish_dir.x * speed
-		velocity.z = wish_dir.z * speed
+		var accel := (28.0 if wish_dir.length_squared() > 0.01 else 24.0) if is_on_floor() else 8.0
+		velocity.x = move_toward(velocity.x, wish_dir.x * speed, accel * delta)
+		velocity.z = move_toward(velocity.z, wish_dir.z * speed, accel * delta)
 
 	if is_on_floor():
+		if not _was_on_floor and _last_air_vy < -3.0:
+			_land_vel = clampf(_last_air_vy * 0.025, -0.35, -0.05)
 		if Input.is_key_pressed(KEY_SPACE):
-			velocity.y = 6.1
+			velocity.y = 6.2
 		else:
 			velocity.y = 0.0
 	else:
 		velocity.y -= GRAVITY * delta
+		_last_air_vy = velocity.y
+	_was_on_floor = is_on_floor()
 	move_and_slide()
 	motion_time += delta
+	_land_vel += -_land_dip * 140.0 * delta - _land_vel * 14.0 * delta
+	_land_dip += _land_vel * delta
 	recoil_pitch = move_toward(recoil_pitch, 0.0, delta * 0.72)
 	camera.rotation.x = clampf(look_pitch + recoil_pitch, -1.35, 1.25)
 	var planar_speed := Vector2(velocity.x, velocity.z).length()
-	var bob := 0.012 if is_on_floor() and planar_speed > 0.25 and Settings.get_value("head_bob") else 0.0
-	camera.position.x = sin(motion_time * 31.0) * camera_shake * 0.035
-	camera.position.y = 1.62 + absf(sin(motion_time * 9.0)) * bob + cos(motion_time * 37.0) * camera_shake * 0.045
-	camera.rotation.z = sin(motion_time * 29.0) * camera_shake * 0.10
-	var sprinting := Input.is_key_pressed(KEY_SHIFT) and planar_speed > WALK_SPEED * 0.6
+	var bob_enabled := bool(Settings.get_value("head_bob")) and is_on_floor() and planar_speed > 0.3
+	if bob_enabled:
+		var bob_freq := lerpf(9.0, 13.5, _sprint_blend)
+		_bob_phase += delta * bob_freq * clampf(planar_speed / WALK_SPEED, 0.5, 1.4)
+	var bob_amp := lerpf(0.014, 0.032, _sprint_blend) if bob_enabled else 0.0
+	var bob_sway := sin(_bob_phase * 0.5) * lerpf(0.005, 0.012, _sprint_blend) if bob_enabled else 0.0
+	camera.position.x = bob_sway + sin(motion_time * 31.0) * camera_shake * 0.035
+	camera.position.y = 1.62 + absf(sin(_bob_phase)) * bob_amp + _land_dip + cos(motion_time * 37.0) * camera_shake * 0.045
+	camera.rotation.z = sin(motion_time * 29.0) * camera_shake * 0.10 + (bob_sway * -0.9 if bob_enabled else 0.0)
+	var sprinting := _sprint_blend > 0.35 and planar_speed > WALK_SPEED * 0.85
 	hero.move_speed = planar_speed
 	hero.sprinting = sprinting
 	hero.grounded = is_on_floor()
 	hero.want_ads = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var base_fov := float(Settings.get_value("fov"))
-	camera.fov = lerpf(base_fov, base_fov * 0.80, hero.ads)
+	camera.fov = lerpf(base_fov + _sprint_blend * 7.5, base_fov * 0.80, hero.ads)
 	reloading = hero.is_reloading()
 	if is_on_floor() and planar_speed > 1.0:
 		footstep_distance += planar_speed * delta
-		var step_spacing := 1.08 if planar_speed > WALK_SPEED + 0.35 else 1.34
+		var step_spacing := lerpf(1.38, 1.05, _sprint_blend)
 		if footstep_distance >= step_spacing:
 			footstep_distance = 0.0
 			var fs := sfx_players.get("footstep") as AudioStreamPlayer
 			if fs:
 				fs.stream = _wood_steps if _on_planks() else _dust_steps
-			_play_sfx("footstep", 0.94, 1.06)
+				fs.volume_db = lerpf(-7.0, -3.5, _sprint_blend)
+			_play_sfx("footstep", lerpf(0.94, 1.02, _sprint_blend), lerpf(1.06, 1.16, _sprint_blend))
 	_update_heartbeat(delta)
 
 func _ride(delta: float) -> void:
 	global_position = mount.call("saddle_position")
 	velocity = Vector3.ZERO
 	motion_time += delta
+	# Carry horse steering delta yaw onto the rider so mouse stays free to aim 360°.
+	var turn_delta: float = float(mount.get("last_turn_delta"))
+	rotation.y += turn_delta
 	recoil_pitch = move_toward(recoil_pitch, 0.0, delta * 0.72)
 	camera.rotation.x = clampf(look_pitch + recoil_pitch, -1.35, 1.25)
 	var spd := absf(float(mount.get("speed")))
-	var gallop := clampf((spd - 6.0) / 7.0, 0.0, 1.0)
-	var bounce := 0.02 + gallop * 0.05
+	var gallop := clampf((spd - 6.0) / 8.5, 0.0, 1.0)
+	var turn_vel := float(mount.get("turn_vel"))
+	var target_y := 1.0 + absf(sin(motion_time * (7.2 + gallop * 6.5))) * (0.018 + gallop * 0.048) * clampf(spd / 2.0, 0.0, 1.0)
+	_ride_cam_y = lerpf(_ride_cam_y, target_y, minf(1.0, delta * 14.0))
+	_ride_roll = lerpf(_ride_roll, clampf(turn_vel * 0.025, -0.045, 0.045), minf(1.0, delta * 8.0))
+	var land_dip: float = float(mount.get("land_bump"))
 	camera.position.x = sin(motion_time * 31.0) * camera_shake * 0.035
-	camera.position.y = 1.0 + absf(sin(motion_time * (7.0 + gallop * 6.0))) * bounce * clampf(spd, 0.0, 1.0) + cos(motion_time * 37.0) * camera_shake * 0.045
-	camera.rotation.z = sin(motion_time * 29.0) * camera_shake * 0.10
+	camera.position.y = _ride_cam_y - land_dip + cos(motion_time * 37.0) * camera_shake * 0.045
+	camera.rotation.z = _ride_roll + sin(motion_time * 29.0) * camera_shake * 0.10
 	hero.move_speed = minf(spd, WALK_SPEED)
 	hero.sprinting = false
 	hero.grounded = true
 	hero.want_ads = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var base_fov := float(Settings.get_value("fov"))
-	camera.fov = lerpf(base_fov + gallop * 6.0, base_fov * 0.80, hero.ads)
+	camera.fov = lerpf(base_fov + gallop * 8.0, base_fov * 0.80, hero.ads)
 	reloading = hero.is_reloading()
 	_update_heartbeat(delta)
 
@@ -318,17 +369,17 @@ func _build_audio() -> void:
 	_wood_steps = _step_pool(WOOD_STEPS)
 	_heartbeat = AudioStreamPlayer.new()
 	_heartbeat.name = "Heartbeat"
-	_heartbeat.stream = HEARTBEAT_SFX
+	var hb_stream = HEARTBEAT_SFX.duplicate()
+	if hb_stream is AudioStreamWAV:
+		var w := hb_stream as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = int(w.get_length() * w.mix_rate)
+	_heartbeat.stream = hb_stream
 	_heartbeat.volume_db = -40.0
 	_heartbeat.bus = "SFX"
 	add_child(_heartbeat)
-	if _heartbeat.stream is AudioStreamWAV:
-		var w := _heartbeat.stream as AudioStreamWAV
-		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		w.loop_end = int(w.get_length() * w.mix_rate)
 	var streams := {
-		"shot": SHOT_SFX,
-		"reload": RELOAD_SFX,
 		"parry": PARRY_SFX,
 		"dash": DASH_SFX,
 		"footstep": _step_pool(DUST_STEPS),
@@ -365,23 +416,6 @@ func _play_sfx(key: String, pitch_min: float = 0.97, pitch_max: float = 1.03) ->
 func play_parry_success() -> void:
 	_play_sfx("parry", 0.96, 1.04)
 
-func _make_gun_box(size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
-	var mesh_instance := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	mesh_instance.mesh = box
-	mesh_instance.material_override = _gun_material(color, true)
-	mesh_instance.position = pos
-	gun_root.add_child(mesh_instance)
-	return mesh_instance
-
-func _gun_material(color: Color, metal: bool) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.30 if metal else 0.82
-	material.metallic = 0.76 if metal else 0.04
-	return material
-
 func _fire() -> void:
 	hero.request_fire()
 
@@ -414,6 +448,7 @@ func _on_discharged(spread_deg: float, damage: int) -> void:
 		Vfx.impact(get_tree().current_scene, hit.position, hit.normal, "flesh" if is_enemy else Vfx.surface_of(target))
 	_spawn_tracer(hero.muzzle_position(), tracer_end)
 
+
 ## Cinder rounds: three seconds of burning, a tick of damage every second.
 func _burn(target: Node) -> void:
 	for k in 3:
@@ -424,29 +459,38 @@ func _burn(target: Node) -> void:
 					Vfx.impact(get_tree().current_scene, (target as Node3D).global_position + Vector3(0, 1.2, 0), Vector3.UP, "flesh"))
 
 
+static var _tracer_mesh: BoxMesh
+static var _tracer_mat: StandardMaterial3D
+
 func _spawn_tracer(start: Vector3, finish: Vector3) -> void:
 	var distance := start.distance_to(finish)
-	if distance < 0.1:
+	if distance < 0.2:
 		return
+	var dir := (finish - start) / distance
+	if _tracer_mesh == null:
+		_tracer_mesh = BoxMesh.new()
+		_tracer_mesh.size = Vector3(0.012, 0.012, 1.45)
+	if _tracer_mat == null:
+		_tracer_mat = StandardMaterial3D.new()
+		_tracer_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_tracer_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_tracer_mat.albedo_color = Color(1.0, 0.62, 0.25, 0.92)
+		_tracer_mat.emission_enabled = true
+		_tracer_mat.emission = Color(1.0, 0.36, 0.06)
+		_tracer_mat.emission_energy_multiplier = 2.6
 	var tracer := MeshInstance3D.new()
-	tracer.name = "Short-lived revolver tracer"
-	var beam := BoxMesh.new()
-	beam.size = Vector3(0.014, 0.014, distance)
-	tracer.mesh = beam
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(1.0, 0.45, 0.12, 0.88)
-	material.emission_enabled = true
-	material.emission = Color(1.0, 0.28, 0.045)
-	material.emission_energy_multiplier = 1.7
-	tracer.material_override = material
+	tracer.name = "Revolver tracer"
+	tracer.mesh = _tracer_mesh
+	tracer.material_override = _tracer_mat
+	tracer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	get_tree().current_scene.add_child(tracer)
-	tracer.global_position = (start + finish) * 0.5
-	tracer.look_at(finish, Vector3.UP)
-	var fade := create_tween()
-	fade.tween_property(material, "albedo_color", Color(1.0, 0.45, 0.12, 0.0), 0.075)
-	fade.tween_callback(tracer.queue_free)
+	var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
+	tracer.global_position = start + dir * minf(0.72, distance * 0.5)
+	tracer.look_at(finish + dir, up)
+	var end_pos := finish - dir * minf(0.72, distance * 0.5)
+	var tw := create_tween()
+	tw.tween_property(tracer, "global_position", end_pos, clampf(distance / 280.0, 0.025, 0.065))
+	tw.tween_callback(tracer.queue_free)
 
 func _reload() -> void:
 	hero.request_reload()
@@ -483,6 +527,9 @@ func take_damage(amount: int) -> void:
 	health_changed.emit(health, MAX_HEALTH)
 	if health == 0:
 		active = false
+		if _heartbeat and _heartbeat.playing:
+			_heartbeat.stop()
+			_heartbeat.volume_db = -40.0
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func restore_health(amount: int) -> void:
@@ -493,17 +540,26 @@ func is_parrying() -> bool:
 	return hero.is_parrying()
 
 func _dash() -> void:
-	if dash_cooldown > 0.0:
+	if dash_cooldown > 0.0 or _exhausted or stamina < 22.0:
 		return
-	dash_cooldown = 1.15
-	dash_timer = 0.17
+	stamina = maxf(0.0, stamina - 22.0)
+	_stamina_delay = 0.65
+	if stamina <= 0.0:
+		_exhausted = true
+	stamina_changed.emit(stamina, MAX_STAMINA)
+	dash_cooldown = 0.95
+	dash_timer = 0.22
 	_play_sfx("dash", 0.96, 1.04)
 
 func revive() -> void:
 	health = MAX_HEALTH
+	stamina = MAX_STAMINA
+	_exhausted = false
+	_sprint_blend = 0.0
 	reserve_ammo = 24
 	hero.reset_full()
 	clip_ammo = hero.live_count()
 	reloading = false
 	health_changed.emit(health, MAX_HEALTH)
+	stamina_changed.emit(stamina, MAX_STAMINA)
 	ammo_changed.emit(clip_ammo, reserve_ammo)

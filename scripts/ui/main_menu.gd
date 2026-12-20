@@ -18,9 +18,13 @@ var _attract: Control
 var _main: Control
 var _list: VBoxContainer
 var _chapters: Control
+var _chapter_grid: GridContainer
 var _credits: Control
 var _settings: Control
+var _soundtrack: Control
 var _confirm: Control
+var _grain_overlay: ColorRect
+var _music_tw: Tween
 var _logo: VBoxContainer
 var _t := 0.0
 var _credits_scroll: Control
@@ -39,14 +43,20 @@ func _ready() -> void:
 	_build_chapters()
 	_build_credits()
 	_build_attract()
-	if Settings.get_value("film_grain"):
-		add_child(UIKit.film_grain(0.035))
+	_grain_overlay = UIKit.film_grain(0.03)
+	_grain_overlay.visible = bool(Settings.get_value("film_grain")) and OS.has_environment("ASHBELL_STILL_MENU")
+	add_child(_grain_overlay)
+	Settings.changed.connect(func():
+		if _grain_overlay:
+			_grain_overlay.visible = bool(Settings.get_value("film_grain")) and OS.has_environment("ASHBELL_STILL_MENU"))
 	_music = AudioStreamPlayer.new()
 	_music.bus = "Music"
 	if ResourceLoader.exists(MENU_MUSIC):
-		var stream = load(MENU_MUSIC)
+		var orig = load(MENU_MUSIC)
+		var stream = orig.duplicate() if orig is AudioStreamWAV else orig
 		if stream is AudioStreamWAV:
 			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			stream.loop_begin = 0
 			stream.loop_end = int(stream.get_length() * stream.mix_rate)
 		_music.stream = stream
 	_music.volume_db = -40.0
@@ -56,8 +66,10 @@ func _ready() -> void:
 	_wind = AudioStreamPlayer.new()
 	_wind.bus = "Ambience"
 	if ResourceLoader.exists("res://audio/sfx/red_hollow_wind_loop.wav"):
-		var w = load("res://audio/sfx/red_hollow_wind_loop.wav")
+		var orig_w = load("res://audio/sfx/red_hollow_wind_loop.wav")
+		var w = orig_w.duplicate() if orig_w is AudioStreamWAV else orig_w
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
 		w.loop_end = int(w.get_length() * w.mix_rate)
 		_wind.stream = w
 		_wind.volume_db = -20.0
@@ -108,9 +120,6 @@ func _build_background() -> void:
 	add_child(_dust_particles())
 	add_child(UIKit.side_shade(true, 0.94, 0.62))
 	add_child(UIKit.vignette(0.75))
-	var bottom := UIKit.side_shade(true, 0.0, 0.5)
-	bottom.visible = false
-	add_child(bottom)
 
 
 func _dust_particles() -> CPUParticles2D:
@@ -140,10 +149,9 @@ func _dust_particles() -> CPUParticles2D:
 func _build_logo() -> void:
 	_logo = VBoxContainer.new()
 	_logo.add_theme_constant_override("separation", 0)
-	_logo.position = Vector2(110, 120)
+	_logo.position = Vector2(84, 70)
 	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_logo)
-	_logo.position = Vector2(84, 70)
 	if ResourceLoader.exists(LOGO):
 		# The game's logo: bell emblem over the Cinzel wordmark (tools/make_logo.py).
 		var img := TextureRect.new()
@@ -189,10 +197,7 @@ func _build_main() -> void:
 		holder.add_child(m)
 		_list.add_child(holder)
 	_entry("New Game", _on_new_game)
-	var ch := _entry("Chapters", func(): _open(_chapters))
-	ch.disabled = Game.unlocked_chapter < 2 and not Game.completed
-	if ch.disabled:
-		ch.tooltip_text = "Finish Chapter I to unlock chapter select."
+	_entry("Chapters", func(): _open(_chapters))
 	_entry("Settings", _open_settings)
 	_entry("Soundtrack", _open_soundtrack)
 	_entry("Credits", func(): _open(_credits))
@@ -255,74 +260,111 @@ func _build_chapters() -> void:
 	UIKit.full_rect(_chapters)
 	_chapters.visible = false
 	add_child(_chapters)
+	var dim := ColorRect.new()
+	dim.color = Color(0.015, 0.014, 0.016, 0.62)
+	UIKit.full_rect(dim)
+	_chapters.add_child(dim)
+	var margin := MarginContainer.new()
+	UIKit.full_rect(margin)
+	margin.add_theme_constant_override("margin_left", 90)
+	margin.add_theme_constant_override("margin_right", 90)
+	margin.add_theme_constant_override("margin_top", 72)
+	margin.add_theme_constant_override("margin_bottom", 86)
+	_chapters.add_child(margin)
 	var col := VBoxContainer.new()
-	col.position = Vector2(110, 120)
-	col.add_theme_constant_override("separation", 8)
-	_chapters.add_child(col)
-	col.add_child(UIKit.caps("Replay", 18, UIKit.BRASS, 8))
-	col.add_child(UIKit.title("Chapters", 52, UIKit.BONE, 6))
+	col.add_theme_constant_override("separation", 10)
+	margin.add_child(col)
+	col.add_child(UIKit.caps("Story", 17, UIKit.BRASS, 8))
+	col.add_child(UIKit.title("Chapters", 48, UIKit.BONE, 6))
+	col.add_child(UIKit.rule(280, Color(UIKit.BRASS, 0.5), 1))
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 30
+	gap.custom_minimum_size.y = 12
 	col.add_child(gap)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 28)
-	col.add_child(row)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	col.add_child(scroll)
+	_chapter_grid = GridContainer.new()
+	_chapter_grid.columns = 3
+	_chapter_grid.add_theme_constant_override("h_separation", 24)
+	_chapter_grid.add_theme_constant_override("v_separation", 22)
+	_chapter_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_chapter_grid)
 	for ch in Game.CHAPTERS:
-		row.add_child(_chapter_card(ch))
+		_chapter_grid.add_child(_chapter_card(ch))
 	var foot := UIKit.hint_bar([["Enter", "Play chapter"], ["Esc", "Back"]])
 	foot.anchor_top = 1.0
 	foot.anchor_bottom = 1.0
-	foot.offset_left = 110
-	foot.offset_top = -70
-	foot.offset_bottom = -40
+	foot.offset_left = 90
+	foot.offset_top = -62
+	foot.offset_bottom = -32
 	_chapters.add_child(foot)
 
 
 func _chapter_card(ch: Dictionary) -> Button:
-	var locked: bool = ch.id > Game.unlocked_chapter
+	var locked: bool = ch.id > Game.unlocked_chapter and not Game.completed
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(520, 420)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(360, 315)
+	b.clip_contents = true
 	b.focus_mode = Control.FOCUS_ALL
 	b.disabled = locked
 	var n := StyleBoxFlat.new()
-	n.bg_color = Color(0, 0, 0, 0.35)
-	n.border_color = Color(1, 1, 1, 0.12)
+	n.bg_color = Color(0.025, 0.023, 0.025, 0.78)
+	n.border_color = Color(1, 1, 1, 0.14)
 	n.set_border_width_all(1)
+	n.set_corner_radius_all(3)
 	var h := n.duplicate() as StyleBoxFlat
 	h.border_color = UIKit.BRASS
+	h.bg_color = Color(0.06, 0.05, 0.04, 0.88)
 	h.set_border_width_all(2)
 	b.add_theme_stylebox_override("normal", n)
 	b.add_theme_stylebox_override("disabled", n)
 	b.add_theme_stylebox_override("hover", h)
 	b.add_theme_stylebox_override("focus", h)
 	b.add_theme_stylebox_override("pressed", h)
+	var inner := VBoxContainer.new()
+	UIKit.full_rect(inner)
+	inner.add_theme_constant_override("separation", 0)
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(inner)
 	var art := TextureRect.new()
 	var path: String = ch.art if ResourceLoader.exists(ch.art) else MENU_ART
 	art.texture = load(path)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.position = Vector2(2, 2)
-	art.size = Vector2(516, 280)
+	art.custom_minimum_size.y = 178
+	art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.modulate = Color(0.35, 0.35, 0.35) if locked else Color(0.85, 0.85, 0.85)
-	b.add_child(art)
+	var base_mod := Color(0.32, 0.32, 0.34) if locked else Color(0.84, 0.84, 0.84)
+	art.modulate = base_mod
+	inner.add_child(art)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_theme_constant_override("margin_left", 20)
+	pad.add_theme_constant_override("margin_right", 20)
+	pad.add_theme_constant_override("margin_top", 12)
+	pad.add_theme_constant_override("margin_bottom", 14)
+	inner.add_child(pad)
 	var info := VBoxContainer.new()
-	info.position = Vector2(26, 296)
-	info.size = Vector2(470, 110)
-	info.add_theme_constant_override("separation", 4)
+	info.add_theme_constant_override("separation", 3)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(info)
-	info.add_child(UIKit.caps(ch.name + ("   ·   locked" if locked else ""), 15, UIKit.BRASS, 5))
-	info.add_child(UIKit.title(ch.title, 32, UIKit.BONE if not locked else UIKit.DIM, 4))
-	var bl := UIKit.label(ch.blurb if not locked else "Reach this chapter in the story to replay it.", 16, UIKit.MUTED)
+	pad.add_child(info)
+	info.add_child(UIKit.caps(ch.name + ("   ·   locked" if locked else ("   ·   " + str(ch.get("place", "")))), 13, UIKit.BRASS if not locked else UIKit.DIM, 3))
+	info.add_child(UIKit.title(ch.title, 25, UIKit.BONE if not locked else UIKit.DIM, 3))
+	var bl := UIKit.label(ch.blurb if not locked else "Reach this chapter in the story to replay it.", 15, UIKit.MUTED)
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bl.custom_minimum_size.x = 470
+	bl.max_lines_visible = 2
+	bl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	info.add_child(bl)
 	b.mouse_entered.connect(func(): if not b.disabled: b.grab_focus())
 	b.focus_entered.connect(func():
 		UISound.play("hover")
-		art.modulate = Color.WHITE)
-	b.focus_exited.connect(func(): art.modulate = Color(0.85, 0.85, 0.85))
+		art.modulate = Color.WHITE if not locked else base_mod)
+	b.focus_exited.connect(func(): art.modulate = base_mod)
 	b.pressed.connect(func():
 		UISound.play("start", -2.0)
 		_music_out()
@@ -400,17 +442,20 @@ func _show_main(animated: bool = true) -> void:
 	if _settings:
 		_settings.queue_free()
 		_settings = null
+	if _soundtrack:
+		_soundtrack.queue_free()
+		_soundtrack = null
 	_logo.visible = true
 	if animated:
 		_logo.modulate.a = 0.0
 		_main.modulate.a = 0.0
 		var tw := create_tween().set_parallel()
 		tw.tween_property(_logo, "modulate:a", 1.0, 0.6)
-		tw.tween_property(_main, "modulate:a", 1.0, 0.6).set_delay(0.15)
+		tw.tween_property(_main, "modulate:a", 1.0, 0.55).set_delay(0.12)
 		var i := 0
 		for c in _list.get_children():
-			c.position.x = -30
-			tw.tween_property(c, "position:x", 0.0, 0.5).set_delay(0.1 + i * 0.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			(c as Control).modulate.a = 0.0
+			tw.tween_property(c, "modulate:a", 1.0, 0.42).set_delay(0.08 + i * 0.045).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			i += 1
 	UISound.hush(200)
 	_focus_first(_list)
@@ -437,10 +482,10 @@ func _open(page: Control) -> void:
 	if page == _credits:
 		_credits_y = size.y
 	UISound.hush(200)
-	_focus_first(page.get_child(0) if page.get_child_count() > 0 else page)
-	if page == _chapters:
-		var row = page.get_child(0).get_child(3)
-		_focus_first(row)
+	if page == _chapters and _chapter_grid:
+		_focus_first(_chapter_grid)
+	else:
+		_focus_first(page.get_child(0) if page.get_child_count() > 0 else page)
 
 
 func _open_settings() -> void:
@@ -454,11 +499,14 @@ func _open_settings() -> void:
 func _open_soundtrack() -> void:
 	_main.visible = false
 	_logo.visible = false
-	_settings = SOUNDTRACK_PANEL.new()
-	add_child(_settings)
-	_settings.playing_changed.connect(func(on: bool):
-		create_tween().tween_property(_music, "volume_db", -60.0 if on else -8.0, 0.8))
-	_settings.closed.connect(func(): _show_main())
+	_soundtrack = SOUNDTRACK_PANEL.new()
+	add_child(_soundtrack)
+	_soundtrack.playing_changed.connect(func(on: bool):
+		if _music_tw and _music_tw.is_running():
+			_music_tw.kill()
+		_music_tw = create_tween()
+		_music_tw.tween_property(_music, "volume_db", -60.0 if on else -8.0, 0.8))
+	_soundtrack.closed.connect(func(): _show_main())
 
 
 func _on_new_game() -> void:
@@ -564,7 +612,8 @@ func _process(delta: float) -> void:
 		var k := 1.06 + 0.035 * sin(_t * 0.05)
 		_bg_art.pivot_offset = size * Vector2(0.4, 0.5)
 		_bg_art.scale = Vector2(k, k)
-		var mouse := get_viewport().get_mouse_position() / maxf(size.x, 1.0) - Vector2(0.5, 0.5)
+		var mp := get_viewport().get_mouse_position()
+		var mouse := Vector2(mp.x / maxf(size.x, 1.0), mp.y / maxf(size.y, 1.0)) - Vector2(0.5, 0.5)
 		_bg_art.position = _bg_art.position.lerp(-mouse * 18.0, delta * 2.0)
 	if _attract.visible:
 		var press := _attract.find_child("Press", true, false) as Label

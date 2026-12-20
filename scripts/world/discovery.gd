@@ -78,18 +78,25 @@ func _spawn(kind: String, d: Dictionary) -> void:
 	add_child(n)
 	match kind:
 		"page":
-			var paper := MeshInstance3D.new()
-			var q := QuadMesh.new()
-			q.size = Vector2(0.22, 0.3)
-			paper.mesh = q
-			var m := StandardMaterial3D.new()
-			m.albedo_color = Color(0.78, 0.71, 0.56)
-			m.roughness = 0.95
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-			paper.material_override = m
-			paper.rotation = Vector3(-PI * 0.5 + 0.08, 0, 0.1)
-			paper.position.y = 0.03
-			n.add_child(paper)
+			var pc_path := "res://assets/models/ph/postcard_set_01/postcard_set_01.gltf"
+			if ResourceLoader.exists(pc_path):
+				var pc := (load(pc_path) as PackedScene).instantiate() as Node3D
+				pc.scale = Vector3.ONE * 1.15
+				pc.position.y = 0.02
+				n.add_child(pc)
+			else:
+				var paper := MeshInstance3D.new()
+				var q := QuadMesh.new()
+				q.size = Vector2(0.22, 0.3)
+				paper.mesh = q
+				var m := StandardMaterial3D.new()
+				m.albedo_color = Color(0.78, 0.71, 0.56)
+				m.roughness = 0.95
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+				paper.material_override = m
+				paper.rotation = Vector3(-PI * 0.5 + 0.08, 0, 0.1)
+				paper.position.y = 0.03
+				n.add_child(paper)
 			var stone := SetDressing.place(n, "namaqualand_stones_01", Vector3(0.04, 0, 0.05), 0.0, 0.25, false, false)
 			if stone:
 				stone.position.y = 0.0
@@ -116,7 +123,7 @@ func _spawn(kind: String, d: Dictionary) -> void:
 	glint.position.y = 0.35 if kind != "grave" else 1.1
 	glint.name = "Glint"
 	n.add_child(glint)
-	items.append({"id": id, "kind": kind, "pos": pos, "node": n, "data": d, "phase": randf() * TAU})
+	items.append({"id": id, "kind": kind, "pos": pos, "node": n, "glint": glint, "data": d, "phase": randf() * TAU})
 
 
 func _make_glint() -> Texture2D:
@@ -148,12 +155,17 @@ func _process(delta: float) -> void:
 		var node: Node3D = it.node
 		if node == null:
 			continue
-		var d := pp.distance_to(it.pos)
-		var g := node.get_node_or_null("Glint") as Sprite3D
+		var d2 := pp.distance_squared_to(it.pos)
+		var g: Sprite3D = it.get("glint")
+		if d2 > 34.0 * 34.0:
+			if g and g.visible:
+				g.visible = false
+			continue
+		var d := sqrt(d2)
 		if g:
 			var tw := pow(maxf(0.0, sin(_t * 1.7 + it.phase)), 6.0)
 			g.modulate.a = tw * clampf(1.0 - (d - 6.0) / 26.0, 0.0, 1.0) * 0.9
-			g.visible = d < 34.0
+			g.visible = true
 		if d < best:
 			best = d
 			focus = i

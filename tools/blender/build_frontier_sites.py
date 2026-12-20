@@ -516,10 +516,17 @@ parts = []
 deck = strap("handcar_deck", 1.7, 0.08, 2.3, M_WOOD); deck.location = (0, 0, 0.62); parts.append(deck)
 for sx in (-1, 1):
     for sy in (-1, 1):
-        w = lathe("handcar_wheel", [(0.0, -0.03), (0.33, -0.03), (0.33, 0.03), (0.0, 0.03)], M_IRON, 18)
-        w.rotation_euler = (0, math.pi / 2, 0)
-        w.location = (sx * 0.72, sy * 0.75, 0.53)
-        parts.append(w)
+        wx, wy, wz = sx * 0.72, sy * 0.75, 0.53
+        # Flanged iron rim + hub + 6 real spokes.
+        rim_pts = [(wx, wy + math.cos(a) * 0.31, wz + math.sin(a) * 0.31) for a in [i * math.tau / 16 for i in range(17)]]
+        parts.append(tube("handcar_rim", rim_pts, 0.032, M_IRON, seg=6))
+        hub = lathe("handcar_hub", [(0.0, -0.055), (0.07, -0.055), (0.07, 0.055), (0.0, 0.055)], M_IRON, 12)
+        hub.rotation_euler = (0, math.pi / 2, 0)
+        hub.location = (wx, wy, wz)
+        parts.append(hub)
+        for sp in range(6):
+            a = sp * math.tau / 6.0
+            parts.append(tube("handcar_spoke", [(wx, wy, wz), (wx, wy + math.cos(a) * 0.30, wz + math.sin(a) * 0.30)], 0.018, M_IRON, seg=5))
 for sy in (-0.25, 0.25):
     a = timber("handcar_a", 1.1, 0.08, 0.08, 260, M_OAK); a.location = (0, sy, 0.66); a.rotation_euler = (sy * -0.8, 0, 0); parts.append(a)
 lever = timber("handcar_lever", 2.2, 0.06, 0.06, 262, M_OAK, axis="Y")
@@ -651,14 +658,13 @@ parts.append(tube("shaft_rope", [(0.2, 0, 2.1), (0.25, 0.05, 1.2), (0.2, 0.1, 0.
 sg = timber("shaft_sign", 1.2, 0.36, 0.04, 726, M_OAK, axis="X"); sg.location = (-0.6, -1.75, 0.75); sg.rotation_euler.x = -1.2; parts.append(sg)
 export("sealed_shaft", parts)
 
-# Iron key from the bell tower: bow ring, shank, bit.
+# Iron key from the bell tower: real torus bow ring, shank, teeth.
 parts = []
-bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=18, radius1=0.035, radius2=0.035, depth=0.01)
-o = new_obj("key_bow", bm, M_IRON); o.location = (0, 0.0, 0.01); parts.append(o)
-hole = strap("key_bow_hole", 0.03, 0.012, 0.03, M_BLACK); hole.location = (0, 0, 0.012); parts.append(hole)
-sh = pole("key_shank", 0.13, 0.008, 0.008, 730, M_IRON, seg=8); sh.rotation_euler = (math.pi / 2, 0, 0); sh.location = (0, 0.03, 0.01); parts.append(sh)
-bit = strap("key_bit", 0.012, 0.012, 0.04, M_IRON); bit.location = (0.018, 0.145, 0.01); parts.append(bit)
-bit2 = strap("key_bit2", 0.012, 0.012, 0.025, M_IRON); bit2.location = (0.014, 0.12, 0.01); parts.append(bit2)
+bow_pts = [(math.cos(a) * 0.034, math.sin(a) * 0.034, 0.01) for a in [i * math.tau / 18 for i in range(19)]]
+parts.append(tube("key_bow", bow_pts, 0.008, M_IRON, seg=8))
+sh = pole("key_shank", 0.13, 0.008, 0.008, 730, M_IRON, seg=8); sh.rotation_euler = (math.pi / 2, 0, 0); sh.location = (0, 0.034, 0.01); parts.append(sh)
+bit = strap("key_bit", 0.012, 0.010, 0.04, M_IRON); bit.location = (0.018, 0.148, 0.01); parts.append(bit)
+bit2 = strap("key_bit2", 0.012, 0.010, 0.025, M_IRON); bit2.location = (0.014, 0.123, 0.01); parts.append(bit2)
 export("iron_key", parts)
 
 # A bundle of three letters tied with string.

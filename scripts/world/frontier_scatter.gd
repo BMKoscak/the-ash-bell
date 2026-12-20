@@ -3,8 +3,13 @@ extends RefCounted
 ## Dresses the whole basin with Poly Haven scans (scrub, succulents, rocks, dead trees,
 ## quiver trees, talus boulders) as MultiMeshes bucketed into 200 m cells, so each cell
 ## culls on its own and small plants stop drawing beyond a few hundred metres.
+## Each placement picks ONE random mesh variant from the pack (instead of stacking all 3-9)
+## and scales counts/ranges/shadows by the graphics quality setting.
 
 const CELL := 200.0
+const OPT_ROOT := "res://assets/models/ph_opt/"
+const COUNT_SCALE := [0.35, 0.58, 0.85, 1.0]
+const CAP_RANGE := [340.0, 460.0, 620.0, 750.0]
 
 ## id, count, min/max scale, max slope, visible range (0 = always), collide radius factor
 const LAYERS := [
@@ -30,27 +35,47 @@ const LAYERS := [
 static func build(parent: Node3D, seed_value := 1891) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Frontier scatter (Poly Haven CC0 scans)"
+	root.set_meta("no_auto_collide", true)
 	parent.add_child(root)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var body := StaticBody3D.new()
-	body.name = "Scatter collision"
-	root.add_child(body)
+	var bodies := {}
+	var q := clampi(int(Settings.data.get("quality", 2)), 0, 3)
 	for layer in LAYERS:
-		_layer(root, body, rng, layer)
-	_talus(root, body, rng)
+		_layer(root, bodies, rng, layer, q)
+	_talus(root, bodies, rng, q)
 	return root
+
+
+static func _cell_body(root: Node3D, bodies: Dictionary, key: Vector2i) -> StaticBody3D:
+	if bodies.has(key):
+		return bodies[key]
+	var b := StaticBody3D.new()
+	b.name = "ScatterCol_%d_%d" % [key.x, key.y]
+	root.add_child(b)
+	bodies[key] = b
+	return b
+
+
+## Prefers the decimated GLB in assets/models/ph_opt/ when available.
+static func scan_scene(id: String) -> PackedScene:
+	var opt := OPT_ROOT + id + ".glb"
+	if ResourceLoader.exists(opt):
+		return load(opt) as PackedScene
+	return SetDressing.scene(id)
 
 
 ## Every mesh in a scan, with its transform relative to the scan's root.
 static func _parts(id: String) -> Array:
-	var ps := SetDressing.scene(id)
+	var ps := scan_scene(id)
 	if ps == null:
 		return []
 	var inst := ps.instantiate() as Node3D
 	var out := []
 	for c in inst.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
 		var xf := Transform3D.IDENTITY
 		var p: Node = mi
 		while p and p != inst:
@@ -87,14 +112,17 @@ static func _ok(x: float, z: float, max_slope: float) -> bool:
 	return Frontier.slope(x, z) <= max_slope
 
 
-static func _layer(root: Node3D, body: StaticBody3D, rng: RandomNumberGenerator, layer: Array) -> void:
+static func _layer(root: Node3D, bodies: Dictionary, rng: RandomNumberGenerator, layer: Array, q: int) -> void:
 	var parts := _parts(layer[0])
 	if parts.is_empty():
 		return
+	var target := maxi(1, int(round(float(layer[1]) * float(COUNT_SCALE[q]))))
+	# Buckets map Vector2i(cell_x, cell_z) -> Array of per-part Transform3D arrays.
 	var buckets := {}
 	var placed := 0
 	var tries := 0
-	while placed < int(layer[1]) and tries < int(layer[1]) * 6:
+	var n_parts := parts.size()
+	while placed < target and tries < target * 6:
 		tries += 1
 		var x := rng.randf_range(-Frontier.HALF + 20.0, Frontier.HALF - 20.0)
 		var z := rng.randf_range(-Frontier.HALF + 20.0, Frontier.HALF - 20.0)
@@ -107,9 +135,14 @@ static func _layer(root: Node3D, body: StaticBody3D, rng: RandomNumberGenerator,
 		var y := Frontier.height(x, z) - 0.08 * s
 		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, y, z))
 		var key := Vector2i(floori((x + Frontier.HALF) / CELL), floori((z + Frontier.HALF) / CELL))
+		var pi := rng.randi() % n_parts
 		if not buckets.has(key):
-			buckets[key] = []
-		buckets[key].append(xf)
+			var arr := []
+			arr.resize(n_parts)
+			for i in n_parts:
+				arr[i] = []
+			buckets[key] = arr
+		(buckets[key][pi] as Array).append(xf)
 		placed += 1
 		if layer[6] > 0.0:
 			var cs := CollisionShape3D.new()
@@ -118,43 +151,56 @@ static func _layer(root: Node3D, body: StaticBody3D, rng: RandomNumberGenerator,
 			sh.height = 2.5 * s
 			cs.shape = sh
 			cs.position = Vector3(x, y + sh.height * 0.5, z)
-			body.add_child(cs)
+			_cell_body(root, bodies, key).add_child(cs)
+	var base_range: float = layer[5]
+	var vis_range: float = CAP_RANGE[q] if base_range <= 0.0 else minf(base_range * lerpf(0.6, 1.0, float(q) / 3.0), CAP_RANGE[q])
+	var cast_sh: int
+	if q == 0:
+		cast_sh = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif q == 1:
+		cast_sh = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (base_range <= 0.0 or base_range >= 450.0) and layer[6] > 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		cast_sh = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if (base_range > 0.0 and base_range < 300.0) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var fade_mode := GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED if q <= 1 else GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	for key in buckets:
 		var centre := Vector3(-Frontier.HALF + (key.x + 0.5) * CELL, 0.0, -Frontier.HALF + (key.y + 0.5) * CELL)
-		for part in parts:
+		var per_part: Array = buckets[key]
+		for pi in n_parts:
+			var list: Array = per_part[pi]
+			if list.is_empty():
+				continue
+			var part: Dictionary = parts[pi]
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = part.mesh
-			var list: Array = buckets[key]
 			mm.instance_count = list.size()
 			for i in list.size():
 				var t: Transform3D = list[i]
 				mm.set_instance_transform(i, Transform3D(t.basis, t.origin - centre) * part.xf)
 			var mmi := MultiMeshInstance3D.new()
-			mmi.name = "%s_%d_%d" % [layer[0], key.x, key.y]
+			mmi.name = "%s_p%d_%d_%d" % [layer[0], pi, key.x, key.y]
 			mmi.multimesh = mm
 			mmi.position = centre
-			# Scans carry their materials on the mesh; a node-level override wins if set.
 			if part.override:
 				mmi.material_override = part.override
-			if layer[5] > 0.0:
-				mmi.visibility_range_end = layer[5]
-				mmi.visibility_range_end_margin = 20.0
-				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-			if layer[5] > 0.0 and layer[5] < 300.0:
-				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.visibility_range_end = vis_range
+			mmi.visibility_range_end_margin = 20.0
+			mmi.visibility_range_fade_mode = fade_mode
+			mmi.cast_shadow = cast_sh
 			root.add_child(mmi)
 
 
-## Scanned cliff pieces and big boulders heaped along the foot of the mesa walls.
-static func _talus(root: Node3D, body: StaticBody3D, rng: RandomNumberGenerator) -> void:
+## Scanned cliff pieces and big boulders heaped along the foot of the mesa walls (MultiMeshed).
+static func _talus(root: Node3D, bodies: Dictionary, rng: RandomNumberGenerator, q: int) -> void:
 	var holder := Node3D.new()
 	holder.name = "Mesa talus"
+	holder.set_meta("no_auto_collide", true)
 	root.add_child(holder)
-	for k in 150:
-		var a := TAU * float(k) / 150.0 + rng.randf_range(-0.02, 0.02)
+	var by_id := {}
+	var step_count: int = [75, 100, 130, 150][q]
+	for k in step_count:
+		var a := TAU * float(k) / float(step_count) + rng.randf_range(-0.02, 0.02)
 		var dir := Vector2(sin(a) * Frontier.RING.x, cos(a) * Frontier.RING.y)
-		# Walk outward until the ground gets steep: that's the foot of the cliff.
 		var t := 0.7
 		while t < 0.98 and Frontier.slope(dir.x * t, dir.y * t) < 0.35:
 			t += 0.01
@@ -166,13 +212,37 @@ static func _talus(root: Node3D, body: StaticBody3D, rng: RandomNumberGenerator)
 			continue
 		var id: String = SetDressing.CLIFFS[k % 2] if k % 3 != 0 else "namaqualand_boulder_04"
 		var s := rng.randf_range(3.0, 6.5) if k % 3 != 0 else rng.randf_range(4.0, 7.0)
-		var n := SetDressing.place(holder, id, Vector3(x, 0.0, z), a + PI + rng.randf_range(-0.6, 0.6), s, false, true)
-		if n:
-			n.position.y -= 0.6 * s
-			var cs := CollisionShape3D.new()
-			var sh := CylinderShape3D.new()
-			sh.radius = 1.4 * s
-			sh.height = 6.0 * s
-			cs.shape = sh
-			cs.position = n.position + Vector3(0, sh.height * 0.3, 0)
-			body.add_child(cs)
+		var y := Frontier.height(x, z) - 0.6 * s
+		var yaw := a + PI + rng.randf_range(-0.6, 0.6)
+		var xf := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), Vector3(x, y, z))
+		if not by_id.has(id):
+			by_id[id] = []
+		(by_id[id] as Array).append(xf)
+		var key := Vector2i(floori((x + Frontier.HALF) / CELL), floori((z + Frontier.HALF) / CELL))
+		var cs := CollisionShape3D.new()
+		var sh := CylinderShape3D.new()
+		sh.radius = 1.4 * s
+		sh.height = 6.0 * s
+		cs.shape = sh
+		cs.position = Vector3(x, y + sh.height * 0.3, z)
+		_cell_body(root, bodies, key).add_child(cs)
+	for id in by_id:
+		var parts := _parts(id)
+		var list: Array = by_id[id]
+		if parts.is_empty() or list.is_empty():
+			continue
+		for pi in parts.size():
+			var part: Dictionary = parts[pi]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = part.mesh
+			mm.instance_count = list.size()
+			for i in list.size():
+				mm.set_instance_transform(i, (list[i] as Transform3D) * part.xf)
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = "Talus_%s_%d" % [id, pi]
+			mmi.multimesh = mm
+			if part.override:
+				mmi.material_override = part.override
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if q == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			holder.add_child(mmi)

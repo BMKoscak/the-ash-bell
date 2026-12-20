@@ -74,7 +74,9 @@ func _tip(sk: Skeleton3D) -> Vector3:
 
 func _reach(sk: Skeleton3D, target: Vector3) -> void:
 	var w := clampf(reach_weight, 0.0, 1.0)
-	for _it in 16:
+	for _it in 3:
+		if _tip(sk).distance_squared_to(target) < 0.000004:
+			break
 		for k in [2, 1, 0]:
 			var b: int = reach_bones[k]
 			var g := sk.get_bone_global_pose(b)

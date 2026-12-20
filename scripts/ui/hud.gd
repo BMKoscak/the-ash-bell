@@ -4,11 +4,22 @@ extends Control
 var _health := 100.0
 var _health_max := 100.0
 var _health_ghost := 100.0
+var _stamina := 100.0
+var _stamina_max := 100.0
+var _stamina_alpha := 0.0
 var _clip := 6
 var _clip_size := 6
 var _reserve := 24
 var _reloading := false
 var _reload_t := 0.0
+var _cyl_spin := 0.0
+var _cyl_spin_target := 0.0
+var _waypoint := Vector2.ZERO
+var _waypoint_label := ""
+var _waypoint_active := false
+var _player_yaw := 0.0
+var _player_pos := Vector3.ZERO
+var _frontier_hints := false
 var _boss_visible := false
 var _boss_name := ""
 var _boss_value := 1.0
@@ -80,16 +91,19 @@ func _ready() -> void:
 	_health_label.offset_right = 400
 	add_child(_health_label)
 
-	_reserve_label = UIKit.shadowed(UIKit.label("24", 30, UIKit.BONE, UIKit.CONDENSED_BOLD), 0.9)
+	_reserve_label = UIKit.shadowed(UIKit.label("24", 30, UIKit.BONE, UIKit.CONDENSED_BOLD), 0.95)
+	_reserve_label.add_theme_constant_override("shadow_offset_x", 2)
+	_reserve_label.add_theme_constant_override("shadow_offset_y", 2)
+	_reserve_label.add_theme_constant_override("shadow_outline_size", 4)
 	_reserve_label.anchor_left = 1.0
 	_reserve_label.anchor_right = 1.0
 	_reserve_label.anchor_top = 1.0
 	_reserve_label.anchor_bottom = 1.0
-	_reserve_label.offset_left = -200
-	_reserve_label.offset_right = -64
+	_reserve_label.offset_left = -146
+	_reserve_label.offset_right = -52
 	_reserve_label.offset_top = -82
 	_reserve_label.offset_bottom = -42
-	_reserve_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_reserve_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	add_child(_reserve_label)
 
 	_prompt_row = HBoxContainer.new()
@@ -151,6 +165,23 @@ func set_health(current: float, maximum: float) -> void:
 	_health_max = maximum
 
 
+func set_stamina(current: float, maximum: float) -> void:
+	_stamina = current
+	_stamina_max = maxf(maximum, 1.0)
+
+
+func set_waypoint(active: bool, world_xz: Vector2 = Vector2.ZERO, label_text: String = "") -> void:
+	_waypoint_active = active
+	_waypoint = world_xz
+	_waypoint_label = label_text
+
+
+func set_compass_state(pos: Vector3, yaw: float, show_frontier_hints: bool) -> void:
+	_player_pos = pos
+	_player_yaw = yaw
+	_frontier_hints = show_frontier_hints
+
+
 func set_ammo(clip: int, reserve: int) -> void:
 	_clip = clip
 	_reserve = reserve
@@ -175,7 +206,7 @@ func set_boss(visible_value: bool, name_text: String = "", value: float = 0.0, m
 
 
 func set_prompt(key: String, text: String) -> void:
-	if text == "" or not Settings.get_value("show_hints") and key == "":
+	if text == "" or (not Settings.get_value("show_hints") and key == ""):
 		_prompt_text.text = ""
 		return
 	_prompt_key.visible = key != ""
@@ -191,6 +222,7 @@ func show_message(text: String, seconds: float = 3.5) -> void:
 
 func fired() -> void:
 	_spread = 1.0
+	_cyl_spin_target += TAU / float(maxi(_clip_size, 1))
 
 
 func hit_marker(killed: bool) -> void:
@@ -246,21 +278,29 @@ func _process(delta: float) -> void:
 		_title_card.modulate.a = smoothstep(0.0, 1.0, _card_t) * (1.0 - smoothstep(4.0, 5.5, _card_t))
 		if _card_t > 5.5:
 			_card_t = -1.0
-	_health_label.text = "VITALITY"
+	_cyl_spin = lerpf(_cyl_spin, _cyl_spin_target, minf(1.0, delta * 14.0))
+	var stam_need := 1.0 if _stamina < _stamina_max - 0.5 else 0.0
+	_stamina_alpha = move_toward(_stamina_alpha, stam_need, delta * (6.0 if stam_need > _stamina_alpha else 1.8))
+	var want_ch := 1.0
+	var cs := get_tree().current_scene
+	if cs and cs.get("player") and cs.get("player").get("hero"):
+		want_ch = clampf(1.0 - float(cs.get("player").get("hero").get("ads")), 0.0, 1.0)
+	_crosshair_alpha = move_toward(_crosshair_alpha, want_ch, delta * 12.0)
 	queue_redraw()
 
 
 func _draw() -> void:
 	var s := size
 	var c := s * 0.5
-	# Crosshair: a dot and four short ticks that open when firing.
-	var gap := 7.0 + _spread * 12.0
-	var col := Color(1, 1, 1, 0.85)
-	var shadow := Color(0, 0, 0, 0.45)
-	for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		draw_line(c + d * gap + Vector2(1, 1), c + d * (gap + 7.0) + Vector2(1, 1), shadow, 2.0, true)
-		draw_line(c + d * gap, c + d * (gap + 7.0), col, 1.6, true)
-	draw_circle(c, 1.6, col)
+	# Crosshair: fades out smoothly during ADS so iron sights stay crisp.
+	if _crosshair_alpha > 0.02:
+		var gap := 7.0 + _spread * 12.0
+		var col := Color(1, 1, 1, 0.85 * _crosshair_alpha)
+		var shadow := Color(0, 0, 0, 0.45 * _crosshair_alpha)
+		for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			draw_line(c + d * gap + Vector2(1, 1), c + d * (gap + 7.0) + Vector2(1, 1), shadow, 2.0, true)
+			draw_line(c + d * gap, c + d * (gap + 7.0), col, 1.6, true)
+		draw_circle(c, 1.6, col)
 	# Hit marker.
 	if _hit_t < 0.3:
 		var a := 1.0 - _hit_t / 0.3
@@ -284,19 +324,53 @@ func _draw() -> void:
 	draw_rect(Rect2(hx, hy, hw * frac, 6), hcol.lerp(Color.WHITE, _hurt_flash * 0.6))
 	for i in range(1, 10):
 		draw_line(Vector2(hx + hw * i / 10.0, hy), Vector2(hx + hw * i / 10.0, hy + 6), Color(0, 0, 0, 0.5), 1.0)
-	draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + hw + 14, hy + 8), str(int(ceil(_health))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(UIKit.BONE, 0.9))
+	draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + hw + 15, hy + 10), str(int(ceil(_health))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0, 0, 0, 0.85))
+	draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + hw + 14, hy + 8), str(int(ceil(_health))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(UIKit.BONE, 0.95))
+	# Stamina bar: fades in only while sprinting/quickstepping or recovering.
+	if _stamina_alpha > 0.02:
+		var sf := clampf(_stamina / _stamina_max, 0.0, 1.0)
+		var sy := hy + 12.0
+		draw_rect(Rect2(hx, sy, hw * 0.72, 3), Color(0, 0, 0, 0.4 * _stamina_alpha))
+		draw_rect(Rect2(hx, sy, hw * 0.72 * sf, 3), Color(UIKit.BRASS, 0.88 * _stamina_alpha))
+	# Frontier key hint (subtle, bottom-left above vitality).
+	if _frontier_hints and Settings.get_value("show_hints"):
+		draw_string(UIKit.CONDENSED_BOLD, Vector2(hx, hy - 44.0), "H  ·  HORSE     J  ·  MAP & JOURNAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UIKit.PARCHMENT, 0.55))
+
+	# Minimal top-centre compass & brass objective waypoint when exploring frontier.
+	if _waypoint_active or _frontier_hints:
+		var cw := 360.0
+		var cy := 44.0
+		draw_line(Vector2(c.x - cw * 0.5, cy), Vector2(c.x + cw * 0.5, cy), Color(UIKit.PARCHMENT, 0.22), 1.0)
+		# Forward vector in XZ for Godot yaw: (-sin(yaw), -cos(yaw)). atan2(dz, dx): N=-PI/2, E=0, S=PI/2, W=PI.
+		var fwd_ang := atan2(-cos(_player_yaw), -sin(_player_yaw))
+		var cards := [["N", -PI * 0.5], ["E", 0.0], ["S", PI * 0.5], ["W", PI]]
+		for cd in cards:
+			var da := wrapf(float(cd[1]) - fwd_ang, -PI, PI)
+			if absf(da) < 1.25:
+				var tx := c.x + (da / 1.25) * (cw * 0.48)
+				draw_line(Vector2(tx, cy - 4), Vector2(tx, cy + 4), Color(UIKit.PARCHMENT, 0.45), 1.2)
+				draw_string(UIKit.CONDENSED_BOLD, Vector2(tx - 10, cy - 10), String(cd[0]), HORIZONTAL_ALIGNMENT_CENTER, 20, 12, Color(UIKit.PARCHMENT, 0.6))
+		if _waypoint_active:
+			var dv := _waypoint - Vector2(_player_pos.x, _player_pos.z)
+			var dist := dv.length()
+			var wang := atan2(dv.y, dv.x)
+			var da := wrapf(wang - fwd_ang, -PI, PI)
+			var wx := c.x + clampf(da / 1.25, -1.0, 1.0) * (cw * 0.48)
+			var pts := PackedVector2Array([Vector2(wx, cy - 7), Vector2(wx + 6, cy), Vector2(wx, cy + 7), Vector2(wx - 6, cy)])
+			draw_colored_polygon(pts, UIKit.BRASS)
+			var txt := "%s · %d m" % [_waypoint_label.to_upper(), int(round(dist))] if _waypoint_label != "" else "%d m" % int(round(dist))
+			draw_string(UIKit.CONDENSED_BOLD, Vector2(c.x - 160, cy + 24), txt, HORIZONTAL_ALIGNMENT_CENTER, 320, 14, Color(UIKit.BRASS, 0.95))
 
 	# Revolver cylinder, bottom-right.
 	var cc := Vector2(s.x - 250.0, s.y - 62.0)
 	var cr := 30.0
 	draw_circle(cc, cr + 7, Color(0, 0, 0, 0.35))
 	draw_arc(cc, cr + 7, 0, TAU, 48, Color(UIKit.BRASS, 0.45), 1.5, true)
-	var spin := 0.0
 	if _reloading:
 		var a0 := _reload_t * 4.0
 		draw_arc(cc, cr + 12, a0, a0 + PI * 0.7, 32, UIKit.BRASS, 2.5, true)
 	for i in _clip_size:
-		var ang := -PI * 0.5 + TAU * i / _clip_size + spin
+		var ang := -PI * 0.5 + TAU * i / _clip_size + _cyl_spin
 		var p := cc + Vector2(cos(ang), sin(ang)) * (cr - 11.0)
 		if i < _clip:
 			draw_circle(p, 7.5, Color(0.82, 0.66, 0.38))
@@ -304,8 +378,10 @@ func _draw() -> void:
 		else:
 			draw_arc(p, 7.0, 0, TAU, 20, Color(1, 1, 1, 0.3), 1.4, true)
 	draw_circle(cc, 4.0, Color(UIKit.BRASS, 0.6))
+	draw_string(UIKit.CONDENSED_BOLD, Vector2(s.x - 198.0, s.y - 48.0), "%d" % _clip, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(0, 0, 0, 0.88))
 	draw_string(UIKit.CONDENSED_BOLD, Vector2(s.x - 200.0, s.y - 50.0), "%d" % _clip, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, UIKit.BONE if _clip > 1 else UIKit.EMBER)
-	draw_string(UIKit.CONDENSED, Vector2(s.x - 160.0, s.y - 52.0), "/", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 1, 1, 0.35))
+	draw_string(UIKit.CONDENSED, Vector2(s.x - 163.0, s.y - 50.0), "/", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0, 0, 0, 0.75))
+	draw_string(UIKit.CONDENSED, Vector2(s.x - 165.0, s.y - 52.0), "/", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 1, 1, 0.5))
 	if _reloading:
 		draw_string(UIKit.CONDENSED_BOLD, Vector2(s.x - 330.0, s.y - 112.0), "RELOADING", HORIZONTAL_ALIGNMENT_CENTER, 160, 15, Color(UIKit.BRASS, 0.6 + 0.4 * sin(_t * 9.0)))
 	elif _clip == 0 and _reserve > 0:

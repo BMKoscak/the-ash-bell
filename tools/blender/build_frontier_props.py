@@ -334,30 +334,64 @@ for k in range(5):
     parts.append(lg)
 export("fire_barrel", parts)
 
-# ---------------------------------------------------------------- signal brazier
-parts = [tube("brazier_post", [(0, 0, 0.25), (0, 0, 2.16)], 0.045)]
+# ---------------------------------------------------------------- signal brazier (forged iron cresset cauldron)
+def _lathe_z(name, profile, mat, seg=24):
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    rings = []
+    for (rr, z) in profile:
+        ring = [bm.verts.new((math.cos(2 * math.pi * i / seg) * rr, math.sin(2 * math.pi * i / seg) * rr, z)) for i in range(seg)]
+        rings.append(ring)
+    for j in range(len(rings) - 1):
+        for i in range(seg):
+            i2 = (i + 1) % seg
+            f = bm.faces.new((rings[j][i], rings[j][i2], rings[j + 1][i2], rings[j + 1][i]))
+            for lp, (ii, jj) in zip(f.loops, [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]):
+                lp[uvl].uv = (ii / seg * 2.0, jj / max(1, len(rings) - 1) * 1.5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return new_obj(name, bm, mat)
+
+parts = []
+# Stepped stone-and-iron plinth base (z 0.0..0.24).
+parts.append(_lathe_z("brazier_plinth_stone", [(0.58, 0.0), (0.56, 0.14), (0.48, 0.16), (0.44, 0.24), (0.02, 0.24)], M_STONE, 8))
+parts.append(_lathe_z("brazier_plinth_iron", [(0.30, 0.22), (0.28, 0.30), (0.14, 0.34), (0.02, 0.34)], M_IRON, 16))
+# Heavy fluted/banded central forged column.
+parts.append(_lathe_z("brazier_column", [
+    (0.11, 0.30), (0.085, 0.38), (0.072, 1.0), (0.095, 1.04), (0.095, 1.10),
+    (0.068, 1.14), (0.065, 1.80), (0.10, 1.86), (0.13, 1.92), (0.24, 1.98)
+], M_IRON, 16))
+# Three heavy splayed forged tripod legs with scroll collar bands.
 for k in range(3):
     a = 2 * math.pi * k / 3
-    parts.append(tube("brazier_leg", [(0, 0, 0.42), (math.cos(a) * 0.42, math.sin(a) * 0.42, 0.0)], 0.028))
-    parts.append(tube("brazier_foot", [(math.cos(a) * 0.40, math.sin(a) * 0.40, 0.012), (math.cos(a) * 0.48, math.sin(a) * 0.48, 0.012)], 0.03))
-ring_lo, ring_hi = (2.16, 0.24), (2.58, 0.50)
-for z, r in (ring_lo, ring_hi, (2.37, 0.37)):
-    pts = [(math.cos(2 * math.pi * i / 20) * r, math.sin(2 * math.pi * i / 20) * r, z) for i in range(21)]
-    parts.append(tube("brazier_ring", pts, 0.014))
-for k in range(10):
-    a = 2 * math.pi * k / 10
-    pts = []
-    for j in range(7):
-        t = j / 6
-        r = ring_lo[1] + (ring_hi[1] - ring_lo[1]) * t ** 0.85
-        pts.append((math.cos(a) * r, math.sin(a) * r, ring_lo[0] + (ring_hi[0] - ring_lo[0]) * t + (0.06 if j == 6 else 0)))
-    parts.append(tube("brazier_strap", pts, 0.011))
+    ca, sa = math.cos(a), math.sin(a)
+    parts.append(tube("brazier_leg", [(ca * 0.10, sa * 0.10, 1.06), (ca * 0.26, sa * 0.26, 0.62), (ca * 0.44, sa * 0.44, 0.22)], 0.032, M_IRON, 10))
+    parts.append(tube("brazier_brace", [(ca * 0.08, sa * 0.08, 1.82), (ca * 0.38, sa * 0.38, 2.08)], 0.022, M_IRON, 8))
+    parts.append(rivet("brazier_leg_rivet", (ca * 0.44, sa * 0.44, 0.24)))
+for z, rr in [(0.62, 0.26), (1.06, 0.115), (1.86, 0.11)]:
+    pts = [(math.cos(2 * math.pi * i / 18) * rr, math.sin(2 * math.pi * i / 18) * rr, z) for i in range(19)]
+    parts.append(tube("brazier_collar", pts, 0.018, M_IRON, 8))
+# Heavy flared hammered-iron cresset cauldron bowl (z 1.94..2.46).
+parts.append(_lathe_z("brazier_bowl_outer", [
+    (0.18, 1.94), (0.28, 2.00), (0.40, 2.12), (0.48, 2.28), (0.52, 2.42),
+    (0.55, 2.46), (0.50, 2.48), (0.45, 2.42), (0.41, 2.28), (0.33, 2.14), (0.20, 2.02), (0.02, 2.00)
+], M_STEEL, 24))
+# Riveted forged iron rim bands & cast ember-vent ribs around the cauldron.
+for z, r in ((2.12, 0.41), (2.43, 0.535)):
+    pts = [(math.cos(2 * math.pi * i / 24) * r, math.sin(2 * math.pi * i / 24) * r, z) for i in range(25)]
+    parts.append(tube("brazier_rim", pts, 0.020, M_IRON, 8))
+for k in range(12):
+    a = 2 * math.pi * k / 12
+    ca, sa = math.cos(a), math.sin(a)
+    parts.append(rivet("brazier_rivet", (ca * 0.545, sa * 0.545, 2.43)))
+    if k % 2 == 0:
+        parts.append(tube("brazier_rib", [(ca * 0.25, sa * 0.25, 1.99), (ca * 0.41, sa * 0.41, 2.12), (ca * 0.53, sa * 0.53, 2.44)], 0.016, M_IRON, 8))
+# Thick charred fuel logs piled inside the bowl (kept in group "Kindling" for Chapter3).
 kind = []
 for k in range(7):
-    lg = log("Kindling_log", 0.62, 0.04, 50 + k, M_WOOD)
+    lg = log("Kindling_log", 0.56, 0.052, 50 + k, M_CHAR)
     a = k * 0.9
-    lg.location = (math.cos(a) * 0.05, math.sin(a) * 0.05, 2.20)
-    lg.rotation_euler = (0.95 - 0.05 * k, 0, a)
+    lg.location = (math.cos(a) * 0.08, math.sin(a) * 0.08, 2.12)
+    lg.rotation_euler = (1.02 - 0.06 * k, 0, a)
     kind.append(lg)
 parts.append(group("Kindling", kind))
 export("signal_brazier", parts)

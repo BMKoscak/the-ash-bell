@@ -70,7 +70,8 @@ static func retexture_building(root: Node) -> void:
 			if replacement:
 				mi.set_surface_override_material(i, replacement)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		mi.material_overlay = grime_overlay()
+		if int(Settings.data.get("quality", 2)) >= 1:
+			mi.material_overlay = grime_overlay()
 
 
 static var _grime: ShaderMaterial
@@ -133,7 +134,7 @@ static func material_for(name: String, base: Color, src: Material) -> Material:
 		g.albedo_color = Color(0.04, 0.045, 0.05)
 		g.roughness = 0.08
 		g.metallic = 0.2
-		g.specular = 0.7
+		g.metallic_specular = 0.7
 		return g
 	if n == "shingle":
 		if src is BaseMaterial3D:
@@ -309,9 +310,7 @@ static func setup_town_environment(env: Environment, sun: DirectionalLight3D) ->
 		sun.light_angular_distance = 0.8
 		sun.shadow_enabled = true
 		sun.shadow_blur = 1.2
-		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-		sun.directional_shadow_max_distance = 140.0
-		sun.directional_shadow_blend_splits = true
+		Settings.apply_directional_light(sun)
 
 
 static func setup_mine_environment(env: Environment) -> void:
@@ -348,7 +347,7 @@ static func setup_mine_environment(env: Environment) -> void:
 ## Filmic camera: slight far blur, auto exposure.
 static func camera_attributes() -> CameraAttributesPractical:
 	var ca := CameraAttributesPractical.new()
-	ca.dof_blur_far_enabled = true
+	ca.dof_blur_far_enabled = int(Settings.data.get("quality", 2)) >= 2
 	ca.dof_blur_far_distance = 70.0
 	ca.dof_blur_far_transition = 60.0
 	ca.dof_blur_amount = 0.04

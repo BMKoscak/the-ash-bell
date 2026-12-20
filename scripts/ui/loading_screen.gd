@@ -4,7 +4,7 @@ extends Control
 const TIPS := [
 	"Every boss telegraphs its strike. Pistol-whip (Q) the moment the swing begins and it staggers.",
 	"Hold right mouse to aim down the iron sights. Press F to fan the hammer: all six, fast and wild.",
-	"Six rounds in the cylinder. Reload behind cover; a reload cannot be cancelled.",
+	"Six rounds in the cylinder. Firing interrupts a reload if something gets too close.",
 	"A quickstep through an attack is safer than running from it.",
 	"Ammunition caches are marked with a lantern. Take them before the fight starts.",
 	"The dead fear the bell. Mara knew that before anyone else did.",
@@ -100,7 +100,8 @@ func _ready() -> void:
 	_bar.position = Vector2.ZERO
 	_bar.size = Vector2(0, 1)
 	_bar_bg.add_child(_bar)
-	add_child(UIKit.film_grain(0.04))
+	if Settings.get_value("film_grain"):
+		add_child(UIKit.film_grain(0.035))
 
 
 func set_progress(p: float) -> void:

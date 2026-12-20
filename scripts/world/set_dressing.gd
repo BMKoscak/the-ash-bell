@@ -4,6 +4,7 @@ extends RefCounted
 ## around Red Hollow so the town reads as a lived-in place instead of a kit.
 
 const ROOT := "res://assets/models/ph/"
+const OPT_ROOT := "res://assets/models/ph_opt/"
 
 const VEG_SMALL := ["wild_rooibos_bush", "didelta_spinosa", "leipoldtia_schultzei", "cheiridopsis_succulent", "othonna_cerarioides"]
 const VEG_DEBRIS := ["dead_quiver_branch_01", "dry_branches_medium_01", "bark_debris_01", "tree_stump_01"]
@@ -18,7 +19,8 @@ static var _scenes := {}
 static func scene(id: String) -> PackedScene:
 	if _scenes.has(id):
 		return _scenes[id]
-	var path := ROOT + id + "/" + id + ".gltf"
+	var opt := OPT_ROOT + id + ".glb"
+	var path := opt if ResourceLoader.exists(opt) else (ROOT + id + "/" + id + ".gltf")
 	if id == "wine_barrel_01":
 		path = "res://assets/models/polyhaven/wine_barrel_01/wine_barrel_01_2k.gltf"
 	var ps: PackedScene = load(path) if ResourceLoader.exists(path) else null
@@ -81,51 +83,152 @@ static func _ring_point(rng: RandomNumberGenerator, d0: float, d1: float) -> Vec
 	return Vector3(d1, 0.0, 0.0)
 
 
+static func _mm_add(buckets: Dictionary, id: String, xf: Transform3D) -> void:
+	if not buckets.has(id):
+		buckets[id] = []
+	(buckets[id] as Array).append(xf)
+
+
+static func _mm_flush(parent: Node3D, buckets: Dictionary, rng: RandomNumberGenerator, cast_shadows: bool, vis_range: float) -> void:
+	for id in buckets:
+		var list: Array = buckets[id]
+		if list.is_empty():
+			continue
+		var ps := scene(id)
+		if ps == null:
+			continue
+		var inst := ps.instantiate() as Node3D
+		var parts := []
+		for c in inst.find_children("*", "MeshInstance3D", true, false):
+			var mi := c as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			var xf := Transform3D.IDENTITY
+			var p: Node = mi
+			while p and p != inst:
+				if p is Node3D:
+					xf = (p as Node3D).transform * xf
+				p = p.get_parent()
+			parts.append({"mesh": mi.mesh, "xf": xf, "ov": mi.material_override})
+		inst.free()
+		if parts.is_empty():
+			continue
+		var per := []
+		per.resize(parts.size())
+		for pi in parts.size():
+			per[pi] = []
+		for t in list:
+			(per[rng.randi() % parts.size()] as Array).append(t)
+		for pi in parts.size():
+			var pl: Array = per[pi]
+			if pl.is_empty():
+				continue
+			var part: Dictionary = parts[pi]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = part.mesh
+			mm.instance_count = pl.size()
+			for i in pl.size():
+				mm.set_instance_transform(i, (pl[i] as Transform3D) * part.xf)
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = "Town_%s_%d" % [id, pi]
+			mmi.multimesh = mm
+			if part.ov:
+				mmi.material_override = part.ov
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if vis_range > 0.0:
+				mmi.visibility_range_end = vis_range
+				mmi.visibility_range_end_margin = 16.0
+				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			parent.add_child(mmi)
+
+
 static func dress_town(root: Node3D, seed_value: int = 1891) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	var q := clampi(int(Settings.data.get("quality", 2)), 0, 3)
 	var nature := Node3D.new()
 	nature.name = "Desert scatter (Poly Haven CC0 scans)"
+	nature.set_meta("no_auto_collide", true)
 	root.add_child(nature)
 
 	# Far cliffs ring the valley and give the horizon a real silhouette. (The frontier has
 	# real mesas instead.)
+	var cliff_b := {}
 	for k in (0 if Frontier.enabled else 14):
 		var a := TAU * float(k) / 14.0 + rng.randf_range(-0.12, 0.12)
 		var r := rng.randf_range(150.0, 190.0)
 		var p := Vector3(sin(a) * r, 0.0, cos(a) * r * 1.2 - 6.0)
-		var c := place(nature, _pick(rng, CLIFFS), p, a + PI + rng.randf_range(-0.3, 0.3), rng.randf_range(5.0, 8.5))
-		if c:
-			c.position.y -= 3.0
+		p.y = Realism.height_at(p.x, p.z) - 3.0
+		var s := rng.randf_range(5.0, 8.5)
+		_mm_add(cliff_b, _pick(rng, CLIFFS), Transform3D(Basis(Vector3.UP, a + PI + rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * s), p))
+	_mm_flush(nature, cliff_b, rng, q >= 1, 0.0)
+
+	var col_body := StaticBody3D.new()
+	col_body.name = "Town scatter collision"
+	nature.add_child(col_body)
 
 	# Boulders: denser and larger out in the hills.
-	for i in 70:
+	var rock_b := {}
+	var n_rock: int = [32, 48, 60, 70][q]
+	for i in n_rock:
 		var p := _ring_point(rng, 37.0, 130.0)
 		var d := Realism.town_distance(p.x, p.z)
 		var s := rng.randf_range(0.8, 1.6) * lerpf(1.0, 3.2, clampf((d - 37.0) / 90.0, 0.0, 1.0))
-		var b := place(nature, _pick(rng, ROCKS), p, rng.randf_range(-PI, PI), s, d < 60.0)
-		if b:
-			b.position.y -= 0.12 * s
+		p.y = Realism.height_at(p.x, p.z) - 0.12 * s
+		_mm_add(rock_b, _pick(rng, ROCKS), Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), p))
+		if d < 60.0:
+			var cs := CollisionShape3D.new()
+			var sh := CylinderShape3D.new()
+			sh.radius = maxf(0.4, 0.6 * s)
+			sh.height = 1.6 * s
+			cs.shape = sh
+			cs.position = p + Vector3(0, sh.height * 0.5, 0)
+			col_body.add_child(cs)
+	_mm_flush(nature, rock_b, rng, q >= 2, [110.0, 140.0, 170.0, 200.0][q])
 
-	# Scrub and small succulents.
-	for i in 220:
+	# Scrub and small succulents (no shadows, MultiMeshed).
+	var small_b := {}
+	for i in [80, 130, 180, 220][q]:
 		var p := _ring_point(rng, 33.0, 120.0)
-		place(nature, _pick(rng, VEG_SMALL), p, rng.randf_range(-PI, PI), rng.randf_range(0.7, 1.5))
-	# Trees and dead trunks.
-	for i in 34:
-		var p := _ring_point(rng, 38.0, 115.0)
-		place(nature, _pick(rng, VEG_TALL), p, rng.randf_range(-PI, PI), rng.randf_range(0.8, 1.3), true)
-	# Dead wood and pebbles.
-	for i in 80:
-		var p := _ring_point(rng, 31.0, 90.0)
-		place(nature, _pick(rng, VEG_DEBRIS + PEBBLES), p, rng.randf_range(-PI, PI), rng.randf_range(0.8, 1.4))
+		p.y = Realism.height_at(p.x, p.z)
+		var s := rng.randf_range(0.7, 1.5)
+		_mm_add(small_b, _pick(rng, VEG_SMALL), Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), p))
 	# Some scrub tucked between and behind buildings, off the street.
-	for i in 40:
+	for i in [20, 30, 36, 40][q]:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var p := Vector3(side * rng.randf_range(20.0, 34.0), 0.0, rng.randf_range(-50.0, 26.0))
 		if absf(p.x) < 31.0 and absf(p.x) > 19.0 and fmod(absf(p.z) + 4.0, 18.0) > 7.0:
 			continue
-		place(nature, _pick(rng, VEG_SMALL + PEBBLES), p, rng.randf_range(-PI, PI), rng.randf_range(0.6, 1.1))
+		p.y = Realism.height_at(p.x, p.z)
+		var s := rng.randf_range(0.6, 1.1)
+		_mm_add(small_b, _pick(rng, VEG_SMALL + PEBBLES), Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), p))
+	_mm_flush(nature, small_b, rng, false, [60.0, 85.0, 115.0, 140.0][q])
+
+	# Trees and dead trunks.
+	var tall_b := {}
+	for i in [14, 22, 28, 34][q]:
+		var p := _ring_point(rng, 38.0, 115.0)
+		p.y = Realism.height_at(p.x, p.z)
+		var s := rng.randf_range(0.8, 1.3)
+		_mm_add(tall_b, _pick(rng, VEG_TALL), Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), p))
+		var cs := CollisionShape3D.new()
+		var sh := CylinderShape3D.new()
+		sh.radius = 0.45 * s
+		sh.height = 3.0 * s
+		cs.shape = sh
+		cs.position = p + Vector3(0, sh.height * 0.5, 0)
+		col_body.add_child(cs)
+	_mm_flush(nature, tall_b, rng, q >= 1, [120.0, 160.0, 210.0, 260.0][q])
+
+	# Dead wood and pebbles (no shadows, MultiMeshed).
+	var deb_b := {}
+	for i in [30, 50, 68, 80][q]:
+		var p := _ring_point(rng, 31.0, 90.0)
+		p.y = Realism.height_at(p.x, p.z)
+		var s := rng.randf_range(0.8, 1.4)
+		_mm_add(deb_b, _pick(rng, VEG_DEBRIS + PEBBLES), Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), p))
+	_mm_flush(nature, deb_b, rng, false, [55.0, 75.0, 100.0, 120.0][q])
 
 	_dress_street(root, rng)
 
@@ -196,6 +299,8 @@ static func dress_mine(root: Node3D, seed_value: int = 1892) -> void:
 			var c := place(rock, _pick(rng, CLIFFS), Vector3(side * rng.randf_range(12.4, 13.2), rng.randf_range(-1.5, 0.5), z), (PI * 0.5 if side < 0.0 else -PI * 0.5) + rng.randf_range(-0.35, 0.35), rng.randf_range(0.55, 0.85), false, false)
 			if c:
 				_darken(c, tint)
+				for mi in c.find_children("*", "MeshInstance3D", true, false):
+					(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			z -= rng.randf_range(6.0, 9.0)
 	# Roof slabs.
 	for i in 12:
@@ -203,6 +308,8 @@ static func dress_mine(root: Node3D, seed_value: int = 1892) -> void:
 		if r:
 			r.rotation.x = PI
 			_darken(r, tint)
+			for mi in r.find_children("*", "MeshInstance3D", true, false):
+				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Rubble along the floor edges.
 	for i in 46:
 		var side := -1.0 if i % 2 == 0 else 1.0

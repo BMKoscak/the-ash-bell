@@ -13,6 +13,8 @@ var data := {
 	"sfx": 0.9,
 	"ambience": 0.8,
 	"cinematic": 0.95,
+	"voice": 1.0,
+	"ui": 0.85,
 	"mouse_sensitivity": 1.0,
 	"invert_y": false,
 	"fov": 80.0,
@@ -27,7 +29,6 @@ var data := {
 	"subtitles": true,
 	"subtitle_size": 1,
 	"show_hints": true,
-	"aim_assist": false,
 }
 
 
@@ -68,6 +69,8 @@ func apply() -> void:
 	_bus("SFX", data.sfx)
 	_bus("Ambience", data.ambience)
 	_bus("Cinematic", data.cinematic)
+	_bus("Voice", data.voice)
+	_bus("UI", data.ui)
 	if not OS.has_feature("editor_hint") and DisplayServer.get_name() != "headless":
 		var want_fs: bool = data.fullscreen and not OS.has_environment("ASHBELL_WINDOWED")
 		var mode := DisplayServer.window_get_mode()
@@ -78,12 +81,12 @@ func apply() -> void:
 	var vp := get_tree().root
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if data.render_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = data.render_scale
-	var q := int(data.quality)
-	# Shadows: atlas size and soft-filter quality (PCSS-style penumbra on High and Ultra).
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][q], true)
+	var q := clampi(int(data.quality), 0, 3)
+	# Shadows: tuned so Medium stays fast on mid-range hardware (i7-6700 / RTX 3060 Ti).
+	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][q], true)
 	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 8192][q]
 	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 5][q])
-	RenderingServer.positional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
+	RenderingServer.positional_soft_shadow_filter_set_quality([1, 1, 3, 4][q])
 	# Anti-aliasing: FXAA on Low, temporal AA from Medium up (FSR2 brings its own).
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.use_taa = q >= 1 and vp.scaling_3d_mode != Viewport.SCALING_3D_MODE_FSR2
@@ -92,11 +95,40 @@ func apply() -> void:
 	# Screen-space effects and global illumination detail.
 	RenderingServer.environment_set_ssao_quality([0, 1, 2, 3][q], q < 2, 0.5, 2, 50.0, 300.0)
 	RenderingServer.environment_set_ssil_quality([0, 1, 2, 3][q], q < 3, 0.5, 4, 50.0, 300.0)
-	RenderingServer.environment_set_ssr_roughness_quality([0, 1, 2, 3][q])
 	RenderingServer.gi_set_use_half_resolution(q < 3)
 	RenderingServer.environment_set_sdfgi_ray_count([0, 0, 2, 4][q])
-	RenderingServer.environment_set_volumetric_fog_volume_size([64, 96, 128, 176][q], [48, 64, 96, 128][q])
-	RenderingServer.environment_set_volumetric_fog_filter_active(q >= 1)
+	RenderingServer.environment_set_volumetric_fog_volume_size([64, 64, 128, 176][q], [48, 48, 96, 128][q])
+	RenderingServer.environment_set_volumetric_fog_filter_active(q >= 2)
+	# Apply live environment/camera/sun updates to the current scene if present.
+	var cs := get_tree().current_scene
+	if cs:
+		var we = cs.get("world_environment")
+		if we is WorldEnvironment:
+			apply_environment((we as WorldEnvironment).environment)
+			apply_camera_attributes((we as WorldEnvironment).camera_attributes)
+		var sun = cs.get("sun_light")
+		if sun is DirectionalLight3D:
+			apply_directional_light(sun as DirectionalLight3D)
+
+
+func apply_directional_light(sun: DirectionalLight3D) -> void:
+	if sun == null:
+		return
+	var q := clampi(int(data.quality), 0, 3)
+	if q <= 1:
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		sun.directional_shadow_blend_splits = false
+		sun.directional_shadow_max_distance = 65.0 if q == 0 else 80.0
+	else:
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		sun.directional_shadow_blend_splits = true
+		sun.directional_shadow_max_distance = 120.0 if q == 2 else 150.0
+
+
+func apply_camera_attributes(ca: CameraAttributes) -> void:
+	if ca is CameraAttributesPractical:
+		var q := clampi(int(data.quality), 0, 3)
+		(ca as CameraAttributesPractical).dof_blur_far_enabled = q >= 2
 
 
 ## Tune a WorldEnvironment's expensive effects to the chosen quality level.
@@ -108,7 +140,7 @@ func apply_environment(env: Environment) -> void:
 	for k in ["sdfgi", "ssr", "ssil"]:
 		if not env.has_meta("wants_" + k):
 			env.set_meta("wants_" + k, env.get(k + "_enabled") or k == "ssil")
-	var q := int(data.quality)
+	var q := clampi(int(data.quality), 0, 3)
 	env.ssao_enabled = q >= 1
 	env.ssil_enabled = q >= 2 and env.get_meta("wants_ssil")
 	env.ssr_enabled = q >= 2 and env.get_meta("wants_ssr")
@@ -118,6 +150,7 @@ func apply_environment(env: Environment) -> void:
 		env.sdfgi_use_occlusion = true
 	if env.ssr_enabled:
 		env.ssr_max_steps = 96 if q >= 3 else 56
+	# Volumetric fog restores sunset/dusk haze and light shafts; Medium uses a fast 64x64x48 grid.
 	env.volumetric_fog_enabled = q >= 1 and env.has_meta("wants_volumetric_fog")
 	env.glow_enabled = true
 	env.adjustment_enabled = true

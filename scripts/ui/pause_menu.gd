@@ -19,6 +19,7 @@ var open_on := ""             # "journal" or "gunsmith": open straight into that
 
 var _content: Control
 var _list: VBoxContainer
+var _settings_btn: Button
 var _settings: Control
 var _confirm: Control
 var _blur: ColorRect
@@ -61,7 +62,11 @@ void fragment() {
 	else:
 		_build_pause()
 	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.25 if mode == "pause" else 1.2)
+	if open_on == "journal" or open_on == "gunsmith":
+		_content.visible = false
+		modulate.a = 1.0
+	else:
+		create_tween().tween_property(self, "modulate:a", 1.0, 0.25 if mode == "pause" else 1.2)
 
 
 func _build_pause() -> void:
@@ -84,7 +89,7 @@ func _build_pause() -> void:
 	if show_journal:
 		_add("Journal", func(): _open_panel(JOURNAL_PANEL.new()))
 	_add("Restart chapter", func(): _confirm_dialog("Restart this chapter?", "You'll begin again from the start of %s." % ch.name, "Restart", Game.retry_chapter))
-	_add("Settings", _open_settings)
+	_settings_btn = _add("Settings", _open_settings)
 	_add("Quit to title", func(): _confirm_dialog("Return to the title screen?", "Progress within this chapter will be lost. Chapters you've reached stay unlocked.", "Quit to title", Game.goto_main_menu))
 	_add("Quit to desktop", func(): _confirm_dialog("Quit the game?", "Progress within this chapter will be lost.", "Quit", Game.quit_game))
 
@@ -159,18 +164,23 @@ func _build_death() -> void:
 	quit.pressed.connect(Game.goto_main_menu)
 	_list.add_child(quit)
 	_list.modulate.a = 0.0
+	retry.disabled = true
+	quit.disabled = true
 	var tw := create_tween()
 	tw.tween_interval(1.4)
 	tw.tween_property(_list, "modulate:a", 1.0, 0.6)
 	tw.tween_callback(func():
+		retry.disabled = false
+		quit.disabled = false
 		UISound.hush(150)
 		retry.grab_focus())
 
 
-func _add(text: String, cb: Callable) -> void:
+func _add(text: String, cb: Callable) -> Button:
 	var b := UIKit.menu_button(text, 28)
 	b.pressed.connect(cb)
 	_list.add_child(b)
+	return b
 
 
 var _panel: Control
@@ -202,7 +212,8 @@ func _open_settings() -> void:
 		_settings = null
 		_content.visible = true
 		UISound.hush(150)
-		(_list.get_child(2) as Button).grab_focus())
+		if _settings_btn and is_instance_valid(_settings_btn):
+			_settings_btn.grab_focus())
 
 
 func _confirm_dialog(heading: String, body: String, ok_text: String, ok: Callable) -> void:

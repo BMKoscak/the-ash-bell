@@ -197,6 +197,14 @@ func _build_cavern() -> void:
 		cs.position = p
 		cs.rotation.y = -a + PI * 0.5
 		walls.add_child(cs)
+	# Tighten south cavern wall flanks beside the vaulted stair mouth so players cannot walk behind it.
+	for sx in [-1.0, 1.0]:
+		var ws := CollisionShape3D.new()
+		var wb := BoxShape3D.new()
+		wb.size = Vector3(22.0, 14.0, 2.0)
+		ws.shape = wb
+		ws.position = Vector3(sx * 13.0, 5.0, 32.5)
+		walls.add_child(ws)
 	# Ember light from the veins: a few low red glows around the walls so the rock reads.
 	for k in 10:
 		var a := TAU * float(k) / 10.0 + 0.2
@@ -210,7 +218,8 @@ func _build_cavern() -> void:
 		main.level_root.add_child(l)
 
 
-## The way down: stone steps out of the roof at the south end, lit from the crypt above.
+## The way down: a vaulted stone stair tunnel emerging cleanly from the cavern rock wall/ceiling,
+## with walkable 0.22 m steps and a smooth invisible ramp collider so Eli walks smoothly up/down.
 func _build_stair() -> void:
 	var stair := Node3D.new()
 	stair.name = "Crypt stair"
@@ -218,33 +227,73 @@ func _build_stair() -> void:
 	stair.set_meta("no_auto_collide", true)
 	var body := StaticBody3D.new()
 	stair.add_child(body)
-	for i in 26:
-		var step := PropKit.place(stair, "stair_step", Vector3(0.0, 0.21 + i * 0.42, 31.0 + i * 0.75), 0.0, PropKit.CINDER)
-		var cs := CollisionShape3D.new()
-		var b := BoxShape3D.new()
-		b.size = Vector3(3.2, 0.42, 0.9)
-		cs.shape = b
-		cs.position = step.position
-		body.add_child(cs)
+	var steps := 54
+	var rise := 0.22
+	var run := 0.50
+	var z_start := 30.5
+	for i in steps:
+		PropKit.place(stair, "stair_step", Vector3(0.0, rise * 0.5 + i * rise, z_start + i * run), 0.0, PropKit.CINDER)
+	var total_h := steps * rise
+	var total_z := steps * run
+	var slope_len := sqrt(total_h * total_h + total_z * total_z)
+	var slope_ang := atan2(total_h, total_z)
+	# One smooth ramp collider over the visual steps so Eli never snags on risers.
+	var ramp := CollisionShape3D.new()
+	var rb := BoxShape3D.new()
+	rb.size = Vector3(3.2, 0.3, slope_len + 0.6)
+	ramp.shape = rb
+	ramp.position = Vector3(0.0, total_h * 0.5 - 0.08, z_start + total_z * 0.5)
+	ramp.rotation.x = -slope_ang
+	body.add_child(ramp)
+	# Barrel-vault stone arch rings enclosing the stair tunnel all the way into the cavern dome.
+	var n_arch := 12
+	for k in n_arch:
+		var t := float(k) / float(n_arch - 1)
+		var az := lerpf(z_start + 1.0, z_start + total_z + 1.2, t)
+		var ay := lerpf(2.3, total_h + 2.2, t)
+		PropKit.place(stair, "stair_arch", Vector3(0.0, ay, az), 0.0, PropKit.CINDER)
+	# Side wall colliders lining the stair tunnel.
 	for side in [-1.0, 1.0]:
-		PropKit.place(stair, "stair_wall", Vector3(side * 1.9, 5.5, 40.5), 0.0, PropKit.CINDER)
 		var ws := CollisionShape3D.new()
 		var wb := BoxShape3D.new()
-		wb.size = Vector3(0.6, 13.0, 21.0)
+		wb.size = Vector3(0.6, 16.0, total_z + 4.0)
 		ws.shape = wb
-		ws.position = Vector3(side * 1.9, 5.5, 40.5)
+		ws.position = Vector3(side * 1.9, 6.5, z_start + total_z * 0.5)
 		body.add_child(ws)
+	# Top stone landing and closed iron crypt doors sealing the tunnel end.
+	var door_pos := Vector3(0.0, total_h + 1.3, z_start + total_z + 0.8)
+	for side in [-1.0, 1.0]:
+		var d := PropKit.make("crypt_door", PropKit.CINDER)
+		d.position = Vector3(side * 1.08, door_pos.y, door_pos.z)
+		d.rotation = Vector3(PI * 0.5, PI if side < 0.0 else 0.0, 0.0)
+		stair.add_child(d)
+	var end_cs := CollisionShape3D.new()
+	var end_b := BoxShape3D.new()
+	end_b.size = Vector3(4.5, 6.0, 0.8)
+	end_cs.shape = end_b
+	end_cs.position = Vector3(0.0, total_h + 2.0, z_start + total_z + 1.1)
+	body.add_child(end_cs)
+	# Frame the tunnel mouth into the cavern rock using decimated Poly Haven cliff scans.
+	for c_spec in [
+		[Vector3(-4.2, 1.0, 33.0), 0.4, 2.2],
+		[Vector3(4.2, 1.0, 33.0), -0.4, 2.2],
+		[Vector3(0.0, 5.2, 34.5), 0.0, 2.0],
+	]:
+		var c := SetDressing.place(stair, SetDressing.CLIFFS[0], c_spec[0], c_spec[1], c_spec[2], false, false)
+		if c:
+			for mi in c.find_children("*", "MeshInstance3D", true, false):
+				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var shaft := SpotLight3D.new()
 	shaft.name = "Crypt light"
 	shaft.light_color = Color(1.0, 0.62, 0.32)
-	shaft.light_energy = 2.4
-	shaft.spot_range = 30.0
-	shaft.spot_angle = 26.0
-	shaft.light_volumetric_fog_energy = 2.2
-	shaft.shadow_enabled = true
-	shaft.position = Vector3(0.0, 13.0, 44.0)
+	shaft.light_energy = 2.8
+	shaft.spot_range = 34.0
+	shaft.spot_angle = 32.0
+	shaft.light_volumetric_fog_energy = 2.0 if int(Settings.data.get("quality", 2)) >= 2 else 0.0
+	shaft.shadow_enabled = int(Settings.data.get("quality", 2)) >= 1
+	shaft.position = Vector3(0.0, total_h + 1.2, z_start + total_z - 1.5)
 	stair.add_child(shaft)
-	shaft.look_at(STAIR_FOOT + Vector3(0, 0, 3), Vector3.UP)
+	shaft.look_at(STAIR_FOOT + Vector3(0, 1.0, 4.0), Vector3.UP)
 
 
 ## Ash still falling from the roof, a hundred years on.
@@ -297,10 +346,15 @@ func _build_candles() -> void:
 		l.light_color = Color(1.0, 0.62, 0.3)
 		l.light_energy = 0.0
 		l.omni_range = 5.0
-		l.shadow_enabled = true
+		l.shadow_enabled = i % 2 == 0 and int(Settings.data.get("quality", 2)) >= 1
 		l.position = Vector3(0, 0.45, 0)
 		root.add_child(l)
 		_candle_lights.append(l)
+		# Mix in scanned brass & wooden candleholders beside the clusters.
+		if i % 2 == 0:
+			PropKit.scan(main.level_root, "brass_candleholders", main._ground_at(CANDLES[i] + Vector3(0.45 * (1.0 if i < 3 else -1.0), 0.0, 0.25)), randf() * TAU, 1.15)
+		else:
+			PropKit.scan(main.level_root, "wooden_candlestick", main._ground_at(CANDLES[i] + Vector3(0.42, 0.0, -0.2)), randf() * TAU, 1.1)
 
 func _make_glint() -> Texture2D:
 	var g := Gradient.new()
@@ -515,7 +569,7 @@ func _say(id: String, text: String, delay: float) -> void:
 		if ResourceLoader.exists(path):
 			if _voice == null:
 				_voice = AudioStreamPlayer.new()
-				_voice.bus = "Cinematic"
+				_voice.bus = "Voice"
 				add_child(_voice)
 			_voice.stream = load(path)
 			_voice.play())

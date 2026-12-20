@@ -86,35 +86,39 @@ void fragment() {
 
 	// Stage road and trails: packed, rutted dirt with a ragged edge.
 	float road = smoothstep(0.15, 0.85, vcol.r + (n3 - 0.5) * 0.5);
-	// Packed road dust: the track texture lightened toward the sand it was cut from.
-	vec3 cr = mix(texture(albedo_r, uv_r).rgb * vec3(1.05, 0.92, 0.80), ca * 1.08, 0.45);
-	col = mix(col, cr, road * 0.85);
-	nrm = mix(nrm, texture(normal_r, uv_r).rgb, road);
-	rgh = mix(rgh, texture(rough_r, uv_r).r, road);
+	if (road > 0.005) {
+		// Packed road dust: the track texture lightened toward the sand it was cut from.
+		vec3 cr = mix(texture(albedo_r, uv_r).rgb * vec3(1.05, 0.92, 0.80), ca * 1.08, 0.45);
+		col = mix(col, cr, road * 0.85);
+		nrm = mix(nrm, texture(normal_r, uv_r).rgb, road);
+		rgh = mix(rgh, texture(rough_r, uv_r).r, road);
+	}
 	// Site pads: trampled, darker hardpan.
 	float pad = vcol.g * (1.0 - road);
 	col = mix(col, cc * 0.85, pad * 0.45);
 
 	// Cliffs: layered sandstone projected on the two side planes.
 	float cliff = smoothstep(0.32, 0.55, slope + (n3 - 0.5) * 0.12);
-	vec3 an = abs(wnorm);
-	vec2 uv_kx = vec2(wpos.z, wpos.y) / 9.0;
-	vec2 uv_kz = vec2(wpos.x, wpos.y) / 9.0;
-	float bx = an.x / max(an.x + an.z, 0.001);
-	vec3 ck = mix(texture(albedo_k, uv_kz).rgb, texture(albedo_k, uv_kx).rgb, bx);
-	vec3 nk = mix(texture(normal_k, uv_kz).rgb, texture(normal_k, uv_kx).rgb, bx);
-	float rk = mix(texture(rough_k, uv_kz).r, texture(rough_k, uv_kx).r, bx);
-	// Strata: pale and dark bands by height, wavy along the face.
-	float band = sin(wpos.y * 0.55 + n1 * 6.0) * 0.5 + 0.5;
-	float band2 = smoothstep(0.7, 1.0, sin(wpos.y * 0.13 + n2 * 3.0));
-	ck *= mix(vec3(0.86, 0.76, 0.68), vec3(1.08, 1.0, 0.92), band);
-	ck = mix(ck, ck * vec3(0.66, 0.54, 0.48), band2 * 0.45);
-	// Desert varnish: dark streaks running down the face.
-	float streak = texture(macro_noise, vec2(mix(wpos.x, wpos.z, bx) * 0.035, wpos.y * 0.004)).r;
-	ck *= mix(1.0, 0.62, smoothstep(0.58, 0.8, streak));
-	col = mix(col, ck, cliff);
-	nrm = mix(nrm, nk, cliff);
-	rgh = mix(rgh, rk, cliff);
+	if (cliff > 0.005) {
+		vec3 an = abs(wnorm);
+		vec2 uv_kx = vec2(wpos.z, wpos.y) / 9.0;
+		vec2 uv_kz = vec2(wpos.x, wpos.y) / 9.0;
+		float bx = an.x / max(an.x + an.z, 0.001);
+		vec3 ck = mix(texture(albedo_k, uv_kz).rgb, texture(albedo_k, uv_kx).rgb, bx);
+		vec3 nk = mix(texture(normal_k, uv_kz).rgb, texture(normal_k, uv_kx).rgb, bx);
+		float rk = mix(texture(rough_k, uv_kz).r, texture(rough_k, uv_kx).r, bx);
+		// Strata: pale and dark bands by height, wavy along the face.
+		float band = sin(wpos.y * 0.55 + n1 * 6.0) * 0.5 + 0.5;
+		float band2 = smoothstep(0.7, 1.0, sin(wpos.y * 0.13 + n2 * 3.0));
+		ck *= mix(vec3(0.86, 0.76, 0.68), vec3(1.08, 1.0, 0.92), band);
+		ck = mix(ck, ck * vec3(0.66, 0.54, 0.48), band2 * 0.45);
+		// Desert varnish: dark streaks running down the face.
+		float streak = texture(macro_noise, vec2(mix(wpos.x, wpos.z, bx) * 0.035, wpos.y * 0.004)).r;
+		ck *= mix(1.0, 0.62, smoothstep(0.58, 0.8, streak));
+		col = mix(col, ck, cliff);
+		nrm = mix(nrm, nk, cliff);
+		rgh = mix(rgh, rk, cliff);
+	}
 
 	col *= mix(0.82, 1.12, n1) * mix(0.94, 1.04, n2);
 	col *= tint;

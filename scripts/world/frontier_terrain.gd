@@ -39,24 +39,33 @@ static func build(parent: Node3D) -> Node3D:
 	var hm := Frontier.heights()
 	var root := Node3D.new()
 	root.name = "FrontierTerrain"
+	root.set_meta("no_auto_collide", true)
 	parent.add_child(root)
 	var n := Frontier.GRID
 	var per := int(Frontier.CHUNK / Frontier.STEP)  # cells per chunk side (50)
 	var chunks := int(Frontier.HALF * 2.0 / Frontier.CHUNK)
 	var mat := material()
-	# Low quality: a 4 m grid (a quarter of the triangles).
-	var stride := 2 if int(Settings.data.get("quality", 2)) == 0 else 1
+	var q := clampi(int(Settings.data.get("quality", 2)), 0, 3)
 	for cz in chunks:
 		for cx in chunks:
 			var x0 := cx * per
 			var z0 := cz * per
 			# Each chunk sits at its own centre, so culling and sorting work per chunk.
 			var centre := Vector3(-Frontier.HALF + (cx + 0.5) * Frontier.CHUNK, 0.0, -Frontier.HALF + (cz + 0.5) * Frontier.CHUNK)
+			var stride := 2 if (q <= 1 or (q == 2 and centre.length() > 260.0)) else 1
+			var min_h := INF
+			var max_h := -INF
+			for gz_i in range(z0, mini(z0 + per + 1, n), stride):
+				for gx_i in range(x0, mini(x0 + per + 1, n), stride):
+					var hh := hm[gz_i * n + gx_i]
+					min_h = minf(min_h, hh)
+					max_h = maxf(max_h, hh)
 			var mi := MeshInstance3D.new()
 			mi.name = "chunk_%d_%d" % [cx, cz]
 			mi.mesh = _chunk_mesh(hm, n, x0, z0, per, stride, centre)
 			mi.position = centre
 			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (q >= 2 and (max_h - min_h) >= 6.0) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "FrontierCollision"

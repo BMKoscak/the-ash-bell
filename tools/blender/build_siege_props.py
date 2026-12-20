@@ -108,13 +108,29 @@ def barricade():
     # Raking braces behind, and sandbags along the foot.
     for x in (-1.2, 0.0, 1.2):
         parts.append(rod("Brace", (x, 0.08, 1.0), (x + rnd.uniform(-0.1, 0.1), 0.95, 0.0), 0.04, M_OAK, 8))
+    def _pillow_sandbag(name, c, yaw_deg, seed_v):
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=4, use_grid_fill=True)
+        for v in bm.verts:
+            nx, ny, nz = v.co.x * 2.0, v.co.y * 2.0, v.co.z * 2.0
+            bulge = math.sqrt(max(0.18, 1.0 - 0.52 * (nx * nx + ny * ny)))
+            pinch = 1.0 - 0.35 * pow(abs(nx), 2.5)
+            v.co.x *= 0.46
+            v.co.y *= 0.30 * pinch
+            v.co.z *= 0.17 * bulge
+            v.co.z += (math.sin(nx * 2.5 + seed_v) * 0.008)
+        bmesh.ops.rotate(bm, matrix=Matrix.Rotation(math.radians(yaw_deg), 3, 'Z'), verts=bm.verts)
+        bmesh.ops.translate(bm, vec=Vector(c), verts=bm.verts)
+        box_uv(bm, 1.4)
+        return new_obj(name, bm, M_SACK, smooth=True)
+
     for k in range(9):
         x = -1.7 + k * 0.42 + rnd.uniform(-0.05, 0.05)
-        bag = block("Sandbag", (0.46, 0.3, 0.17), (x, -0.25, 0.09), M_SACK, 0.07, (0, 0, rnd.uniform(-12, 12)), 0.02, 30 + k, 1.2, cuts=2)
-        parts.append(bag)
+        parts.append(_pillow_sandbag("Sandbag", (x, -0.25, 0.085), rnd.uniform(-12, 12), k * 1.7))
     for k in range(4):
         x = -1.45 + k * 0.9 + rnd.uniform(-0.05, 0.05)
-        parts.append(block("SandbagTop", (0.44, 0.28, 0.16), (x, -0.27, 0.25), M_SACK, 0.07, (0, 0, rnd.uniform(-15, 15)), 0.02, 50 + k, 1.2, cuts=2))
+        parts.append(_pillow_sandbag("SandbagTop", (x, -0.27, 0.24), rnd.uniform(-15, 15), 20.0 + k * 2.3))
     return group("barricade", parts)
 
 

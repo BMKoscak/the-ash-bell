@@ -59,7 +59,7 @@ func setup(m: Node, glint: Texture2D) -> void:
 	_glint = glint
 	_voice = AudioStreamPlayer.new()
 	_voice.name = "Spirit voice"
-	_voice.bus = "Cinematic"
+	_voice.bus = "Voice"
 	add_child(_voice)
 	for id in SPIRITS:
 		if Journal.has("spirit_" + id):
@@ -189,7 +189,7 @@ func _place_cache(id: String) -> void:
 		g.position.y = 0.9
 		g.name = "Glint"
 		n.add_child(g)
-	caches[id] = {"node": n, "pos": pos}
+	caches[id] = {"node": n, "pos": pos, "glint": n.get_node_or_null("Glint")}
 	if prop == null:
 		pass
 
@@ -236,6 +236,8 @@ func _physics_process(delta: float) -> void:
 					root.queue_free()
 					spirits.erase(id)
 					return
+		if sp.state == "hidden" and d > SHOW_NEAR + 2.0:
+			continue
 		(sp.mat as ShaderMaterial).set_shader_parameter("reveal", sp.reveal)
 		(sp.light as OmniLight3D).light_energy = sp.reveal * (1.6 if sp.state == "telling" else 1.0)
 		# Hover and turn toward Eli once he's close.
@@ -250,11 +252,15 @@ func _physics_process(delta: float) -> void:
 			focus = id
 	for id in caches:
 		var c: Dictionary = caches[id]
-		if pp.distance_to(c.pos) < 2.4:
+		var d2 := pp.distance_squared_to(c.pos)
+		if d2 < 2.4 * 2.4:
 			focus_cache = id
-		var g := (c.node as Node3D).get_node_or_null("Glint") as Sprite3D
-		if g:
+		var g: Sprite3D = c.get("glint")
+		if g and d2 < 45.0 * 45.0:
+			g.visible = true
 			g.modulate.a = 0.6 + 0.35 * sin(Time.get_ticks_msec() / 260.0)
+		elif g and g.visible:
+			g.visible = false
 
 
 func _idle_variety(sp: Dictionary, delta: float) -> void:

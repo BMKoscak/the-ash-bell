@@ -8,7 +8,7 @@ class_name Chapter5
 
 const START := Vector3(0.0, 0.0, -23.5)
 const MARA_HIDE := Vector3(-2.6, 0.0, -26.8)
-const FRAME_SPOT := Vector3(0.0, 0.0, -16.0)     # where the Cantor tunes the dead
+const FRAME_SPOT := Vector3(0.0, 0.0, -25.8)     # directly beside the old bell frame
 const REVEAL_RANGE := 11.0
 const ITEMS := [
 	{"id": "hymnal", "at": Vector3(-5.4, 0.0, 12.5), "prompt": "Take the hymnal from the lectern",
@@ -291,8 +291,13 @@ func _build_marker_prop(n: Node3D, id: String) -> void:
 			PropKit.scan(n, "wooden_candlestick", Vector3(0.32, top, -0.18), 0.0)
 			n.get_child(0).position.y = top + 0.55
 		"forkcase":
-			PropKit.place(n, "fork_case", Vector3.ZERO, 0.4, PropKit.CINDER)
-			n.get_child(0).position.y = 1.35
+			var tbl := PropKit.scan(n, "small_wooden_table_01", Vector3.ZERO, 0.4)
+			var ttop := PropKit.top_of(tbl) if tbl.is_inside_tree() else 0.72
+			var fc := PropKit.place(n, "fork_case", Vector3(0.0, ttop, 0.0), 0.4, PropKit.CINDER)
+			var bench := fc.find_child("CaseBench", true, false) as Node3D
+			if bench:
+				bench.visible = false
+			n.get_child(0).position.y = ttop + 0.65
 		_:
 			super._build_marker_prop(n, id)
 

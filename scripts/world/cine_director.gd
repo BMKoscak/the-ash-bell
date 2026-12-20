@@ -13,12 +13,12 @@ const MAX_STEP := 1.0 / 20.0
 var camera: Camera3D
 var _shots: Array = []      # {at, dur, p0, l0, p1, l1, fov0, fov1, ease}
 var _beats: Array = []      # {at, fn}
+var _cleanups: Array[Callable] = []
 var _t := 0.0
 var _length := 0.0
 var _running := false
 var _shake := 0.0
 var _noise := FastNoiseLite.new()
-var _handoff_from := Transform3D()
 var _handoff: Camera3D       # when set, the last `_handoff_len` seconds ease into this camera
 var _handoff_len := 0.0
 var _sfx: Array[AudioStreamPlayer] = []
@@ -47,6 +47,18 @@ func shot(dur: float, p0, l0, p1, l1, fov0: float = 40.0, fov1: float = -1.0, ea
 
 func beat(at: float, fn: Callable) -> void:
 	_beats.append({"at": at, "fn": fn, "fired": false})
+
+
+## Registered cleanup callbacks ALWAYS run on cutscene end OR skip (restoring lanterns, freeing temp actors, etc.).
+func on_cleanup(fn: Callable) -> void:
+	_cleanups.append(fn)
+
+
+func run_cleanups() -> void:
+	for fn in _cleanups:
+		if fn.is_valid():
+			fn.call()
+	_cleanups.clear()
 
 
 func sound(at: float, stream: AudioStream, pitch: float = 1.0, db: float = 0.0) -> void:
@@ -103,6 +115,7 @@ func stop() -> void:
 	_running = false
 	for p in _sfx:
 		p.stop()
+	run_cleanups()
 
 
 func length() -> float:
@@ -122,6 +135,7 @@ func _process(delta: float) -> void:
 	_apply(_t)
 	if _t >= _length:
 		_running = false
+		run_cleanups()
 		done.emit()
 
 
@@ -133,17 +147,18 @@ func _apply(t: float) -> void:
 		if t < sh.at + sh.dur:
 			s = sh
 			break
-	var k := clampf((t - s.at) / s.dur, 0.0, 1.0)
+	var k := clampf((t - s.at) / maxf(float(s.dur), 0.001), 0.0, 1.0)
 	var e := lerpf(k, k * k * (3.0 - 2.0 * k), s.ease)
 	var pos: Vector3 = _point(s.p0).lerp(_point(s.p1), e)
 	var look: Vector3 = _point(s.l0).lerp(_point(s.l1), e)
 	camera.fov = lerpf(s.fov0, s.fov1, e)
 	var xf := Transform3D(Basis(), pos).looking_at(look, Vector3.UP) if not pos.is_equal_approx(look) else Transform3D(Basis(), pos)
-	# Handheld: slow drift, plus any shake from a beat.
-	var n := Vector3(_noise.get_noise_2d(t * 20.0, 0.0), _noise.get_noise_2d(0.0, t * 20.0), _noise.get_noise_2d(t * 20.0, 50.0))
-	var amp := 0.004 + _shake * 0.05
-	xf.basis = xf.basis * Basis.from_euler(n * amp * 2.0)
-	xf.origin += xf.basis * (n * amp * 0.5)
+	# Separate slow breathing drift from high-frequency impact shake (no idle twitching!).
+	var drift := Vector3(_noise.get_noise_2d(t * 2.2, 0.0), _noise.get_noise_2d(0.0, t * 2.2), _noise.get_noise_2d(t * 2.2, 50.0)) * 0.0055
+	var hit := Vector3(_noise.get_noise_2d(t * 28.0, 12.0), _noise.get_noise_2d(19.0, t * 28.0), _noise.get_noise_2d(t * 28.0, 77.0)) * (_shake * 0.055)
+	var n := drift + hit
+	xf.basis = xf.basis * Basis.from_euler(n * 2.0)
+	xf.origin += xf.basis * (n * 0.45)
 	if _handoff and is_instance_valid(_handoff) and t > _length - _handoff_len:
 		var h := smoothstep(_length - _handoff_len, _length, t)
 		xf = xf.interpolate_with(_handoff.global_transform, h)

@@ -1,12 +1,15 @@
 // Flame tongues for particle fires. Each particle is a camera-facing (Y-locked) card whose
 // shape is cut from two noise layers scrolling upward, so the flame licks, splits and
-// flickers instead of reading as a soft blob. Colour follows a black-body ramp.
+// flickers instead of reading as a soft blob. Colour follows a black-body ramp with soft
+// depth proximity fade so flames blend cleanly against barrel rims and ground.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform float intensity = 2.6;
 uniform float lick = 0.32;
+uniform float soft_dist = 0.35;
 
 varying float v_age;
 varying float v_seed;
@@ -36,7 +39,14 @@ void fragment() {
 	float base = smoothstep(0.0, 0.14, y);
 	float heat = body * base * (n * 1.55 - y * 1.05 + 0.42);
 	float life = smoothstep(0.0, 0.12, v_age) * (1.0 - smoothstep(0.5, 1.0, v_age));
-	heat = clamp(heat * life, 0.0, 1.0);
+	// Soft depth fade against barrel rims/ground.
+	float raw_d = texture(depth_tex, SCREEN_UV).r;
+	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, raw_d);
+	vec4 view_d = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
+	float scene_z = -view_d.z / view_d.w;
+	float frag_z = -VERTEX.z;
+	float depth_fade = clamp((scene_z - frag_z) / soft_dist, 0.0, 1.0);
+	heat = clamp(heat * life * depth_fade, 0.0, 1.0);
 	vec3 deep = vec3(0.55, 0.06, 0.01);
 	vec3 mid = vec3(1.0, 0.36, 0.05);
 	vec3 hot = vec3(1.0, 0.78, 0.42);

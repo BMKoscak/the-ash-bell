@@ -183,11 +183,24 @@ func fade_to(alpha: float, seconds: float) -> void:
 	await tw.finished
 
 
+func _fade_audio_buses(target_linear: float, seconds: float) -> void:
+	for bname in ["Music", "Ambience"]:
+		var idx := AudioServer.get_bus_index(bname)
+		if idx < 0:
+			continue
+		var base := float(Settings.get_value(bname.to_lower()))
+		var cur_db := AudioServer.get_bus_volume_db(idx)
+		var end_db := linear_to_db(maxf(base * target_linear, 0.0001))
+		var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.tween_method(func(db: float): AudioServer.set_bus_volume_db(idx, db), cur_db, end_db, seconds)
+
+
 ## Fade out, show a loading screen while the next scene streams in, fade back up.
 func change_scene(path: String, loading_info: Dictionary = {}, fade_seconds: float = 0.9) -> void:
 	if busy:
 		return
 	busy = true
+	_fade_audio_buses(0.0, fade_seconds)
 	await fade_to(1.0, fade_seconds)
 	get_tree().paused = false
 	var loader: Control = null
@@ -207,6 +220,7 @@ func change_scene(path: String, loading_info: Dictionary = {}, fade_seconds: flo
 			break
 		if status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			push_error("Failed to load " + path)
+			_fade_audio_buses(1.0, 0.4)
 			busy = false
 			return
 		await get_tree().process_frame
@@ -214,13 +228,14 @@ func change_scene(path: String, loading_info: Dictionary = {}, fade_seconds: flo
 	if loader:
 		loader.set_progress(1.0)
 		# Let the art breathe a moment; long enough to read the line, short enough not to annoy.
-		while Time.get_ticks_msec() - started < 2600:
+		while Time.get_ticks_msec() - started < 2200:
 			await get_tree().process_frame
 		await fade_to(1.0, 0.45)
 		loader.queue_free()
 	get_tree().change_scene_to_packed(packed)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_fade_audio_buses(1.0, 0.6)
 	busy = false
 	# The new scene may start a cutscene first; it fades itself in that case.
 	if not get_tree().current_scene or not get_tree().current_scene.has_meta("manages_fade"):

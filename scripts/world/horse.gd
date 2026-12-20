@@ -1,37 +1,55 @@
 class_name Horse
 extends CharacterBody3D
 ## Eli's horse. Whistle (H) and it trots to you from wherever it is; E to mount and dismount.
-## Riding: W walks, Shift gallops, S reins in. The horse turns toward where Eli looks, so
-## the mouse steers and the Colt stays free.
+## Riding: W trot, W+Shift gallop, S brake/reverse, A/D steer smoothly (mouse stays free to aim 360°),
+## Space jump. Aligns pitch/roll to terrain slopes and banks into turns with real animations & hoof dust.
 
 const MODEL := preload("res://assets/models/sk/horse/horse.glb")
+const HOOF_SFX := preload("res://audio/sfx/horse_hoof.wav")
+const NEIGH_SFX := preload("res://audio/sfx/horse_neigh.wav")
+const SNORT_SFX := preload("res://audio/sfx/horse_snort.wav")
 const SCALE := 0.12
-const WALK := 3.2
-const TROT := 6.5
-const GALLOP := 13.5
-const TURN := 2.2              # rad/s at a standstill, less at a gallop
+const WALK := 3.4
+const TROT := 7.2
+const GALLOP := 14.5
+const TURN_SLOW := 2.6          # rad/s at standstill/walk
+const TURN_FAST := 1.55         # rad/s at gallop
 const SADDLE := Vector3(0.0, 1.66, 0.5)   # where Eli's feet sit, local
-const MOUNT_RANGE := 2.6
+const MOUNT_RANGE := 2.8
+const ONE_SHOT_ANIMS := ["Skeleton|Jump", "Skeleton|Jump_Run", "Skeleton|Jump_Land", "Skeleton|Run_Stop"]
 
 var rider: Node3D             # the player while mounted
 var target_speed := 0.0
 var speed := 0.0
+var turn_vel := 0.0
+var last_turn_delta := 0.0
+var land_bump := 0.0
+var _land_bump_v := 0.0
 var _anim: AnimationPlayer
 var _model: Node3D
 var _called := false
 var _call_to := Vector3.ZERO
 var _idle_t := 0.0
 var _gait := ""
+var _action_t := 0.0
 var _snort_t := 4.0
 var _steps: AudioStreamPlayer3D
 var _voice: AudioStreamPlayer3D
 var _step_acc := 0.0
+var _was_on_floor := true
+var _prev_jump_down := false
+var _braking := false
+var _pitch := 0.0
+var _roll := 0.0
+var _dust: GPUParticles3D
 
 
 func _ready() -> void:
 	add_to_group("horse")
 	collision_layer = 1
 	collision_mask = 1
+	floor_snap_length = 0.35
+	floor_max_angle = deg_to_rad(50.0)
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.45
@@ -48,33 +66,82 @@ func _ready() -> void:
 		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	for a in _anim.get_animation_list():
-		_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+		_anim.get_animation(a).loop_mode = Animation.LOOP_NONE if a in ONE_SHOT_ANIMS else Animation.LOOP_LINEAR
 	_play("Skeleton|1 Ilde")
 	_steps = AudioStreamPlayer3D.new()
 	_steps.bus = "SFX"
 	_steps.unit_size = 8.0
-	_steps.stream = load("res://audio/sfx/horse_hoof.wav")
+	_steps.stream = HOOF_SFX
 	add_child(_steps)
 	_voice = AudioStreamPlayer3D.new()
 	_voice.bus = "SFX"
 	_voice.unit_size = 10.0
 	add_child(_voice)
+	_build_dust()
 
 
-func _play(anim: String, blend := 0.35, rate := 1.0) -> void:
+func _build_dust() -> void:
+	_dust = GPUParticles3D.new()
+	_dust.name = "Hoof dust"
+	_dust.position = Vector3(0.0, 0.15, 0.9)
+	_dust.amount = 28
+	_dust.lifetime = 0.85
+	_dust.emitting = false
+	_dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(0.35, 0.08, 0.4)
+	pm.direction = Vector3(0.0, 0.55, 1.0)
+	pm.spread = 35.0
+	pm.initial_velocity_min = 0.8
+	pm.initial_velocity_max = 2.2
+	pm.gravity = Vector3(0.0, -0.4, 0.0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.4
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.68, 0.54, 0.40, 0.42))
+	grad.set_color(1, Color(0.62, 0.48, 0.36, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = grad
+	pm.color_ramp = gt
+	_dust.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.7, 0.7)
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = Vfx.smoke_tex()
+	m.roughness = 1.0
+	m.disable_receive_shadows = true
+	q.material = m
+	_dust.draw_pass_1 = q
+	add_child(_dust)
+
+
+func _play(anim: String, blend := 0.28, rate := 1.0) -> void:
+	if _anim == null or not _anim.has_animation(anim):
+		return
 	if _gait != anim:
 		_gait = anim
 		_anim.play(anim, blend)
 	_anim.speed_scale = rate
 
 
+func _play_action(anim: String, duration: float, rate := 1.1) -> void:
+	_action_t = duration
+	_gait = ""
+	_play(anim, 0.14, rate)
+
+
 func whistle(to: Vector3) -> void:
 	if rider:
 		return
-	# Too far to come at a run: it shows up out of sight behind Eli and trots in.
-	if global_position.distance_to(to) > 120.0:
-		var back := to + Vector3(sin(randf() * TAU), 0, cos(randf() * TAU)) * 45.0
-		global_position = Vector3(back.x, Frontier.height(back.x, back.z) if Frontier.enabled else to.y, back.z)
+	# Too far to come at a run: appear cleanly out of sight on open ground behind Eli.
+	if global_position.distance_to(to) > 110.0:
+		var back := to + Vector3(sin(randf() * TAU), 0, cos(randf() * TAU)) * 32.0
+		var gy := Frontier.height(back.x, back.z) if Frontier.enabled else to.y
+		global_position = Vector3(back.x, gy + 0.15, back.z)
 	_called = true
 	_call_to = to
 	_neigh()
@@ -87,13 +154,17 @@ func can_mount(p: Vector3) -> bool:
 func mount(p: Node3D) -> void:
 	rider = p
 	_called = false
+	turn_vel = 0.0
+	last_turn_delta = 0.0
 	_neigh()
 
 
 func dismount() -> Vector3:
 	rider = null
 	target_speed = 0.0
-	var side := global_basis.x * 1.4
+	turn_vel = 0.0
+	last_turn_delta = 0.0
+	var side := global_basis.x * 1.45
 	var spot := global_position + side
 	return Vector3(spot.x, (Frontier.height(spot.x, spot.z) if Frontier.enabled else global_position.y) + 0.1, spot.z)
 
@@ -103,74 +174,152 @@ func saddle_position() -> Vector3:
 
 
 func _neigh() -> void:
-	var s := "res://audio/sfx/horse_neigh.wav"
-	if ResourceLoader.exists(s):
-		_voice.stream = load(s)
-		_voice.pitch_scale = randf_range(0.95, 1.05)
-		_voice.play()
+	_voice.stream = NEIGH_SFX
+	_voice.pitch_scale = randf_range(0.95, 1.05)
+	_voice.volume_db = -3.0
+	_voice.play()
 
 
 func _physics_process(delta: float) -> void:
-	var desired_yaw := rotation.y
+	var prev_yaw := rotation.y
+	var jump_down := false
+	_braking = false
 	if rider:
 		var fwd := Input.is_action_pressed("move_forward")
 		var back := Input.is_action_pressed("move_back")
+		var steer := Input.get_axis("move_right", "move_left") # +1 = left (CCW), -1 = right (CW)
+		var want_sprint := Input.is_action_pressed("sprint") if InputMap.has_action("sprint") else Input.is_key_pressed(KEY_SHIFT)
 		if fwd:
-			target_speed = GALLOP if Input.is_key_pressed(KEY_SHIFT) else TROT
+			target_speed = GALLOP if want_sprint else TROT
 		elif back:
-			target_speed = -1.2 if speed < 0.5 else 0.0
+			if speed > 5.0:
+				_braking = true
+				target_speed = 0.0
+			else:
+				target_speed = -2.0
 		else:
-			target_speed = WALK if speed > WALK + 0.5 else (WALK if Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right") else 0.0) if speed > 0.2 else 0.0
-		desired_yaw = rider.global_rotation.y
+			target_speed = 0.0
+		var max_turn := lerpf(TURN_SLOW, TURN_FAST, clampf(absf(speed) / GALLOP, 0.0, 1.0))
+		var target_turn := steer * max_turn
+		turn_vel = move_toward(turn_vel, target_turn, 10.0 * delta)
+		rotation.y += turn_vel * delta
+		jump_down = Input.is_key_pressed(KEY_SPACE)
+		if jump_down and not _prev_jump_down and is_on_floor():
+			velocity.y = 7.6
+			floor_snap_length = 0.0
+			_play_action("Skeleton|Jump_Run" if absf(speed) > 4.0 else "Skeleton|Jump", 0.72, 1.15)
+			_play_hoof(0.0, -2.0)
 	elif _called:
 		var to := _call_to - global_position
 		to.y = 0.0
-		if to.length() < 3.0:
+		if to.length() < 3.2:
 			_called = false
 			target_speed = 0.0
+			turn_vel = 0.0
 		else:
-			target_speed = TROT if to.length() > 12.0 else WALK
-			desired_yaw = atan2(-to.x, -to.z)
+			target_speed = TROT if to.length() > 11.0 else WALK
+			var desired_yaw := atan2(-to.x, -to.z)
+			var diff := wrapf(desired_yaw - rotation.y, -PI, PI)
+			turn_vel = clampf(diff * 3.0, -TURN_SLOW, TURN_SLOW)
+			rotation.y += turn_vel * delta
 	else:
 		target_speed = 0.0
-	var accel := 5.0 if target_speed > speed else 9.0
+		turn_vel = move_toward(turn_vel, 0.0, 8.0 * delta)
+	_prev_jump_down = jump_down
+	last_turn_delta = wrapf(rotation.y - prev_yaw, -PI, PI)
+
+	var accel: float
+	if _braking:
+		accel = 16.0
+	elif target_speed > speed:
+		accel = 6.5 if target_speed <= TROT else 5.2
+	else:
+		accel = 5.5 if not Input.is_action_pressed("move_back") else 10.0
 	speed = move_toward(speed, target_speed, accel * delta)
-	var turn_rate := TURN * lerpf(1.0, 0.45, clampf(speed / GALLOP, 0.0, 1.0))
-	rotation.y = rotate_toward(rotation.y, desired_yaw, turn_rate * delta)
+	if _braking and absf(speed) > 3.5 and _action_t <= 0.0:
+		_play_action("Skeleton|Run_Stop", 0.45, 1.2)
+
 	var fwd_dir := -global_basis.z
 	velocity.x = fwd_dir.x * speed
 	velocity.z = fwd_dir.z * speed
-	if is_on_floor():
+	var grounded_now := is_on_floor()
+	if grounded_now and velocity.y <= 0.0:
 		velocity.y = -0.5
+		floor_snap_length = 0.35
 	else:
 		velocity.y -= 20.0 * delta
 	move_and_slide()
+	var on_floor_after := is_on_floor()
+	if on_floor_after and not _was_on_floor:
+		_land_bump_v = 1.6
+		if absf(speed) > 1.5:
+			_play_action("Skeleton|Jump_Land", 0.32, 1.25)
+		_play_hoof(0.9, -2.5)
+	_was_on_floor = on_floor_after
+	_land_bump_v += -land_bump * 120.0 * delta - _land_bump_v * 14.0 * delta
+	land_bump += _land_bump_v * delta
+
 	# Keep it on the terrain even where the heightmap collider is coarse.
 	if Frontier.enabled:
 		var gy := Frontier.height(global_position.x, global_position.z)
 		if global_position.y < gy - 0.05:
 			global_position.y = gy
-
-	var s := absf(speed)
-	if s < 0.3:
-		_idle_t += delta
-		_play("Skeleton|1 Ilde" if fmod(_idle_t, 14.0) < 10.0 else "Skeleton|6 Eat", 0.5)
-	elif s < TROT * 0.75:
-		_idle_t = 0.0
-		_play("Skeleton|Walk", 0.35, s / 1.9)
+		var f_pt := global_position - global_basis.z * 1.15
+		var b_pt := global_position + global_basis.z * 1.15
+		var r_pt := global_position + global_basis.x * 0.55
+		var l_pt := global_position - global_basis.x * 0.55
+		var slope_pitch := clampf(atan2(Frontier.height(f_pt.x, f_pt.z) - Frontier.height(b_pt.x, b_pt.z), 2.3), -0.35, 0.35)
+		var slope_roll := clampf(atan2(Frontier.height(l_pt.x, l_pt.z) - Frontier.height(r_pt.x, r_pt.z), 1.1), -0.25, 0.25)
+		var bank := clampf(-turn_vel * 0.14 * clampf(absf(speed) / TROT, 0.0, 1.2), -0.22, 0.22)
+		_pitch = lerpf(_pitch, slope_pitch, minf(1.0, delta * 9.0))
+		_roll = lerpf(_roll, slope_roll + bank, minf(1.0, delta * 8.0))
 	else:
-		_idle_t = 0.0
-		_play("Skeleton|Gallop", 0.3, clampf(s / 10.0, 0.7, 1.35))
-	_step_acc += s * delta
-	if s > 0.3 and _step_acc > (0.75 if s < TROT else 1.3):
+		var bank := clampf(-turn_vel * 0.14 * clampf(absf(speed) / TROT, 0.0, 1.2), -0.22, 0.22)
+		_pitch = lerpf(_pitch, 0.0, minf(1.0, delta * 9.0))
+		_roll = lerpf(_roll, bank, minf(1.0, delta * 8.0))
+	_model.rotation.x = -_pitch
+	_model.rotation.z = _roll
+
+	# Gait-matched animations (with turning variants!).
+	if _action_t > 0.0:
+		_action_t -= delta
+	else:
+		var s := absf(speed)
+		if s < 0.35:
+			_idle_t += delta
+			var m := fmod(_idle_t, 20.0)
+			if m < 10.0:
+				_play("Skeleton|1 Ilde", 0.45)
+			elif m < 15.0:
+				_play("Skeleton|2 Ilde", 0.45)
+			else:
+				_play("Skeleton|6 Eat", 0.5)
+		elif s < TROT * 0.78:
+			_idle_t = 0.0
+			var wanim := "Skeleton|Walk_L" if turn_vel > 0.45 else ("Skeleton|Walk_R" if turn_vel < -0.45 else "Skeleton|Walk")
+			_play(wanim, 0.28, clampf(s / 2.2, 0.7, 1.6))
+		else:
+			_idle_t = 0.0
+			var ganim := "Skeleton|Gallop_L" if turn_vel > 0.45 else ("Skeleton|Gallop_R" if turn_vel < -0.45 else "Skeleton|Gallop")
+			_play(ganim, 0.25, clampf(s / 10.5, 0.68, 1.42))
+
+	var s_now := absf(speed)
+	if _dust:
+		_dust.emitting = on_floor_after and (s_now > 5.0 or _braking)
+	_step_acc += s_now * delta
+	if on_floor_after and s_now > 0.35 and _step_acc > (0.78 if s_now < TROT else 1.25):
 		_step_acc = 0.0
-		_steps.pitch_scale = randf_range(0.9, 1.1)
-		_steps.volume_db = -4.0 if s > TROT else -10.0
-		_steps.play()
+		_play_hoof(randf_range(0.9, 1.1), -5.0 if s_now > TROT else -10.5)
 	_snort_t -= delta
 	if _snort_t <= 0.0:
-		_snort_t = randf_range(9.0, 18.0)
-		var sn := "res://audio/sfx/horse_snort.wav"
-		if ResourceLoader.exists(sn) and s < TROT:
-			_voice.stream = load(sn)
+		_snort_t = randf_range(10.0, 18.0)
+		if s_now < TROT:
+			_voice.stream = SNORT_SFX
+			_voice.volume_db = -6.0
 			_voice.play()
+
+
+func _play_hoof(pitch: float, vol_db: float) -> void:
+	_steps.pitch_scale = pitch if pitch > 0.0 else randf_range(0.92, 1.08)
+	_steps.volume_db = vol_db
+	_steps.play()

@@ -46,13 +46,23 @@ static func _site(id: String) -> Node3D:
 	return n
 
 
+static var _weather_cache := {}
+
 ## Sun-weathered adobe: dust climbing the foot of the walls and rain streaks down from the top.
 static func weather(n: Node, ground_y: float, dust := 1.6) -> void:
-	var g := Realism.grime_overlay().duplicate() as ShaderMaterial
-	g.set_shader_parameter("base_y", ground_y)
-	g.set_shader_parameter("dust_height", dust)
-	g.set_shader_parameter("dust_color", Color(0.58, 0.40, 0.28))
-	g.set_shader_parameter("streak_amount", 0.55)
+	if int(Settings.data.get("quality", 2)) < 1:
+		return
+	var key := "%.1f|%.1f" % [ground_y, dust]
+	var g: ShaderMaterial
+	if _weather_cache.has(key):
+		g = _weather_cache[key]
+	else:
+		g = Realism.grime_overlay().duplicate() as ShaderMaterial
+		g.set_shader_parameter("base_y", ground_y)
+		g.set_shader_parameter("dust_height", dust)
+		g.set_shader_parameter("dust_color", Color(0.58, 0.40, 0.28))
+		g.set_shader_parameter("streak_amount", 0.55)
+		_weather_cache[key] = g
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		if not String(mi.name).to_lower().contains("bell"):
 			(mi as MeshInstance3D).material_overlay = g

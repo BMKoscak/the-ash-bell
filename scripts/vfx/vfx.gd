@@ -16,6 +16,57 @@ static var _holes := {}
 static var _decals: Array[Decal] = []
 static var _smoke_mats := {}
 static var _flame_mats := {}
+static var _impact_sfx := {}
+static var _chip_meshes := {}
+static var _spark_mesh: CylinderMesh
+static var _spark_grad: Gradient
+static var _ash_ember_mesh: QuadMesh
+static var _ash_ember_grad: Gradient
+static var _puff_curve: Curve
+static var _smoulder_mesh: QuadMesh
+static var _smoulder_grad: Gradient
+
+const IMPACT_SFX_PATHS := {
+	"dust": "res://audio/sfx/impact_dust.wav",
+	"wood": "res://audio/sfx/impact_wood.wav",
+	"stone": "res://audio/sfx/impact_stone.wav",
+	"metal": "res://audio/sfx/impact_metal.wav",
+	"flesh": "res://audio/sfx/impact_flesh.wav",
+}
+
+
+## Pre-builds procedural textures & caches impact SFX during chapter load to prevent first-shot hitches.
+static func prewarm() -> void:
+	_decals = _decals.filter(func(d): return is_instance_valid(d))
+	noise_tex()
+	smoke_tex()
+	soft_tex()
+	for k in ["dust", "wood", "stone", "metal"]:
+		hole_tex(k)
+	for k in IMPACT_SFX_PATHS:
+		if not _impact_sfx.has(k) and ResourceLoader.exists(IMPACT_SFX_PATHS[k]):
+			_impact_sfx[k] = load(IMPACT_SFX_PATHS[k])
+
+
+static func _play_impact_sfx(scene: Node, point: Vector3, kind: String) -> void:
+	if not _impact_sfx.has(kind):
+		var path: String = IMPACT_SFX_PATHS.get(kind, IMPACT_SFX_PATHS["dust"])
+		if ResourceLoader.exists(path):
+			_impact_sfx[kind] = load(path)
+	var stream: AudioStream = _impact_sfx.get(kind)
+	if stream == null or scene == null:
+		return
+	var a := AudioStreamPlayer3D.new()
+	a.stream = stream
+	a.bus = "SFX"
+	a.volume_db = -5.5 if kind != "metal" else -4.0
+	a.pitch_scale = randf_range(0.9, 1.12)
+	a.unit_size = 6.0
+	a.max_distance = 36.0
+	scene.add_child(a)
+	a.global_position = point
+	a.play()
+	a.finished.connect(a.queue_free)
 
 
 # ----------------------------------------------------------------- textures
@@ -245,18 +296,19 @@ static func fire(at: Vector3, radius: float, height: float, amount := 16) -> GPU
 	core.draw_pass_1 = cq
 	p.add_child(core)
 	p.add_child(_fire_smoke(height, radius))
-	var haze := MeshInstance3D.new()
-	haze.name = "Heat haze"
-	var hq := QuadMesh.new()
-	hq.size = Vector2(radius * 3.2, height * 1.5)
-	var hm := ShaderMaterial.new()
-	hm.shader = HAZE_SHADER
-	hm.set_shader_parameter("noise_tex", noise_tex())
-	hq.material = hm
-	haze.mesh = hq
-	haze.position = Vector3(0, height * 1.45, 0)
-	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.add_child(haze)
+	if int(Settings.data.get("quality", 2)) >= 2:
+		var haze := MeshInstance3D.new()
+		haze.name = "Heat haze"
+		var hq := QuadMesh.new()
+		hq.size = Vector2(radius * 3.2, height * 1.5)
+		var hm := ShaderMaterial.new()
+		hm.shader = HAZE_SHADER
+		hm.set_shader_parameter("noise_tex", noise_tex())
+		hq.material = hm
+		haze.mesh = hq
+		haze.position = Vector3(0, height * 1.45, 0)
+		haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.add_child(haze)
 	return p
 
 
@@ -303,19 +355,26 @@ static func _fire_smoke(height: float, radius: float) -> GPUParticles3D:
 
 
 # ----------------------------------------------------------------- impacts
-const METAL_WORDS := ["iron", "rail", "metal", "bell", "stove", "pipe", "lantern", "anvil", "rim", "cart", "cage", "drum", "brazier", "insulator", "track"]
-const WOOD_WORDS := ["wood", "plank", "boardwalk", "porch", "crate", "barrel", "timber", "post", "lagging", "sleeper", "blender", "church", "fence", "gate", "cross", "board", "door", "table", "chair", "bench", "stool", "ladder", "coffin", "sign", "pole", "depot", "tower", "outhouse", "stable", "house", "sets", "saloon", "store", "sheriff", "hotel", "livery", "bank", "smithy", "barber", "shed", "wagon"]
-const STONE_WORDS := ["rock", "stone", "wall", "cliff", "mine", "cairn", "headstone", "boulder", "grave", "plinth", "frame", "mesa", "crypt", "vein"]
+const METAL_WORDS := ["iron", "rail", "metal", "stove", "pipe", "lantern", "anvil", "rim", "cart", "cage", "drum", "brazier", "insulator", "track", "ashbell"]
+const WOOD_WORDS := ["wood", "plank", "boardwalk", "porch", "crate", "barrel", "timber", "post", "lagging", "sleeper", "blender", "church", "fence", "gate", "cross", "board", "door", "table", "chair", "bench", "stool", "ladder", "coffin", "sign", "pole", "depot", "tower", "outhouse", "stable", "house", "saloon", "store", "sheriff", "hotel", "livery", "bank", "smithy", "barber", "shed", "wagon", "bell_frame", "bell frame"]
+const STONE_WORDS := ["rock", "stone", "wall", "cliff", "cairn", "headstone", "boulder", "grave", "plinth", "mesa", "crypt", "sandstone"]
 
 
 static func surface_of(collider: Object) -> String:
 	var n := collider as Node
-	var path := ""
-	while n != null and path.length() < 300:
-		path += String(n.name).to_lower() + "/"
-		n = n.get_parent()
-		if n is Window:
-			break
+	if n == null:
+		return "dust"
+	if n.has_meta("surface"):
+		return String(n.get_meta("surface"))
+	var path := String(n.name).to_lower() + "/"
+	var par := n.get_parent()
+	if par and not (par is Window) and par != n.get_tree().current_scene:
+		if par.has_meta("surface"):
+			return String(par.get_meta("surface"))
+		path += String(par.name).to_lower() + "/"
+	for k in WOOD_WORDS:
+		if k.contains("bell") and path.contains(k):
+			return "wood"
 	for k in METAL_WORDS:
 		if path.contains(k):
 			return "metal"
@@ -362,7 +421,10 @@ static func impact(scene: Node, point: Vector3, normal: Vector3, kind: String) -
 		l.create_tween().tween_property(l, "light_energy", 0.0, 0.14)
 	if kind != "flesh":
 		_bullet_hole(scene, point, normal, kind)
-	root.get_tree().create_timer(life + 0.2).timeout.connect(root.queue_free)
+	_play_impact_sfx(scene, point, kind)
+	root.get_tree().create_timer(life + 0.2).timeout.connect(func():
+		if is_instance_valid(root):
+			root.queue_free())
 
 
 static func _puff(root: Node3D, normal: Vector3, color: Color, amount: int, size: float, ash: bool) -> float:
@@ -382,7 +444,9 @@ static func _puff(root: Node3D, normal: Vector3, color: Color, amount: int, size
 	p.angle_max = 360.0
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.2
-	p.scale_amount_curve = _curve([Vector2(0, 0.3), Vector2(0.35, 1.0), Vector2(1, 1.9)])
+	if _puff_curve == null:
+		_puff_curve = _curve([Vector2(0, 0.3), Vector2(0.35, 1.0), Vector2(1, 1.9)])
+	p.scale_amount_curve = _puff_curve
 	p.anim_offset_max = 1.0
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.08, 0.45, 1.0])
@@ -412,23 +476,26 @@ static func _chips(root: Node3D, normal: Vector3, color: Color, amount: int, kin
 	p.particle_flag_align_y = true
 	p.scale_amount_min = 0.5
 	p.scale_amount_max = 1.3
-	var m := BoxMesh.new()
-	match kind:
-		"wood":
-			m.size = Vector3(0.012, 0.07, 0.006)
-		"flesh":
-			m.size = Vector3(0.03, 0.03, 0.03)
-		_:
-			m.size = Vector3(0.022, 0.018, 0.02)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.9
-	if kind == "flesh":
-		mat.emission_enabled = true
-		mat.emission = Color(1.0, 0.28, 0.06)
-		mat.emission_energy_multiplier = 2.5
-	m.material = mat
-	p.mesh = m
+	var ckey := "%s|%s" % [kind, color.to_html()]
+	if not _chip_meshes.has(ckey):
+		var m := BoxMesh.new()
+		match kind:
+			"wood":
+				m.size = Vector3(0.012, 0.07, 0.006)
+			"flesh":
+				m.size = Vector3(0.03, 0.03, 0.03)
+			_:
+				m.size = Vector3(0.022, 0.018, 0.02)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = 0.9
+		if kind == "flesh":
+			mat.emission_enabled = true
+			mat.emission = Color(1.0, 0.28, 0.06)
+			mat.emission_energy_multiplier = 2.5
+		m.material = mat
+		_chip_meshes[ckey] = m
+	p.mesh = _chip_meshes[ckey]
 	root.add_child(p)
 	p.emitting = true
 	return p.lifetime
@@ -451,18 +518,20 @@ static func _sparks(root: Node3D, normal: Vector3, amount: int, kind: String) ->
 	p.particle_flag_align_y = true
 	p.scale_amount_min = 0.5
 	p.scale_amount_max = 1.0
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	g.colors = PackedColorArray([Color(1.0, 0.9, 0.6), Color(1.0, 0.45, 0.1), Color(0.6, 0.1, 0.0, 0.0)])
-	p.color_ramp = g
-	var m := CylinderMesh.new()
-	m.top_radius = 0.006
-	m.bottom_radius = 0.003
-	m.height = 0.07 if ember else 0.16
-	m.radial_segments = 5
-	m.rings = 1
-	m.material = _glow_material(Color(1.0, 0.6, 0.25), 10.0)
-	p.mesh = m
+	if _spark_grad == null:
+		_spark_grad = Gradient.new()
+		_spark_grad.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		_spark_grad.colors = PackedColorArray([Color(1.0, 0.9, 0.6), Color(1.0, 0.45, 0.1), Color(0.6, 0.1, 0.0, 0.0)])
+	p.color_ramp = _spark_grad
+	if _spark_mesh == null:
+		_spark_mesh = CylinderMesh.new()
+		_spark_mesh.top_radius = 0.006
+		_spark_mesh.bottom_radius = 0.003
+		_spark_mesh.height = 0.12
+		_spark_mesh.radial_segments = 5
+		_spark_mesh.rings = 1
+		_spark_mesh.material = _glow_material(Color(1.0, 0.6, 0.25), 10.0)
+	p.mesh = _spark_mesh
 	root.add_child(p)
 	p.emitting = true
 	return p.lifetime
@@ -525,18 +594,20 @@ static func ash_burst(scene: Node, at: Vector3, scale := 1.0) -> void:
 	embers.gravity = Vector3(0.3, 0.6, 0.1)
 	embers.damping_min = 0.3
 	embers.damping_max = 0.8
-	var eg := Gradient.new()
-	eg.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
-	eg.colors = PackedColorArray([Color(1.0, 0.75, 0.4), Color(1.0, 0.32, 0.06), Color(0.5, 0.05, 0.0, 0.0)])
-	embers.color_ramp = eg
+	if _ash_ember_grad == null:
+		_ash_ember_grad = Gradient.new()
+		_ash_ember_grad.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+		_ash_ember_grad.colors = PackedColorArray([Color(1.0, 0.75, 0.4), Color(1.0, 0.32, 0.06), Color(0.5, 0.05, 0.0, 0.0)])
+	embers.color_ramp = _ash_ember_grad
 	embers.position.y = 0.95 * scale
-	var eq := QuadMesh.new()
-	eq.size = Vector2(0.035, 0.035)
-	var em := _glow_material(Color(1.0, 0.55, 0.2), 5.0)
-	em.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	em.albedo_texture = soft_tex()
-	eq.material = em
-	embers.mesh = eq
+	if _ash_ember_mesh == null:
+		_ash_ember_mesh = QuadMesh.new()
+		_ash_ember_mesh.size = Vector2(0.035, 0.035)
+		var em := _glow_material(Color(1.0, 0.55, 0.2), 5.0)
+		em.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		em.albedo_texture = soft_tex()
+		_ash_ember_mesh.material = em
+	embers.mesh = _ash_ember_mesh
 	root.add_child(embers)
 	embers.emitting = true
 	var l := OmniLight3D.new()
@@ -546,4 +617,41 @@ static func ash_burst(scene: Node, at: Vector3, scale := 1.0) -> void:
 	l.position.y = 0.9
 	root.add_child(l)
 	l.create_tween().tween_property(l, "light_energy", 0.0, 1.2)
-	root.get_tree().create_timer(3.2).timeout.connect(root.queue_free)
+	root.get_tree().create_timer(3.2).timeout.connect(func():
+		if is_instance_valid(root):
+			root.queue_free())
+
+
+## Lightweight smouldering tick for ongoing burn damage (no OmniLight3D, 1 small emitter).
+static func smoulder_tick(scene: Node, at: Vector3) -> void:
+	if scene == null:
+		return
+	if _smoulder_grad == null:
+		_smoulder_grad = Gradient.new()
+		_smoulder_grad.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		_smoulder_grad.colors = PackedColorArray([Color(1.0, 0.72, 0.32, 0.9), Color(1.0, 0.32, 0.08, 0.65), Color(0.25, 0.1, 0.05, 0.0)])
+	if _smoulder_mesh == null:
+		_smoulder_mesh = QuadMesh.new()
+		_smoulder_mesh.size = Vector2(0.06, 0.06)
+		var sm := _glow_material(Color(1.0, 0.5, 0.18), 4.0)
+		sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		sm.albedo_texture = soft_tex()
+		_smoulder_mesh.material = sm
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.7
+	p.amount = 6
+	p.lifetime = 0.75
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.22, 0.55, 0.22)
+	p.direction = Vector3.UP
+	p.spread = 28.0
+	p.initial_velocity_min = 0.6
+	p.initial_velocity_max = 1.6
+	p.gravity = Vector3(0.15, 0.8, 0.05)
+	p.color_ramp = _smoulder_grad
+	p.mesh = _smoulder_mesh
+	scene.add_child(p)
+	p.global_position = at + Vector3(0, 1.0, 0)
+	p.emitting = true
+	p.finished.connect(p.queue_free)

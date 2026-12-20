@@ -25,6 +25,9 @@ var _shot_rects: Array[TextureRect] = []
 var _shots: Array = []
 var _shot_starts: Array[float] = []
 var _music: AudioStreamPlayer
+var _music_base_db := -8.0
+var _music_duck_db := 0.0
+var _sub_bg: ColorRect
 var _sub_name: Label
 var _sub_text: Label
 var _sub_box: VBoxContainer
@@ -35,8 +38,10 @@ var _skip_hold := 0.0
 var _skip_visible_t := -10.0
 var _done := false
 var _bars: Array[ColorRect] = []
+var _bar_slide := 0.0
 var _voice: AudioStreamPlayer
 var _spoken := {}
+var _line_end := {}
 
 
 func _ready() -> void:
@@ -73,7 +78,8 @@ func _ready() -> void:
 		_music.stream = load(data.music)
 		_music.bus = "Music"
 		# Under a filmed clip the score sits beneath the clip's own ambience.
-		_music.volume_db = -14.0 if _video else -8.0
+		_music_base_db = -14.0 if _video else -8.0
+		_music.volume_db = _music_base_db
 		add_child(_music)
 		_music.play(float(data.get("music_from", 0.0)))
 
@@ -144,9 +150,14 @@ func _build_card() -> void:
 
 
 func _build_subtitles() -> void:
+	_sub_bg = ColorRect.new()
+	_sub_bg.color = Color(0.0, 0.0, 0.0, 0.42)
+	_sub_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sub_bg.modulate.a = 0.0
+	add_child(_sub_bg)
 	_sub_box = VBoxContainer.new()
 	_sub_box.alignment = BoxContainer.ALIGNMENT_END
-	_sub_box.add_theme_constant_override("separation", 2)
+	_sub_box.add_theme_constant_override("separation", 3)
 	_sub_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sub_name = UIKit.shadowed(UIKit.caps("", 17, UIKit.BRASS, 3), 0.95)
 	_sub_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -162,14 +173,16 @@ func _build_subtitles() -> void:
 
 func _build_skip() -> void:
 	_skip_row = HBoxContainer.new()
-	_skip_row.add_theme_constant_override("separation", 12)
+	_skip_row.add_theme_constant_override("separation", 10)
 	_skip_row.alignment = BoxContainer.ALIGNMENT_END
 	_skip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_skip_ring = Control.new()
 	_skip_ring.custom_minimum_size = Vector2(26, 26)
 	_skip_ring.draw.connect(_draw_ring)
 	_skip_row.add_child(_skip_ring)
-	_skip_row.add_child(UIKit.caps("Hold  to skip", 16, UIKit.PARCHMENT, 3))
+	_skip_row.add_child(UIKit.caps("Hold", 15, UIKit.PARCHMENT, 3))
+	_skip_row.add_child(UIKit.key_cap("Space", 13))
+	_skip_row.add_child(UIKit.caps("to skip", 15, UIKit.PARCHMENT, 3))
 	_skip_row.modulate.a = 0.0
 	add_child(_skip_row)
 
@@ -183,13 +196,16 @@ func _draw_ring() -> void:
 
 func _layout() -> void:
 	var s := size
-	var bar_h := maxf(0.0, (s.y - s.x / 2.39) * 0.5)
+	var bar_h := maxf(0.0, (s.y - s.x / 2.39) * 0.5) * _bar_slide
 	_bars[0].offset_bottom = bar_h
 	_bars[1].offset_top = -bar_h
-	_sub_box.position = Vector2(s.x * 0.15, s.y - bar_h - 150)
-	_sub_box.size = Vector2(s.x * 0.7, 130)
-	_skip_row.position = Vector2(s.x - 320, s.y - maxf(bar_h, 40) * 0.5 - 16)
-	_skip_row.size = Vector2(280, 32)
+	var full_bar_h := maxf(0.0, (s.y - s.x / 2.39) * 0.5)
+	_sub_bg.position = Vector2(s.x * 0.14, s.y - full_bar_h - 146)
+	_sub_bg.size = Vector2(s.x * 0.72, 134)
+	_sub_box.position = Vector2(s.x * 0.16, s.y - full_bar_h - 160)
+	_sub_box.size = Vector2(s.x * 0.68, 140)
+	_skip_row.position = Vector2(s.x - 360, s.y - maxf(full_bar_h, 40) * 0.5 - 16)
+	_skip_row.size = Vector2(320, 32)
 	for r in _shot_rects:
 		r.pivot_offset = s * 0.5
 		r.size = s
@@ -201,22 +217,25 @@ func _process(delta: float) -> void:
 	if _done:
 		return
 	_t += minf(delta, CineDirector.MAX_STEP)
-	# Stills: crossfade and drift.
+	# Smooth letterbox bars in/out.
+	var want_bar := 1.0 if _t < maxf(0.4, _length - 0.35) else 0.0
+	_bar_slide = move_toward(_bar_slide, want_bar, delta * 3.0)
+	var bar_h := maxf(0.0, (size.y - size.x / 2.39) * 0.5) * _bar_slide
+	_bars[0].offset_bottom = bar_h
+	_bars[1].offset_top = -bar_h
+	# Stills: true overlapping crossfade and gentle drift.
 	for i in _shot_rects.size():
 		var start: float = _shot_starts[i]
 		var shot: Dictionary = _shots[i]
-		var dur := float(shot.get("seconds", 6.0))
-		var local := (_t - start) / dur
-		var fade_in := 1.0 if i == 0 and _t > 0.0 else smoothstep(0.0, 0.9 / dur, local)
-		if i == 0:
-			fade_in = smoothstep(0.0, 1.2, _t)
-		var fade_out := 1.0 - smoothstep(1.0 - 0.9 / dur, 1.0, local) if i < _shot_rects.size() - 1 else 1.0
-		var a := clampf(fade_in * fade_out, 0.0, 1.0) if local >= 0.0 and local <= 1.15 else 0.0
-		if i == _shot_rects.size() - 1 and local > 1.0:
-			a = 1.0
+		var dur := maxf(0.1, float(shot.get("seconds", 6.0)))
+		var overlap := 0.9
+		var t_rel := _t - start
+		var fade_in := smoothstep(0.0, 1.0, _t / 0.8) if i == 0 else smoothstep(-overlap * 0.5, overlap * 0.5, t_rel)
+		var fade_out := 1.0 if i == _shot_rects.size() - 1 else (1.0 - smoothstep(dur - overlap * 0.5, dur + overlap * 0.5, t_rel))
+		var a := clampf(fade_in * fade_out, 0.0, 1.0)
 		_shot_rects[i].modulate.a = a
 		if a > 0.0:
-			var k := clampf(local, 0.0, 1.0)
+			var k := clampf(t_rel / dur, 0.0, 1.0)
 			k = k * k * (3.0 - 2.0 * k) * 0.6 + k * 0.4
 			var z: Array = shot.get("zoom", [1.02, 1.12])
 			var zoom := lerpf(float(z[0]), float(z[1]), k)
@@ -230,29 +249,47 @@ func _process(delta: float) -> void:
 		var c: Dictionary = data.card
 		var at := float(c.get("at", 1.0))
 		var dur := float(c.get("for", 4.0))
-		_card.modulate.a = smoothstep(at, at + 1.2, _t) * (1.0 - smoothstep(at + dur - 1.0, at + dur, _t))
+		_card.modulate.a = smoothstep(at, at + 1.0, _t) * (1.0 - smoothstep(at + dur - 0.9, at + dur, _t))
 	# Voice: each line speaks once, from audio/vo/<cutscene>_<index>.ogg when it exists.
 	var lines: Array = data.get("lines", [])
 	for i in lines.size():
 		if not _spoken.has(i) and _t >= float(lines[i].at):
 			_spoken[i] = true
-			_speak("res://audio/vo/%s_%d.ogg" % [cutscene_id, i])
-	if _music and _voice and _voice.playing:
-		_music.volume_db = move_toward(_music.volume_db, -22.0, delta * 30.0)
-	# Subtitles.
-	var line: Dictionary = {}
-	for l in lines:
-		if _t >= float(l.at) and _t < float(l.at) + float(l.get("for", 3.5)):
-			line = l
-	if Settings.get_value("subtitles") and not line.is_empty():
+			var vo_len := _speak("res://audio/vo/%s_%d.ogg" % [cutscene_id, i])
+			var sub_dur := float(lines[i].get("for", 3.5))
+			if vo_len > 0.0:
+				sub_dur = maxf(sub_dur, vo_len + 0.35)
+				if i + 1 < lines.size():
+					sub_dur = minf(sub_dur, maxf(0.5, float(lines[i + 1].at) - float(lines[i].at) - 0.12))
+			_line_end[i] = float(lines[i].at) + sub_dur
+	# Music ducking with smooth attack AND release (no +14 dB jump at end!).
+	if _music:
+		var speaking := _voice != null and _voice.playing
+		var want_duck := -10.0 if speaking else 0.0
+		_music_duck_db = move_toward(_music_duck_db, want_duck, delta * (24.0 if speaking else 8.0))
+		var tail := _length - _t
+		var tail_db := lerpf(-40.0, _music_base_db, clampf(tail / 1.5, 0.0, 1.0)) if tail < 1.5 else _music_base_db
+		_music.volume_db = minf(_music_base_db + _music_duck_db, tail_db)
+	# Subtitles: never vanish mid-sentence when VO is still playing.
+	var active_idx := -1
+	for i in lines.size():
+		var la := float(lines[i].at)
+		var le: float = float(_line_end.get(i, la + float(lines[i].get("for", 3.5))))
+		if _t >= la and _t < le:
+			active_idx = i
+	if Settings.get_value("subtitles") and active_idx >= 0:
+		var line: Dictionary = lines[active_idx]
 		_sub_name.text = String(line.get("who", "")).to_upper()
 		_sub_name.visible = _sub_name.text != ""
 		_sub_text.text = line.text
 		var la := float(line.at)
-		var lf := float(line.get("for", 3.5))
-		_sub_box.modulate.a = smoothstep(la, la + 0.3, _t) * (1.0 - smoothstep(la + lf - 0.3, la + lf, _t))
+		var le: float = float(_line_end.get(active_idx, la + float(line.get("for", 3.5))))
+		var alpha := smoothstep(la, la + 0.25, _t) * (1.0 - smoothstep(le - 0.25, le, _t))
+		_sub_box.modulate.a = alpha
+		_sub_bg.modulate.a = alpha
 	else:
-		_sub_box.modulate.a = move_toward(_sub_box.modulate.a, 0.0, delta * 4.0)
+		_sub_box.modulate.a = move_toward(_sub_box.modulate.a, 0.0, delta * 5.0)
+		_sub_bg.modulate.a = move_toward(_sub_bg.modulate.a, 0.0, delta * 5.0)
 	# Skip.
 	var holding := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_ESCAPE) \
 		or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
@@ -266,10 +303,6 @@ func _process(delta: float) -> void:
 	if _skip_hold >= SKIP_HOLD:
 		_finish()
 		return
-	if _music:
-		var tail := _length - _t
-		if tail < 1.5:
-			_music.volume_db = lerpf(-40.0, -14.0 if _video else -8.0, clampf(tail / 1.5, 0.0, 1.0))
 	# A filmed cutscene holds on black for any title card still showing.
 	if _video and not _video_done and _length > 0.0 and _t >= _length + 0.75:
 		_video_done = true
@@ -287,17 +320,21 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _speak(path: String) -> void:
+func _speak(path: String) -> float:
 	if not ResourceLoader.exists(path):
-		return
+		return 0.0
 	if _voice == null:
 		_voice = AudioStreamPlayer.new()
 		_voice.name = "Voice"
-		_voice.bus = "Cinematic"
+		_voice.bus = "Voice"
 		_voice.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(_voice)
-	_voice.stream = load(path)
+	var st := load(path) as AudioStream
+	if st == null:
+		return 0.0
+	_voice.stream = st
 	_voice.play()
+	return st.get_length()
 
 
 func _finish() -> void:
@@ -308,4 +345,6 @@ func _finish() -> void:
 		_voice.stop()
 	if _video:
 		_video.paused = true
+	if _music:
+		_music.stop()
 	finished.emit()

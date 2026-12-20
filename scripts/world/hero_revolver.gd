@@ -133,6 +133,11 @@ var _poses := {}                 # name -> {wrist: Transform3D (pivot space), ti
 var _left_pose_w := 0.0
 var _l_arm_bone := -1
 var _materials := {}
+var _flash_timer := 0.0
+var _wall_tick := 0
+var _wall_target := 0.0
+static var _spark_quad: QuadMesh
+static var _spark_pm: ParticleProcessMaterial
 
 
 func _ready() -> void:
@@ -506,18 +511,21 @@ func _build_fx() -> void:
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		q.position = Vector3(0, 0, -0.015 - i * 0.035)
 		_flash.add_child(q)
-	# a forward tongue of flame, seen from the side
-	var tongue := MeshInstance3D.new()
-	var tm := QuadMesh.new(); tm.size = Vector2(0.05, 0.2)
-	tongue.mesh = tm
+	# Forward tongues of flame: crossed non-billboarded quads aligned along -Z so they shoot down the barrel.
 	var tmat := (_flash.get_child(1) as MeshInstance3D).material_override.duplicate() as StandardMaterial3D
-	tmat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	tmat.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	tmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	tmat.albedo_texture = _soft_texture(true)
-	tongue.material_override = tmat
-	tongue.rotation.x = -PI * 0.5
-	tongue.position.z = -0.1
-	tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_flash.add_child(tongue)
+	var tm := QuadMesh.new()
+	tm.size = Vector2(0.055, 0.24)
+	for roll in [0.0, PI * 0.5]:
+		var tongue := MeshInstance3D.new()
+		tongue.mesh = tm
+		tongue.material_override = tmat
+		tongue.rotation = Vector3(-PI * 0.5, 0.0, roll)
+		tongue.position.z = -0.11
+		tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_flash.add_child(tongue)
 	_flash.visible = false
 	_flash_light = OmniLight3D.new()
 	_flash_light.light_color = Color(1.0, 0.62, 0.30)
@@ -599,28 +607,39 @@ func _process(delta: float) -> void:
 	_apply_parts(delta)
 	_shots_heat = maxf(0.0, _shots_heat - delta * 0.22)
 	_wisp.emitting = _shots_heat > 0.45 and busy != "reload"
-	if _flash_light.light_energy > 0.0:
-		_flash_light.light_energy = maxf(0.0, _flash_light.light_energy - delta * 90.0)
+	if _flash_timer > 0.0:
+		_flash_timer -= delta
+		if _flash_timer <= 0.0 and _flash:
+			_flash.visible = false
+	if _flash_light.light_energy > 0.01:
+		_flash_light.light_energy *= exp(-delta * 26.0)
+	else:
+		_flash_light.light_energy = 0.0
 	look_delta = Vector2.ZERO
+
+
+func _physics_process(_delta: float) -> void:
+	_wall_tick = (_wall_tick + 1) % 3
+	if _wall_tick != 0 or camera == null or not is_inside_tree():
+		return
+	var space := get_world_3d().direct_space_state
+	var from := camera.global_position
+	var q := PhysicsRayQueryParameters3D.create(from, from - camera.global_basis.z * 0.75)
+	if collision_exclude:
+		q.exclude = [collision_exclude.get_rid()]
+	var hit := space.intersect_ray(q)
+	if not hit.is_empty():
+		_wall_target = clampf(1.0 - (from.distance_to(hit.position) - 0.28) / 0.45, 0.0, 1.0)
+	else:
+		_wall_target = 0.0
 
 
 func _tick_pose(delta: float) -> void:
 	var ads_target := 1.0 if want_ads and (busy == "" or busy == "recock") and not sprinting else 0.0
 	ads = move_toward(ads, ads_target, delta * (5.5 if ads_target > ads else 6.5))
 	var s := ads * ads * (3.0 - 2.0 * ads)
-	sprint_w = move_toward(sprint_w, 1.0 if sprinting and busy == "" and ads < 0.1 else 0.0, delta * 5.0)
-	# Pull the gun in when the muzzle would poke through a wall.
-	var wall_target := 0.0
-	if camera and is_inside_tree():
-		var space := get_world_3d().direct_space_state
-		var from := camera.global_position
-		var q := PhysicsRayQueryParameters3D.create(from, from - camera.global_basis.z * 0.75)
-		if collision_exclude:
-			q.exclude = [collision_exclude.get_rid()]
-		var hit := space.intersect_ray(q)
-		if not hit.is_empty():
-			wall_target = clampf(1.0 - (from.distance_to(hit.position) - 0.28) / 0.45, 0.0, 1.0)
-	wall_w = move_toward(wall_w, wall_target, delta * 4.0)
+	sprint_w = move_toward(sprint_w, 1.0 if sprinting and busy == "" and ads < 0.1 else 0.0, delta * 6.0)
+	wall_w = move_toward(wall_w, _wall_target, delta * 4.5)
 
 	# Springs: sway follows the mouse with lag, recoil snaps and settles.
 	var sway_target := Vector3(clampf(look_delta.y * 0.0016, -0.09, 0.09), clampf(look_delta.x * 0.0016, -0.12, 0.12), clampf(-look_delta.x * 0.0009, -0.08, 0.08)) * (1.0 - s * 0.7)
@@ -648,9 +667,10 @@ func _tick_pose(delta: float) -> void:
 	var base := _hip_pivot.interpolate_with(_ads_pivot, s)
 	var pos := bob + breathe + _rec_p + Vector3(0.0, _land, 0.0)
 	var rot := _sway + bob_r + breathe_r + _rec_r
-	# sprint: gun dips low and cants inward
-	pos += Vector3(-0.035, -0.05, 0.03) * sprint_w
-	rot += Vector3(deg_to_rad(-28), deg_to_rad(24), deg_to_rad(18)) * sprint_w
+	# sprint: gun dips low, cants inward, and swings rhythmically
+	var sprint_swing := Vector3(sin(_bob_t) * 0.022, absf(cos(_bob_t)) * -0.020, 0.0) * sprint_w
+	pos += Vector3(-0.042, -0.062, 0.036) * sprint_w + sprint_swing
+	rot += Vector3(deg_to_rad(-30), deg_to_rad(28), deg_to_rad(22)) * sprint_w
 	# wall: pull back and tip the muzzle up
 	pos += Vector3(-0.02, -0.03, 0.13) * wall_w
 	rot += Vector3(deg_to_rad(38), deg_to_rad(12), 0.0) * wall_w
@@ -974,16 +994,16 @@ func _sample(keys: Array, t: float) -> Array:
 # ------------------------------------------------------------------ firing helpers
 
 func _discharge(spread: float, damage: int) -> void:
-	_play("shot", 0.97, 1.03)
-	_play("tail", 0.95, 1.05, -6.0)
+	_play("shot", 0.97, 1.03, 0.0)
+	_play("tail", 0.95, 1.05, -5.0)
 	_kick(1.0)
 	_shots_heat = minf(2.0, _shots_heat + 0.38)
 	_flash.visible = true
 	_flash.rotation.z = _rng.randf() * TAU
 	for i in _flash.get_child_count():
 		(_flash.get_child(i) as Node3D).scale = Vector3.ONE * _rng.randf_range(0.8, 1.25)
-	_flash_light.light_energy = 2.6
-	get_tree().create_timer(0.045).timeout.connect(func(): if is_instance_valid(_flash): _flash.visible = false)
+	_flash_light.light_energy = 2.8
+	_flash_timer = 0.048
 	_powder_smoke()
 	_sparks()
 	if Journal.has_upgrade("barrel"):
@@ -1036,27 +1056,36 @@ func _powder_smoke() -> void:
 
 
 func _sparks() -> void:
-	var p := CPUParticles3D.new()
+	if _spark_quad == null:
+		_spark_quad = QuadMesh.new()
+		_spark_quad.size = Vector2(0.006, 0.055)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		m.disable_receive_shadows = true
+		_spark_quad.material = m
+	if _spark_pm == null:
+		_spark_pm = ParticleProcessMaterial.new()
+		_spark_pm.particle_flag_align_y = true
+		_spark_pm.direction = Vector3(0, 0, -1)
+		_spark_pm.spread = 22.0
+		_spark_pm.initial_velocity_min = 7.0
+		_spark_pm.initial_velocity_max = 15.0
+		_spark_pm.gravity = Vector3(0, -4.5, 0)
+		var gt := GradientTexture1D.new()
+		gt.gradient = _ramp([Color(1, 0.85, 0.5, 1), Color(1, 0.45, 0.1, 0.0)], [0.0, 1.0])
+		_spark_pm.color_ramp = gt
+	var p := GPUParticles3D.new()
 	p.amount = 14
 	p.lifetime = 0.22
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.local_coords = false
-	var q := QuadMesh.new()
-	q.size = Vector2(0.006, 0.05)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	q.material = m
-	p.mesh = q
-	p.direction = Vector3(0, 0, -1)
-	p.spread = 22.0
-	p.initial_velocity_min = 6.0
-	p.initial_velocity_max = 14.0
-	p.gravity = Vector3(0, -4, 0)
-	p.color_ramp = _ramp([Color(1, 0.85, 0.5, 1), Color(1, 0.45, 0.1, 0.0)], [0.0, 1.0])
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.draw_pass_1 = _spark_quad
+	p.process_material = _spark_pm
 	get_tree().current_scene.add_child(p)
 	p.global_transform = _muzzle.global_transform
 	p.emitting = true
@@ -1145,18 +1174,23 @@ func _reserve_peek() -> bool:
 
 # ------------------------------------------------------------------ audio and textures
 
-func _play(key: String, pmin: float = 0.98, pmax: float = 1.02, vol: float = 0.0) -> void:
+const DEFAULT_FOLEY_DB := -10.5
+
+func _play(key: String, pmin: float = 0.98, pmax: float = 1.02, vol: float = -999.0) -> void:
 	var stream: AudioStream = SFX.get(key)
 	if stream == null:
 		return
+	var db := vol if vol > -100.0 else (0.0 if key == "shot" else (-5.0 if key == "tail" else (-4.0 if key == "whip" else DEFAULT_FOLEY_DB)))
 	for p in _players:
 		if not p.playing:
 			p.stream = stream
 			p.pitch_scale = _rng.randf_range(pmin, pmax)
-			p.volume_db = vol
+			p.volume_db = db
 			p.play()
 			return
 	_players[0].stream = stream
+	_players[0].pitch_scale = _rng.randf_range(pmin, pmax)
+	_players[0].volume_db = db
 	_players[0].play()
 
 

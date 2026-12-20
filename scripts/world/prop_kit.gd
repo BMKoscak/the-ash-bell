@@ -8,7 +8,9 @@ const SITES := "res://assets/models/frontier/frontier_sites.glb"
 const BOOT_HILL := "res://assets/models/boot_hill/boot_hill_kit.glb"
 const CINDER := "res://assets/models/cinder/cinder_props.glb"
 const SIEGE := "res://assets/models/cinder/siege_props.glb"
+const GOTHIC := "res://assets/models/sk/sites/southern_gothic_western_prop_kit.glb"
 static var _kits := {}
+static var _gothic_cache := {}
 
 ## Splits a kit into one PackedScene per prop the first time, so no orphan nodes are kept.
 static func _load(path: String) -> Dictionary:
@@ -59,6 +61,63 @@ static func scan(parent: Node, id: String, pos: Vector3, yaw := 0.0, scale := 1.
 	n.rotation.y = yaw
 	n.scale = Vector3.ONE * scale
 	n.position = pos
+	parent.add_child(n)
+	return n
+
+
+## Extracts and caches an individual named mesh (e.g. "SM_Cart_Broken") from
+## southern_gothic_western_prop_kit.glb, grounded so its bottom sits on y = 0.
+static func gothic(parent: Node, node_name: String, pos: Vector3, yaw := 0.0, scale := 1.0) -> Node3D:
+	if not _gothic_cache.has(node_name):
+		if not ResourceLoader.exists(GOTHIC):
+			push_warning("Missing gothic prop kit: " + GOTHIC)
+			return Node3D.new()
+		var src := (load(GOTHIC) as PackedScene).instantiate() as Node3D
+		var target := src.find_child(node_name, true, false) as Node3D
+		if target == null:
+			push_warning("Gothic prop kit has no " + node_name)
+			src.free()
+			return Node3D.new()
+		var holder := Node3D.new()
+		holder.name = node_name
+		var mi := target as MeshInstance3D
+		if mi == null:
+			mi = target.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D if not target.find_children("*", "MeshInstance3D", true, false).is_empty() else null
+		if mi and mi.mesh:
+			var b := Basis.IDENTITY
+			var cur: Node3D = mi
+			while cur != null and cur != src:
+				b = cur.transform.basis * b
+				cur = cur.get_parent() as Node3D
+			var dup := MeshInstance3D.new()
+			dup.name = node_name + "_mesh"
+			dup.mesh = mi.mesh
+			dup.transform.basis = b
+			var aabb := mi.mesh.get_aabb()
+			var p0 := aabb.position
+			var p1 := aabb.end
+			var corners: Array[Vector3] = [
+				Vector3(p0.x, p0.y, p0.z), Vector3(p1.x, p0.y, p0.z),
+				Vector3(p0.x, p1.y, p0.z), Vector3(p1.x, p1.y, p0.z),
+				Vector3(p0.x, p0.y, p1.z), Vector3(p1.x, p0.y, p1.z),
+				Vector3(p0.x, p1.y, p1.z), Vector3(p1.x, p1.y, p1.z),
+			]
+			var scaled := AABB(b * corners[0], Vector3.ZERO)
+			for c in corners:
+				scaled = scaled.expand(b * c)
+			dup.position = Vector3(-scaled.get_center().x, -scaled.position.y, -scaled.get_center().z)
+			holder.add_child(dup)
+			dup.owner = holder
+		src.free()
+		var ps := PackedScene.new()
+		ps.pack(holder)
+		holder.free()
+		_gothic_cache[node_name] = ps
+	var n := (_gothic_cache[node_name] as PackedScene).instantiate() as Node3D
+	n.name = node_name
+	n.position = pos
+	n.rotation.y = yaw
+	n.scale = Vector3.ONE * scale
 	parent.add_child(n)
 	return n
 

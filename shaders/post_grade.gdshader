@@ -3,7 +3,7 @@
 // and fine film grain. Drawn over the 3D view, under the HUD.
 shader_type canvas_item;
 
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform vec3 shadow_tint = vec3(0.86, 0.95, 1.12);
 uniform vec3 highlight_tint = vec3(1.08, 1.0, 0.9);
 uniform float contrast = 1.06;

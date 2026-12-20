@@ -373,37 +373,54 @@ def hanging_coat():
 
 
 def crypt_collar():
-    """Knee-high cellar walls in coursed, rough-cut stone (Godot: walls at z=+-1.4, x=+-1.2)."""
+    """Sloped Bilco-style stone cellar bulkhead with 6 solid coursed stone stairs stepping down
+    into a pitch-black recessed north cellar throat (Blender +Y = Godot -Z)."""
     rnd = random.Random(11)
     parts = []
-    walls = [((0, -1.4), (2.7, 0.3)), ((0, 1.4), (2.7, 0.3)), ((-1.2, 0), (0.3, 2.5)), ((1.2, 0), (0.3, 2.5))]
-    for wi, ((cx, cz), (sx, sz)) in enumerate(walls):
-        along_x = sx > sz
-        length = sx if along_x else sz
-        for course in range(4):
-            z0 = course * 0.2
-            pos = -length / 2
-            off = rnd.uniform(0.0, 0.25) if course % 2 else 0.0
-            pos += off
-            first = True
-            while pos < length / 2 - 0.05:
-                ln = min(rnd.uniform(0.32, 0.62), length / 2 - pos)
-                if first and off > 0:
-                    # fill the gap the stagger left at the start of the course
-                    gx = -length / 2 + off / 2
-                    c = (cx + gx, cz) if along_x else (cx, cz + gx)
-                    parts.append(block("Stone", (off if along_x else 0.3, 0.3 if along_x else off, 0.19),
-                                       (c[0], -c[1], z0 + 0.1), M_STONE, 0.025, warp=0.012, seed=rnd.randint(0, 999), uv=1.3, cuts=1))
-                first = False
-                mid = pos + ln / 2
-                c = (cx + mid, cz) if along_x else (cx, cz + mid)
-                size = (ln - 0.012, 0.3 + rnd.uniform(-0.02, 0.02), 0.19) if along_x else (0.3 + rnd.uniform(-0.02, 0.02), ln - 0.012, 0.19)
-                parts.append(block("Stone", size, (c[0], -c[1], z0 + 0.1), M_STONE, 0.025, warp=0.012, seed=rnd.randint(0, 999), uv=1.3, cuts=1))
-                pos += ln
-        # cap slabs
-        capl = length + 0.06
-        c = (cx, cz)
-        parts.append(block("Cap", (capl, 0.36, 0.06) if along_x else (0.36, capl, 0.06), (c[0], -c[1], 0.83), M_STONE, 0.02, warp=0.01, seed=wi, uv=1.0, cuts=3))
+    # Back wall (Blender +Y = Godot -Z, against the chapel foundation), height 0.92 m.
+    for course in range(4):
+        z0 = course * 0.22
+        x = -1.35
+        while x < 1.32:
+            ln = min(rnd.uniform(0.36, 0.60), 1.35 - x)
+            parts.append(block("BackStone", (ln - 0.012, 0.32, 0.21),
+                               (x + ln * 0.5, 1.40, z0 + 0.105), M_STONE, 0.024, warp=0.012, seed=rnd.randint(0, 999), uv=1.3, cuts=1))
+            x += ln
+    parts.append(block("BackCap", (2.86, 0.42, 0.08), (0.0, 1.40, 0.92), M_STONE, 0.02, warp=0.01, seed=1, uv=1.0, cuts=3))
+    # Sloping east/west cheek walls from h=0.92 m at y=+1.30 down to h=0.24 m at y=-1.25.
+    slope_dy = 2.55
+    slope_dh = 0.92 - 0.24
+    slope_deg = math.degrees(math.atan2(slope_dh, slope_dy))
+    slope_len = math.hypot(slope_dy, slope_dh) + 0.18
+    for sx in (-1.20, 1.20):
+        for seg in range(5):
+            y = -1.25 + seg * 0.51
+            t = (seg + 0.5) / 5.0
+            h = 0.24 + t * slope_dh
+            parts.append(block("Cheek", (0.32, 0.50, h), (sx, y + 0.255, h * 0.5), M_STONE, 0.024, warp=0.012, seed=rnd.randint(0, 999), uv=1.3, cuts=1))
+        cap = block("SideCap", (0.40, slope_len, 0.08), (sx, 0.025, 0.58), M_STONE, 0.018, rot=(slope_deg, 0, 0), uv=1.0, cuts=2)
+        parts.append(cap)
+    # Low stone threshold sill at the open south entry (Godot +Z).
+    parts.append(block("Threshold", (2.76, 0.34, 0.14), (0.0, -1.34, 0.06), M_STONE, 0.02, warp=0.01, seed=7, uv=1.2, cuts=2))
+    # Recessed pitch-black cellar interior walls & north throat void (no glowing floor disc).
+    m_void = flat("crypt_throat_void", (0.008, 0.007, 0.008), 1.0)
+    parts.append(block("ThroatBack", (2.10, 0.06, 0.88), (0.0, 1.20, 0.44), m_void, 0.0))
+    for sx in (-1.03, 1.03):
+        parts.append(block("WellLiner", (0.04, 2.38, 0.46), (sx, 0.02, 0.23), m_void, 0.0))
+    # 6 solid full-height coursed stone stairs descending from south entry (y=-1.04) toward north throat.
+    for k in range(6):
+        sy = -1.04 + k * 0.36
+        sh = max(0.06, 0.22 - k * 0.032)
+        parts.append(block("SolidStep%d" % k, (2.06, 0.38, sh), (0.0, sy, sh * 0.5),
+                           M_STONE, 0.018, warp=0.008, seed=20 + k, uv=1.2, cuts=2))
+        if k > 0:
+            # Shadowed mortar lip line beneath each riser for crisp depth reading.
+            parts.append(block("RiserLine%d" % k, (2.04, 0.04, 0.03), (0.0, sy - 0.18, sh - 0.015), m_void, 0.0))
+    # Iron sill plate & anchor bolts on the cheeks.
+    for sx in (-1.06, 1.06):
+        for y in (-0.9, 0.0, 0.9):
+            z_top = 0.24 + ((y + 1.25) / slope_dy) * slope_dh
+            parts.append(block("HingePlate", (0.08, 0.16, 0.018), (sx, y, z_top + 0.02), M_IRON, 0.003))
     return group("crypt_collar", parts)
 
 
@@ -575,7 +592,31 @@ def workbench():
 
 
 def stair_step():
-    return group("stair_step", [block("Step", (3.2, 0.9, 0.42), (0, 0, 0), M_STONE, 0.03, warp=0.015, seed=8, uv=1.0, cuts=3)])
+    return group("stair_step", [block("Step", (3.2, 0.56, 0.22), (0, 0, 0), M_STONE, 0.022, warp=0.012, seed=8, uv=1.1, cuts=3)])
+
+
+def stair_arch():
+    """Curved stone barrel-vault arch ring spanning X=-1.9..+1.9, height 4.1 m, depth 2.6 m along Y."""
+    parts = []
+    segs = 11
+    rad = 1.92
+    for i in range(segs):
+        a = math.pi * float(i + 0.5) / float(segs)
+        x = math.cos(a) * rad
+        z = math.sin(a) * rad
+        deg = math.degrees(a) - 90.0
+        parts.append(block("Voussoir", (0.64, 2.7, 0.42), (x, 0.0, z), M_STONE, 0.025, rot=(0.0, deg, 0.0), warp=0.012, seed=i + 40, uv=1.0, cuts=2))
+    # Side masonry piers under the springline.
+    for sx in (-1.92, 1.92):
+        parts.append(block("Pier", (0.56, 2.7, 2.4), (sx, 0.0, -1.2), M_STONE, 0.025, warp=0.015, seed=int((sx + 3) * 10), uv=0.9, cuts=2))
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in parts:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    w = bpy.context.view_layer.objects.active
+    w.name = "StairArch"
+    return group("stair_arch", [w])
 
 
 def stair_wall():
@@ -607,7 +648,7 @@ def oak_beam():
     return group("oak_beam", [block("Beam", (2.5, 0.24, 0.24), (0, 0, 0), M_OAK, 0.02, warp=0.008, seed=4, uv=0.8, cuts=5)])
 
 
-roots = [lift_cage(), cage_lever(), workbench(), stair_step(), stair_wall(), oak_beam(), candle_cluster(), town_sign(), bell_mould(), lectern(), open_book(), fork_case(), tuning_fork(), hanging_coat(), crypt_collar(), crypt_door(), crypt_step(), miner_hat(), choir_roll()]
+roots = [lift_cage(), cage_lever(), workbench(), stair_step(), stair_arch(), stair_wall(), oak_beam(), candle_cluster(), town_sign(), bell_mould(), lectern(), open_book(), fork_case(), tuning_fork(), hanging_coat(), crypt_collar(), crypt_door(), crypt_step(), miner_hat(), choir_roll()]
 for i, r in enumerate(roots):
     r.location.x = 0   # each prop sits at its own origin; Godot picks them by name
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "cinder_props.glb"), export_format="GLB",

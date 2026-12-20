@@ -80,6 +80,7 @@ func _add_head_lift(m: Node3D, deg: float) -> void:
 	lift.neck = ActorRig.find_bone(sk, "CC_Base_NeckTwist01")
 	lift.head = ActorRig.find_bone(sk, "CC_Base_Head")
 	sk.add_child(lift)
+	_head_lift_node = lift
 
 
 ## Eye offset from the head bone (up, forward) in metres, per model: rigs put the bone differently.
@@ -89,11 +90,27 @@ var _eye_head := -1
 var _eye_sk: Skeleton3D
 var _lamp_att: Node3D
 var _lamp: Node3D
+static var _burn_noise_tex: NoiseTexture2D
+static var _cinder_noise_tex: NoiseTexture2D
+static var _ember_dot_tex: GradientTexture2D
+static var _smoke_puff_tex: GradientTexture2D
+static var _ember_quad_cache := {}
+static var _smoke_quad_cache: QuadMesh
+static var _ember_pm_cache := {}
+static var _smoke_pm_cache: ParticleProcessMaterial
+var _boss_audio_pool: Array[AudioStreamPlayer3D] = []
+var _boss_audio_idx := 0
+var _loop_modes_set := false
+var _head_lift_node: Node = null
+var _weathered_mat_cache := {}
+
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	add_to_group("enemy")
 	_rng.randomize()
+	if archetype == "choir":
+		_load_choir_voices()
 	if archetype == "husk":
 		health = 55
 		approach_speed = _rng.randf_range(1.15, 1.7)
@@ -144,15 +161,18 @@ func _ready() -> void:
 	collision.shape = capsule
 	collision.position.y = 0.93
 	add_child(collision)
-	boss_audio = AudioStreamPlayer3D.new()
-	boss_audio.name = "Boss combat sound"
-	boss_audio.volume_db = -4.0
-	boss_audio.bus = "SFX"
-	boss_audio.unit_size = 8.0
-	boss_audio.max_distance = 42.0
-	add_child(boss_audio)
-	voice_audio = _make_emitter("Voice", -2.0, 9.0, 48.0)
-	step_audio = _make_emitter("Footsteps", -9.0, 4.0, 22.0)
+	for _p_i in 3:
+		var ba := AudioStreamPlayer3D.new()
+		ba.name = "Boss combat sound %d" % _p_i
+		ba.volume_db = -4.0
+		ba.bus = "SFX"
+		ba.unit_size = 8.0
+		ba.max_distance = 42.0
+		add_child(ba)
+		_boss_audio_pool.append(ba)
+	boss_audio = _boss_audio_pool[0]
+	voice_audio = _make_emitter("Voice", -1.5, 9.0, 48.0, "Voice")
+	step_audio = _make_emitter("Footsteps", -9.0, 4.0, 22.0, "SFX")
 	_groan_timer = _rng.randf_range(1.0, 6.0)
 	pivot = Node3D.new()
 	pivot.position.y = 0.93
@@ -321,18 +341,19 @@ func _flash_hurt() -> void:
 	)
 
 func _play_boss_sound(stream: AudioStream, pitch_min: float, pitch_max: float) -> void:
-	if boss_audio == null:
+	if _boss_audio_pool.is_empty():
 		return
-	boss_audio.stop()
-	boss_audio.stream = stream
-	boss_audio.pitch_scale = _rng.randf_range(pitch_min, pitch_max)
-	boss_audio.play()
+	var a: AudioStreamPlayer3D = _boss_audio_pool[_boss_audio_idx % _boss_audio_pool.size()]
+	_boss_audio_idx += 1
+	a.stream = stream
+	a.pitch_scale = _rng.randf_range(pitch_min, pitch_max)
+	a.play()
 
-func _make_emitter(n: String, db: float, unit: float, max_d: float) -> AudioStreamPlayer3D:
+func _make_emitter(n: String, db: float, unit: float, max_d: float, bus_name: String = "SFX") -> AudioStreamPlayer3D:
 	var a := AudioStreamPlayer3D.new()
 	a.name = n
 	a.volume_db = db
-	a.bus = "SFX"
+	a.bus = bus_name
 	a.unit_size = unit
 	a.max_distance = max_d
 	a.attenuation_filter_cutoff_hz = 6000.0
@@ -376,7 +397,7 @@ func _sound_tick(delta: float, moving_speed: float) -> void:
 		_load_choir_voices()
 		if not CHOIR_CHANT.is_empty():
 			_say(CHOIR_CHANT[_rng.randi() % CHOIR_CHANT.size()], false, _rng.randf_range(0.94, 1.06))
-	if _groan_timer <= 0.0 and state == "approach" and archetype == "husk":
+	if _groan_timer <= 0.0 and state == "approach" and (archetype == "husk" or archetype == "foreman"):
 		_groan_timer = _rng.randf_range(4.0, 9.0) if archetype == "husk" else _rng.randf_range(7.0, 12.0)
 		var g: AudioStream = HUSK_GROANS[_rng.randi() % HUSK_GROANS.size()] if archetype != "foreman" else FOREMAN_ROAR_SFX
 		_say(g, false)
@@ -401,9 +422,10 @@ func _die() -> void:
 	elif archetype == "choir":
 		_say(CHOIR_DEATH[_rng.randi() % CHOIR_DEATH.size()] if not CHOIR_DEATH.is_empty() else HUSK_DEATH_SFX, true, _rng.randf_range(0.95, 1.08))
 	else:
-		_play_boss_sound(HUSK_DEATH_SFX, 0.62, 0.7)
 		if DEATH_LINES.has(archetype) and ResourceLoader.exists(DEATH_LINES[archetype]):
 			_say(load(DEATH_LINES[archetype]), true, 1.0)
+		else:
+			_play_boss_sound(HUSK_DEATH_SFX, 0.62, 0.7)
 	dead = true
 	state = "dead"
 	velocity = Vector3.ZERO
@@ -568,8 +590,9 @@ func _build_choir(big: bool) -> void:
 				elif archetype == "precentor":
 					tint = Color(0.11, 0.095, 0.1)   # mourning black
 				mat.albedo_color = mat.albedo_color * tint
-	cinder_overlay.set_shader_parameter("rim_strength", 0.0 if not big else 0.06)
-	cinder_overlay.set_shader_parameter("ember", Color(1.0, 0.7, 0.3, 1.0))
+	if cinder_overlay:
+		cinder_overlay.set_shader_parameter("rim_strength", 0.0 if not big else 0.06)
+		cinder_overlay.set_shader_parameter("ember", Color(1.0, 0.7, 0.3, 1.0))
 	# The Choir are living people: no ember cracks in the skin, only grime from the overlay rim.
 	for mesh_node in character_meshes:
 		(mesh_node as MeshInstance3D).material_overlay = null
@@ -624,20 +647,21 @@ func _give(m: Node3D, file: String, moves: Dictionary) -> void:
 
 
 func _burn_overlay() -> ShaderMaterial:
-	var noise := FastNoiseLite.new()
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.fractal_octaves = 4
-	noise.frequency = 0.012
-	noise.seed = _rng.randi()
-	var tex := NoiseTexture2D.new()
-	tex.width = 256
-	tex.height = 256
-	tex.seamless = true
-	tex.normalize = true
-	tex.noise = noise
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/burn_overlay.gdshader")
-	m.set_shader_parameter("burn_noise", tex)
+	if _burn_noise_tex == null:
+		var noise := FastNoiseLite.new()
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		noise.fractal_octaves = 4
+		noise.frequency = 0.012
+		noise.seed = 1891
+		_burn_noise_tex = NoiseTexture2D.new()
+		_burn_noise_tex.width = 256
+		_burn_noise_tex.height = 256
+		_burn_noise_tex.seamless = true
+		_burn_noise_tex.normalize = true
+		_burn_noise_tex.noise = noise
+	m.set_shader_parameter("burn_noise", _burn_noise_tex)
 	m.set_shader_parameter("coverage", _rng.randf_range(0.34, 0.44))
 	m.set_shader_parameter("seed", _rng.randf_range(0.0, 50.0))
 	return m
@@ -681,13 +705,6 @@ func _add_eyes(m: Node3D) -> void:
 		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		e.position = Vector3(0.031 * side, 0.0, 0.0)
 		_eyes.add_child(e)
-	var glow := OmniLight3D.new()
-	glow.light_color = Color(1.0, 0.3, 0.08)
-	glow.light_energy = 0.6
-	glow.omni_range = 0.55
-	glow.light_volumetric_fog_energy = 0.0
-	glow.position = Vector3(0.0, 0.0, 0.05)
-	_eyes.add_child(glow)
 
 
 ## A miner's felt hat with a carbide lamp on the brim, riding the head bone. Its beam
@@ -756,7 +773,7 @@ func _attach_lantern(m: Node3D) -> void:
 	flame.light_energy = 0.55
 	flame.omni_range = 6.0
 	flame.light_size = 0.05
-	flame.shadow_enabled = true
+	flame.shadow_enabled = false
 	flame.light_volumetric_fog_energy = 0.03
 	flame.position = Vector3(0.0, -0.12, 0.0)
 	holder.add_child(flame)
@@ -822,17 +839,22 @@ func _attach_character(model: Node3D, glow_color: Color, glow_energy: float, glo
 			for surface_index in range(mesh_node.mesh.get_surface_count()):
 				var source_material: Material = mesh_node.get_active_material(surface_index)
 				if source_material is BaseMaterial3D:
-					var weathered_material := source_material.duplicate() as BaseMaterial3D
-					weathered_material.albedo_color *= Color(tint, tint * 0.86, tint * 0.78, 1.0)
-					weathered_material.roughness = maxf(weathered_material.roughness, 0.7)
-					weathered_material.metallic = minf(weathered_material.metallic, 0.28)
-					weathered_material.emission_enabled = false
-					weathered_material.subsurf_scatter_enabled = false
-					mesh_node.set_surface_override_material(surface_index, weathered_material)
-	cinder_overlay = _cinder_overlay(glow_color)
-	for mesh_node in character_meshes:
-		(mesh_node as MeshInstance3D).material_overlay = cinder_overlay
-	_add_boss_embers(glow_color)
+					var wkey := "%d|%.2f" % [source_material.get_instance_id(), tint]
+					if not _weathered_mat_cache.has(wkey):
+						var weathered_material := source_material.duplicate() as BaseMaterial3D
+						weathered_material.albedo_color *= Color(tint, tint * 0.86, tint * 0.78, 1.0)
+						weathered_material.roughness = maxf(weathered_material.roughness, 0.7)
+						weathered_material.metallic = minf(weathered_material.metallic, 0.28)
+						weathered_material.emission_enabled = false
+						weathered_material.subsurf_scatter_enabled = false
+						_weathered_mat_cache[wkey] = weathered_material
+					mesh_node.set_surface_override_material(surface_index, _weathered_mat_cache[wkey])
+	if archetype != "husk" and archetype != "choir":
+		cinder_overlay = _cinder_overlay(glow_color)
+		for mesh_node in character_meshes:
+			(mesh_node as MeshInstance3D).material_overlay = cinder_overlay
+	if (archetype != "husk" and archetype != "choir") or int(Settings.data.get("quality", 2)) >= 2:
+		_add_boss_embers(glow_color)
 	boss_glow = OmniLight3D.new()
 	boss_glow.name = "Boss ember light"
 	boss_glow.position = glow_position
@@ -850,6 +872,16 @@ func _attach_character(model: Node3D, glow_color: Color, glow_energy: float, glo
 func _process(_delta: float) -> void:
 	if _eyes:
 		_eyes.visible = not dead
+	# Pause skeleton animation & head lift when inactive and distant.
+	if not scripted and not active and not dead and is_instance_valid(player) and anim:
+		var far := global_position.distance_squared_to(player.global_position) > 35.0 * 35.0
+		anim.active = not far
+		if _head_lift_node and is_instance_valid(_head_lift_node):
+			(_head_lift_node as SkeletonModifier3D).active = not far
+	elif anim and not anim.active:
+		anim.active = true
+		if _head_lift_node and is_instance_valid(_head_lift_node):
+			(_head_lift_node as SkeletonModifier3D).active = true
 	# The lamp swings from the hand but always hangs plumb.
 	if _lamp and is_instance_valid(_lamp_att):
 		_lamp.global_position = _lamp_att.global_position + Vector3(0.0, -0.06, 0.0)
@@ -860,13 +892,23 @@ func play_anim(key: String, speed: float = 1.0, from_start: bool = false) -> voi
 	_play_anim(key, speed, from_start)
 
 
+func _ensure_loop_modes() -> void:
+	if _loop_modes_set or anim == null:
+		return
+	_loop_modes_set = true
+	for k in anim_names:
+		var a: String = anim_names[k]
+		if anim.has_animation(a):
+			anim.get_animation(a).loop_mode = Animation.LOOP_NONE if k in ONE_SHOT else Animation.LOOP_LINEAR
+
+
 func _play_anim(key: String, speed: float = 1.0, from_start: bool = false) -> void:
 	if anim == null or not anim_names.has(key):
 		return
 	var a: String = anim_names[key]
 	if not anim.has_animation(a):
 		return
-	anim.get_animation(a).loop_mode = Animation.LOOP_NONE if key in ONE_SHOT else Animation.LOOP_LINEAR
+	_ensure_loop_modes()
 	if _anim_now == key and not from_start:
 		anim.speed_scale = speed
 		return
@@ -895,121 +937,132 @@ func _update_anim() -> void:
 
 
 func _cinder_overlay(glow_color: Color) -> ShaderMaterial:
-	var noise := FastNoiseLite.new()
-	noise.noise_type = FastNoiseLite.TYPE_CELLULAR
-	noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
-	noise.frequency = 0.035
-	var tex := NoiseTexture2D.new()
-	tex.width = 512
-	tex.height = 512
-	tex.seamless = true
-	tex.invert = true
-	tex.noise = noise
+	if _cinder_noise_tex == null:
+		var noise := FastNoiseLite.new()
+		noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+		noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+		noise.frequency = 0.035
+		_cinder_noise_tex = NoiseTexture2D.new()
+		_cinder_noise_tex.width = 512
+		_cinder_noise_tex.height = 512
+		_cinder_noise_tex.seamless = true
+		_cinder_noise_tex.invert = true
+		_cinder_noise_tex.noise = noise
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/cinder_overlay.gdshader")
-	m.set_shader_parameter("crack_noise", tex)
+	m.set_shader_parameter("crack_noise", _cinder_noise_tex)
 	m.set_shader_parameter("ember", Color(glow_color.r, maxf(glow_color.g, 0.28), glow_color.b, 1.0))
 	return m
 
 
 func _add_boss_embers(glow_color: Color) -> void:
 	var ember_col := Color(1.0, 0.45, 0.12) if glow_color.r > glow_color.b else glow_color
+	var ckey := ember_col.to_html()
+	if not _ember_pm_cache.has(ckey):
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(0.35, 0.9, 0.3)
+		pm.direction = Vector3(0, 1, 0)
+		pm.spread = 25.0
+		pm.initial_velocity_min = 0.3
+		pm.initial_velocity_max = 1.1
+		pm.gravity = Vector3(0, 0.9, 0)
+		pm.turbulence_enabled = true
+		pm.turbulence_noise_strength = 1.4
+		pm.scale_min = 0.5
+		pm.scale_max = 1.3
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color(ember_col * 3.0, 1.0))
+		ramp.set_color(1, Color(ember_col, 0.0))
+		var gt := GradientTexture1D.new()
+		gt.gradient = ramp
+		pm.color_ramp = gt
+		_ember_pm_cache[ckey] = pm
+	if _ember_quad_cache.is_empty():
+		var q := QuadMesh.new()
+		q.size = Vector2(0.03, 0.03)
+		var qm := StandardMaterial3D.new()
+		qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		qm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		qm.vertex_color_use_as_albedo = true
+		qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var dot := GradientTexture2D.new()
+		dot.width = 32
+		dot.height = 32
+		dot.fill = GradientTexture2D.FILL_RADIAL
+		dot.fill_from = Vector2(0.5, 0.5)
+		dot.fill_to = Vector2(0.5, 0.0)
+		var dg := Gradient.new()
+		dg.set_color(0, Color(1, 1, 1, 1))
+		dg.add_point(0.35, Color(1, 1, 1, 0.8))
+		dg.set_color(dg.get_point_count() - 1, Color(1, 1, 1, 0))
+		dot.gradient = dg
+		qm.albedo_texture = dot
+		q.material = qm
+		_ember_quad_cache["q"] = q
 	# Rising sparks.
 	var sparks := GPUParticles3D.new()
 	sparks.name = "Boss embers"
-	sparks.amount = 10 if archetype == "husk" else 46
+	sparks.amount = 10 if archetype == "husk" else 42
 	sparks.lifetime = 2.2
 	sparks.position = Vector3(0, 1.1, 0)
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(0.35, 0.9, 0.3)
-	pm.direction = Vector3(0, 1, 0)
-	pm.spread = 25.0
-	pm.initial_velocity_min = 0.3
-	pm.initial_velocity_max = 1.1
-	pm.gravity = Vector3(0, 0.9, 0)
-	pm.turbulence_enabled = true
-	pm.turbulence_noise_strength = 1.4
-	pm.scale_min = 0.5
-	pm.scale_max = 1.3
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(ember_col * 3.0, 1.0))
-	ramp.set_color(1, Color(ember_col, 0.0))
-	var gt := GradientTexture1D.new()
-	gt.gradient = ramp
-	pm.color_ramp = gt
-	sparks.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(0.03, 0.03)
-	var qm := StandardMaterial3D.new()
-	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	qm.vertex_color_use_as_albedo = true
-	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	# Soft round sparks instead of hard squares.
-	var dot := GradientTexture2D.new()
-	dot.width = 32
-	dot.height = 32
-	dot.fill = GradientTexture2D.FILL_RADIAL
-	dot.fill_from = Vector2(0.5, 0.5)
-	dot.fill_to = Vector2(0.5, 0.0)
-	var dg := Gradient.new()
-	dg.set_color(0, Color(1, 1, 1, 1))
-	dg.add_point(0.35, Color(1, 1, 1, 0.8))
-	dg.set_color(dg.get_point_count() - 1, Color(1, 1, 1, 0))
-	dot.gradient = dg
-	qm.albedo_texture = dot
-	q.material = qm
-	sparks.draw_pass_1 = q
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.process_material = _ember_pm_cache[ckey]
+	sparks.draw_pass_1 = _ember_quad_cache["q"]
 	pivot.add_child(sparks)
+	if _smoke_pm_cache == null:
+		var sm := ParticleProcessMaterial.new()
+		sm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		sm.emission_sphere_radius = 0.4
+		sm.direction = Vector3(0, 1, 0)
+		sm.initial_velocity_min = 0.2
+		sm.initial_velocity_max = 0.5
+		sm.gravity = Vector3(0, 0.35, 0)
+		sm.angle_min = -180.0
+		sm.angle_max = 180.0
+		sm.scale_min = 0.8
+		sm.scale_max = 1.6
+		var scurve := CurveTexture.new()
+		var c := Curve.new()
+		c.add_point(Vector2(0, 0.4))
+		c.add_point(Vector2(1, 1.6))
+		scurve.curve = c
+		sm.scale_curve = scurve
+		var sramp := Gradient.new()
+		sramp.set_color(0, Color(0.08, 0.07, 0.07, 0.0))
+		sramp.add_point(0.2, Color(0.09, 0.08, 0.075, 0.22))
+		sramp.set_color(sramp.get_point_count() - 1, Color(0.1, 0.09, 0.085, 0.0))
+		var sgt := GradientTexture1D.new()
+		sgt.gradient = sramp
+		sm.color_ramp = sgt
+		_smoke_pm_cache = sm
+	if _smoke_quad_cache == null:
+		var sq := QuadMesh.new()
+		sq.size = Vector2(0.6, 0.6)
+		var smat := StandardMaterial3D.new()
+		smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		smat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		smat.vertex_color_use_as_albedo = true
+		smat.roughness = 1.0
+		var puff := GradientTexture2D.new()
+		puff.fill = GradientTexture2D.FILL_RADIAL
+		puff.fill_from = Vector2(0.5, 0.5)
+		puff.fill_to = Vector2(0.5, 0.0)
+		var pg := Gradient.new()
+		pg.set_color(0, Color(1, 1, 1, 1))
+		pg.set_color(1, Color(1, 1, 1, 0))
+		puff.gradient = pg
+		smat.albedo_texture = puff
+		sq.material = smat
+		_smoke_quad_cache = sq
 	# Low smoke that trails off the shoulders.
 	var smoke := GPUParticles3D.new()
 	smoke.name = "Boss smoke"
-	smoke.amount = 6 if archetype == "husk" else 24
+	smoke.amount = 6 if archetype == "husk" else 22
 	smoke.lifetime = 3.2
 	smoke.position = Vector3(0, 1.3, 0)
-	var sm := ParticleProcessMaterial.new()
-	sm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	sm.emission_sphere_radius = 0.4
-	sm.direction = Vector3(0, 1, 0)
-	sm.initial_velocity_min = 0.2
-	sm.initial_velocity_max = 0.5
-	sm.gravity = Vector3(0, 0.35, 0)
-	sm.angle_min = -180.0
-	sm.angle_max = 180.0
-	sm.scale_min = 0.8
-	sm.scale_max = 1.6
-	var scurve := CurveTexture.new()
-	var c := Curve.new()
-	c.add_point(Vector2(0, 0.4))
-	c.add_point(Vector2(1, 1.6))
-	scurve.curve = c
-	sm.scale_curve = scurve
-	var sramp := Gradient.new()
-	sramp.set_color(0, Color(0.08, 0.07, 0.07, 0.0))
-	sramp.add_point(0.2, Color(0.09, 0.08, 0.075, 0.22))
-	sramp.set_color(sramp.get_point_count() - 1, Color(0.1, 0.09, 0.085, 0.0))
-	var sgt := GradientTexture1D.new()
-	sgt.gradient = sramp
-	sm.color_ramp = sgt
-	smoke.process_material = sm
-	var sq := QuadMesh.new()
-	sq.size = Vector2(0.6, 0.6)
-	var smat := StandardMaterial3D.new()
-	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	smat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	smat.vertex_color_use_as_albedo = true
-	smat.roughness = 1.0
-	var puff := GradientTexture2D.new()
-	puff.fill = GradientTexture2D.FILL_RADIAL
-	puff.fill_from = Vector2(0.5, 0.5)
-	puff.fill_to = Vector2(0.5, 0.0)
-	var pg := Gradient.new()
-	pg.set_color(0, Color(1, 1, 1, 1))
-	pg.set_color(1, Color(1, 1, 1, 0))
-	puff.gradient = pg
-	smat.albedo_texture = puff
-	sq.material = smat
-	smoke.draw_pass_1 = sq
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.process_material = _smoke_pm_cache
+	smoke.draw_pass_1 = _smoke_quad_cache
 	pivot.add_child(smoke)

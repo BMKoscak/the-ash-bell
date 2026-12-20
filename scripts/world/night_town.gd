@@ -17,6 +17,8 @@ static func apply(main: Node, env: Environment, sun: DirectionalLight3D, root: N
 	for c in root.get_children():
 		if String(c.name).begins_with("Street dust devil") or String(c.name).begins_with("Sunlit Dust"):
 			c.queue_free()
+	if main and "dust_plumes" in main:
+		main.dust_plumes.clear()
 	var night := Node3D.new()
 	night.name = "Night dressing"
 	root.add_child(night)
@@ -25,7 +27,7 @@ static func apply(main: Node, env: Environment, sun: DirectionalLight3D, root: N
 	for p in [Vector3(-5.6, 0.0, 4.0), Vector3(6.1, 0.0, -10.5), Vector3(-4.8, 0.0, -27.0), Vector3(3.6, 0.0, 15.5)]:
 		_fire_barrel(main, night, p)
 	_embers(night)
-	for p in [Vector3(-22.0, 0.0, -30.0), Vector3(30.0, 0.0, 6.0)]:
+	for p in [Vector3(-22.0, 0.0, -30.0), Vector3(38.0, 0.0, -14.0)]:
 		_smoke_column(night, p)
 	_puddles(night)
 
@@ -40,7 +42,7 @@ static func _sky_and_light(env: Environment, sun: DirectionalLight3D) -> void:
 		moon.name = "Moonlight"
 		moon.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
 		moon.light_color = Color(0.56, 0.68, 1.0)
-		moon.light_energy = 0.16
+		moon.light_energy = 0.22
 		moon.light_specular = 0.35
 		moon.shadow_enabled = false
 		moon.light_volumetric_fog_energy = 0.4
@@ -56,7 +58,7 @@ static func _sky_and_light(env: Environment, sun: DirectionalLight3D) -> void:
 		# The afterglow sits behind the chapel, down the street from the start.
 		env.sky_rotation = Vector3(0.0, deg_to_rad(-150.0), 0.0)
 	env.background_energy_multiplier = 0.55
-	env.ambient_light_energy = 0.16
+	env.ambient_light_energy = 0.24
 	env.ambient_light_sky_contribution = 1.0
 	env.tonemap_exposure = 1.05
 	env.fog_light_color = Color(0.16, 0.18, 0.28)
@@ -76,7 +78,7 @@ static func _sky_and_light(env: Environment, sun: DirectionalLight3D) -> void:
 		# Last light: a low, deep orange rim from behind the chapel.
 		sun.rotation_degrees = Vector3(-6.0, 160.0, 0.0)
 		sun.light_color = Color(1.0, 0.45, 0.22)
-		sun.light_energy = 0.55
+		sun.light_energy = 0.75
 		sun.light_volumetric_fog_energy = 2.2
 
 
@@ -87,6 +89,7 @@ static func _street_lanterns(main: Node, parent: Node3D) -> void:
 	var post_mat := StandardMaterial3D.new()
 	post_mat.albedo_color = Color(0.2, 0.15, 0.11)
 	post_mat.roughness = 0.9
+	var q := clampi(int(Settings.data.get("quality", 2)), 0, 3)
 	var i := 0
 	var z := STREET_Z_FROM
 	while z >= STREET_Z_TO:
@@ -117,10 +120,14 @@ static func _street_lanterns(main: Node, parent: Node3D) -> void:
 			light.position = hang
 			light.light_color = Color(1.0, 0.55, 0.24)
 			light.light_energy = 3.4
-			light.light_volumetric_fog_energy = 2.4
+			light.light_volumetric_fog_energy = 1.8 if q >= 2 else 0.0
 			light.omni_range = 10.0
 			light.omni_attenuation = 1.4
-			light.shadow_enabled = i % 2 == 0
+			light.shadow_enabled = (q >= 2 and i % 2 == 0) or (q == 1 and i % 3 == 0)
+			light.distance_fade_enabled = true
+			light.distance_fade_begin = 30.0
+			light.distance_fade_shadow = 22.0
+			light.distance_fade_length = 8.0
 			parent.add_child(light)
 			if main.has_method("_register_lantern_light"):
 				main.call("_register_lantern_light", light)
@@ -130,15 +137,19 @@ static func _street_lanterns(main: Node, parent: Node3D) -> void:
 
 static func _window_glow(parent: Node3D) -> void:
 	# Lamps inside the buildings: light spills from doors and windows onto the porches.
+	# Unshadowed: they sit inside closed boxes and never need dynamic shadow maps.
 	for p in [Vector3(-12.0, 2.2, 0.0), Vector3(-12.0, 4.6, 2.0), Vector3(12.0, 2.0, 0.0), Vector3(-12.0, 2.1, -18.5),
 			Vector3(12.0, 2.2, -18.5), Vector3(12.0, 4.8, -17.0), Vector3(0.0, 2.6, -36.0), Vector3(26.0, 1.8, -22.5)]:
 		var l := OmniLight3D.new()
 		l.name = "Lamplit interior"
 		l.position = p
 		l.light_color = Color(1.0, 0.6, 0.3)
-		l.light_energy = 3.0
+		l.light_energy = 2.8
 		l.omni_range = 7.5
-		l.shadow_enabled = true
+		l.shadow_enabled = false
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 28.0
+		l.distance_fade_length = 8.0
 		parent.add_child(l)
 
 
@@ -175,26 +186,33 @@ static func _fire_barrel(main: Node, parent: Node3D, pos: Vector3) -> void:
 	root.add_child(glow)
 	root.add_child(_flames(Vector3(0, 0.9, 0), 0.28, 90, 1.1))
 	root.add_child(_ember_spout(Vector3(0, 1.2, 0)))
+	var q := clampi(int(Settings.data.get("quality", 2)), 0, 3)
 	var light := OmniLight3D.new()
 	light.name = "Barrel fire"
 	light.position = Vector3(0, 1.4, 0)
 	light.light_color = Color(1.0, 0.48, 0.16)
 	light.light_energy = 3.2
-	light.light_volumetric_fog_energy = 2.0
+	light.light_volumetric_fog_energy = 1.8 if q >= 2 else 0.0
 	light.omni_range = 8.5
-	light.shadow_enabled = true
+	light.shadow_enabled = q >= 1
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 30.0
+	light.distance_fade_shadow = 22.0
+	light.distance_fade_length = 8.0
 	root.add_child(light)
 	if main.has_method("_register_lantern_light"):
 		main.call("_register_lantern_light", light)
 	if ResourceLoader.exists(FIRE_LOOP):
 		var s := AudioStreamPlayer3D.new()
-		var w = load(FIRE_LOOP)
+		var orig = load(FIRE_LOOP)
+		var w = orig.duplicate() if orig is AudioStreamWAV else orig
 		if w is AudioStreamWAV:
 			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
 			w.loop_end = int(w.get_length() * w.mix_rate)
 		s.stream = w
 		s.bus = "Ambience"
-		s.volume_db = -2.0
+		s.volume_db = -9.5
 		s.unit_size = 3.0
 		s.max_distance = 16.0
 		s.autoplay = true
@@ -311,7 +329,10 @@ static func _smoke_column(parent: Node3D, pos: Vector3) -> void:
 	root.name = "Distant fire"
 	root.position = pos
 	parent.add_child(root)
-	root.add_child(_flames(Vector3(0, 0.4, 0), 1.2, 120, 2.0))
+	PropKit.scan(root, "stone_fire_pit", Vector3.ZERO, 0.0, 1.8)
+	PropKit.scan(root, "dead_tree_trunk_02", Vector3(-1.3, 0.0, 0.6), 0.7, 0.9)
+	PropKit.scan(root, "dead_tree_trunk_02", Vector3(1.1, 0.0, -0.8), 2.2, 0.75)
+	root.add_child(_flames(Vector3(0, 0.45, 0), 0.85, 100, 1.5))
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, 2.0, 0)
 	light.light_color = Color(1.0, 0.42, 0.14)

@@ -13,10 +13,12 @@ const MARA_POS := Vector3(-2.1, 0.0, -25.8)
 const TALK_RANGE := 3.2
 const PRECENTOR_POS := Vector3(0.0, 0.0, 18.0)
 const LAMPS := [
-	{"at": Vector3(-6.2, 0.0, 12.0), "right": false},
-	{"at": Vector3(6.2, 0.0, 0.5), "right": true},
-	{"at": Vector3(-6.2, 0.0, -12.5), "right": false},
+	{"at": Vector3(6.2, 0.0, 11.8), "right": true},
+	{"at": Vector3(-6.2, 0.0, 0.5), "right": false},
+	{"at": Vector3(6.2, 0.0, -12.5), "right": true},
 ]
+const FEEDER_SITE := "railroad_cut"
+const FEEDER_OFF := Vector2(12.0, 8.0)
 const LAMP_BURN_RANGE := 7.0
 const LAMP_BURN_DPS := 9.0
 const SWITCH_REACH := 2.2
@@ -39,6 +41,10 @@ var main: Node
 var stage := 0
 var wave_index := -1
 var lit: Array[bool] = [false, false, false]
+var feeder_thrown := false
+var _feeder_node: Node3D
+var _feeder_blade: Node3D
+var _feeder_pos := Vector3.ZERO
 var sandoval: Ward
 var mara: Node3D
 var _wave: Array = []
@@ -95,8 +101,56 @@ func setup(m: Node) -> void:
 	mara.name = "Mara (chapel)"
 	for i in LAMPS.size():
 		_lamps.append(_build_lamp(i))
+	_build_feeder_switch()
 	_build_barricades()
 	_deep_night()
+
+
+func _build_feeder_switch() -> void:
+	if not Frontier.enabled or OS.has_environment("ASHBELL_FAST_CH6"):
+		feeder_thrown = true
+		return
+	var fp: Vector2 = Frontier.SITES[FEEDER_SITE].pos + FEEDER_OFF
+	_feeder_pos = Vector3(fp.x, Frontier.height(fp.x, fp.y), fp.y)
+	_feeder_node = PropKit.make("switch_box", PropKit.SIEGE)
+	_feeder_node.name = "Main telegraph feeder"
+	main.level_root.add_child(_feeder_node)
+	_feeder_node.global_position = _feeder_pos
+	_feeder_blade = _feeder_node.find_child("Blade", true, false) as Node3D
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(0.55, 0.78, 1.0)
+	glow.light_energy = 1.6
+	glow.omni_range = 8.0
+	glow.position = Vector3(0.0, 1.8, 0.0)
+	_feeder_node.add_child(glow)
+
+
+func feeder_in_reach(pos: Vector3) -> bool:
+	return stage == 1 and not feeder_thrown and _feeder_node != null and Vector2(pos.x - _feeder_pos.x, pos.z - _feeder_pos.z).length() < 3.0
+
+
+func throw_feeder() -> void:
+	if feeder_thrown:
+		return
+	feeder_thrown = true
+	if _feeder_blade:
+		create_tween().tween_property(_feeder_blade, "rotation_degrees:x", -65.0, 0.25)
+	if _clunk:
+		main.play_sfx_at(_clunk, _feeder_pos + Vector3(0, 1.3, 0), -2.0, 0.9)
+	main.hud.show_message("Main feeder engaged. Ride back to Red Hollow and throw the three arc-lamp switches.", 5.0)
+	main._set_objective(objective_text())
+
+
+func active_waypoint() -> Dictionary:
+	if stage == 1 and not feeder_thrown and _feeder_node != null:
+		return {"active": true, "pos": Vector2(_feeder_pos.x, _feeder_pos.z), "label": "Main feeder · Railroad Cut"}
+	if stage == 1:
+		for i in LAMPS.size():
+			if not lit[i]:
+				return {"active": true, "pos": Vector2(LAMPS[i].at.x, LAMPS[i].at.z), "label": "Arc lamp %d" % (i + 1)}
+	if stage == 2 or stage == 5:
+		return {"active": true, "pos": Vector2(SANDOVAL_POS.x, SANDOVAL_POS.z), "label": "Father Sandoval"}
+	return {"active": false, "pos": Vector2.ZERO, "label": ""}
 
 
 func _load_sfx(path: String) -> AudioStream:
@@ -106,7 +160,10 @@ func _load_sfx(path: String) -> AudioStream:
 func objective_text() -> String:
 	match stage:
 		0: return "Hear Father Sandoval out"
-		1: return "Throw Wren's arc-lamp switches (%d/3)" % lit.count(true)
+		1:
+			if not feeder_thrown and _feeder_node != null:
+				return "Throw the main feeder at Railroad Cut (H: Horse, J: Map)"
+			return "Throw Wren's arc-lamp switches (%d/3)" % lit.count(true)
 		2: return "Return to Sandoval at the chapel"
 		3: return "Protect Sandoval: the Choir is coming (%d/%d)  ·  Sandoval %d%%" % [wave_index + 1, WAVES.size(), _ward_pct()]
 		4: return "Defeat the Precentor  ·  Sandoval %d%%" % _ward_pct()
@@ -203,7 +260,7 @@ func _deep_night() -> void:
 		var moon := sun.get_parent().get_node_or_null("Moonlight") as DirectionalLight3D
 		if moon:
 			moon.light_energy = 0.3
-			moon.shadow_enabled = true
+			moon.shadow_enabled = false
 
 
 func _build_lamp(i: int) -> Dictionary:
@@ -238,7 +295,7 @@ func _build_lamp(i: int) -> Dictionary:
 	spot.spot_range = 16.0
 	spot.spot_angle = 58.0
 	spot.spot_attenuation = 0.6
-	spot.shadow_enabled = true
+	spot.shadow_enabled = int(Settings.data.get("quality", 2)) >= 1
 	spot.position = head
 	spot.rotation_degrees = Vector3(-90, 0, 0)
 	root.add_child(spot)
@@ -258,7 +315,7 @@ func _build_lamp(i: int) -> Dictionary:
 	var blade := sw.find_child("Blade", true, false) as Node3D
 	var hum := AudioStreamPlayer3D.new()
 	hum.stream = _hum
-	hum.bus = "SFX"
+	hum.bus = "Ambience"
 	hum.volume_db = -14.0
 	hum.unit_size = 4.0
 	hum.max_distance = 30.0
@@ -268,17 +325,22 @@ func _build_lamp(i: int) -> Dictionary:
 		"blade": blade, "hum": hum, "at": spec.at, "head": root.global_position + head}
 
 
-## The town's barricades across the side alleys, where the Choir come in.
+## The town's barricades across the side alleys, dressed with scanned western props.
 func _build_barricades() -> void:
-	for spot in [[Vector3(-8.6, 0.0, -20.0), PI * 0.5], [Vector3(8.6, 0.0, -21.0), -PI * 0.5], [Vector3(-3.4, 0.0, 17.5), 0.15], [Vector3(3.6, 0.0, 18.4), -0.2]]:
+	for idx in 4:
+		var spots := [[Vector3(-8.6, 0.0, -20.0), PI * 0.5], [Vector3(8.6, 0.0, -21.0), -PI * 0.5], [Vector3(-3.4, 0.0, 17.5), 0.15], [Vector3(3.6, 0.0, 18.4), -0.2]]
+		var spot: Array = spots[idx]
 		var b := PropKit.make("barricade", PropKit.SIEGE)
 		main.level_root.add_child(b)
 		b.global_position = main._ground_at(spot[0])
 		b.rotation.y = spot[1]
-		var w := PropKit.make("cartwheel", PropKit.SIEGE)
-		main.level_root.add_child(w)
-		w.global_position = main._ground_at(spot[0] + Vector3(1.9, 0, 0.5).rotated(Vector3.UP, spot[1]))
-		w.rotation = Vector3(0, spot[1] + 0.3, 0.22)
+		var side_pt: Vector3 = main._ground_at(spot[0] + Vector3(1.9, 0, 0.5).rotated(Vector3.UP, spot[1]))
+		if idx % 2 == 0:
+			PropKit.gothic(main.level_root, "SM_Wheel_Solo", side_pt, spot[1] + 0.3, 0.75)
+		else:
+			PropKit.gothic(main.level_root, "SM_Crate_Roped", side_pt, spot[1] + 0.25, 0.55)
+		if idx == 2:
+			PropKit.gothic(main.level_root, "SM_Cart_Broken", main._ground_at(Vector3(-5.8, 0.0, 19.6)), 0.7, 0.55)
 
 
 # ------------------------------------------------------------------ play
@@ -321,11 +383,11 @@ func _burn_the_dead() -> void:
 			var d := Vector2(e.global_position.x - at.x, e.global_position.z - at.z).length()
 			if d < LAMP_BURN_RANGE:
 				e.call("take_damage", int(LAMP_BURN_DPS * 0.5))
-				Vfx.ash_burst(main.get_tree().current_scene, e.global_position + Vector3(0, 1.2, 0), 0.25)
+				Vfx.smoulder_tick(main.get_tree().current_scene, e.global_position)
 
 
 func switch_in_reach(pos: Vector3) -> int:
-	if stage != 1:
+	if stage != 1 or (not feeder_thrown and _feeder_node != null):
 		return -1
 	for i in _lamps.size():
 		if not lit[i] and Vector2(pos.x - _lamps[i].switch_at.x, pos.z - _lamps[i].switch_at.z).length() < SWITCH_REACH:
@@ -523,7 +585,7 @@ func _say(id: String, text: String, delay: float) -> void:
 		if ResourceLoader.exists(path):
 			if _voice == null:
 				_voice = AudioStreamPlayer.new()
-				_voice.bus = "Cinematic"
+				_voice.bus = "Voice"
 				add_child(_voice)
 			_voice.stream = load(path)
 			_voice.play())
@@ -531,37 +593,37 @@ func _say(id: String, text: String, delay: float) -> void:
 
 # ------------------------------------------------------------------ cutscenes
 
-## Chapter VI intro, 30 s: out of the crypt into the night yard, Sandoval waiting at the bell.
+## Chapter VI intro, ~20.2 s: out of the crypt into the night yard, Sandoval waiting at the bell.
 func stage_intro(d: CineDirector) -> void:
 	var s := sandoval
-	d.shot(8.0, Vector3(-4.5, 2.4, -16.0), SANDOVAL_POS + Vector3(-1.0, 1.4, 0.0), Vector3(-3.0, 1.8, -19.5), SANDOVAL_POS + Vector3(-0.8, 1.5, 0.0), 42.0, 36.0)
-	d.shot(7.5, [s, Vector3(1.3, 1.6, 3.2)], [s, Vector3(0, 1.45, 0)], [s, Vector3(1.0, 1.6, 2.6)], [s, Vector3(0, 1.5, 0)], 36.0, 32.0)
-	d.shot(7.0, [mara, Vector3(1.1, 1.6, 1.9)], [mara, Vector3(0, 1.5, 0)], [mara, Vector3(0.8, 1.6, 1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
-	d.shot(7.5, Vector3(0.0, 8.0, 6.0), Vector3(0.0, 0.5, -24.0), Vector3(0.0, 5.0, -6.0), Vector3(0.0, 1.0, -26.0), 46.0, 42.0)
+	d.shot(5.5, Vector3(-4.5, 2.4, -16.0), SANDOVAL_POS + Vector3(-1.0, 1.4, 0.0), Vector3(-3.0, 1.8, -19.5), SANDOVAL_POS + Vector3(-0.8, 1.5, 0.0), 42.0, 36.0)
+	d.shot(5.0, [s, Vector3(1.3, 1.6, 3.2)], [s, Vector3(0, 1.45, 0)], [s, Vector3(1.0, 1.6, 2.6)], [s, Vector3(0, 1.5, 0)], 36.0, 32.0)
+	d.shot(4.8, [mara, Vector3(1.1, 1.6, 1.9)], [mara, Vector3(0, 1.5, 0)], [mara, Vector3(0.8, 1.6, 1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
+	d.shot(4.93, Vector3(0.0, 8.0, 6.0), Vector3(0.0, 0.5, -24.0), Vector3(0.0, 5.0, -6.0), Vector3(0.0, 1.0, -26.0), 46.0, 42.0)
 
 
-## The confession, 42 s, at the bell with only Sandoval's lantern lit.
+## The confession, 41.0 s, at the bell with only Sandoval's lantern lit.
 func stage_confession(d: CineDirector) -> void:
 	var s := sandoval
 	var ap := ActorRig.player_of(s.model)
 	if ap and ap.has_animation("pray"):
 		ap.play("pray")
-	d.shot(10.0, [s, Vector3(-1.6, 1.55, 2.6)], [s, Vector3(0, 1.55, 0)], [s, Vector3(-1.1, 1.6, 1.9)], [s, Vector3(0, 1.6, 0)], 36.0, 31.0)
-	d.shot(9.0, Vector3(0.0, 1.5, -21.5), main.bell_position + Vector3(0, 2.4, 0), Vector3(0.6, 1.4, -23.0), main.bell_position + Vector3(0, 2.8, 0), 40.0, 34.0)
+	d.shot(9.5, [s, Vector3(-1.6, 1.55, 2.6)], [s, Vector3(0, 1.55, 0)], [s, Vector3(-1.1, 1.6, 1.9)], [s, Vector3(0, 1.6, 0)], 36.0, 31.0)
+	d.shot(8.8, Vector3(0.0, 1.5, -21.5), main.bell_position + Vector3(0, 2.4, 0), Vector3(0.6, 1.4, -23.0), main.bell_position + Vector3(0, 2.8, 0), 40.0, 34.0)
 	d.shot(8.5, [s, Vector3(1.1, 1.65, 2.6)], [s, Vector3(0, 1.5, 0)], [s, Vector3(0.8, 1.66, 2.1)], [s, Vector3(0, 1.55, 0)], 34.0, 30.0)
-	d.shot(7.0, [mara, Vector3(-1.0, 1.6, 1.8)], [mara, Vector3(0, 1.5, 0)], [mara, Vector3(-0.7, 1.6, 1.3)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
-	d.shot(7.5, Vector3(0.0, 3.5, 4.0), Vector3(0.0, 1.5, -24.0), Vector3(0.0, 2.2, -10.0), Vector3(0.0, 1.6, -25.0), 44.0, 38.0)
-	d.beat(41.9, func() -> void:
-		if ap and ap.has_animation("idle"):
+	d.shot(6.8, [mara, Vector3(-1.0, 1.6, 1.8)], [mara, Vector3(0, 1.5, 0)], [mara, Vector3(-0.7, 1.6, 1.3)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
+	d.shot(7.4, Vector3(0.0, 3.5, 4.0), Vector3(0.0, 1.5, -24.0), Vector3(0.0, 2.2, -10.0), Vector3(0.0, 1.6, -25.0), 44.0, 38.0)
+	d.on_cleanup(func() -> void:
+		if ap and is_instance_valid(ap) and ap.has_animation("idle"):
 			ap.play("idle"))
 
 
-## The ending, 34 s: Sandoval hands over the old Choir key and names the foundry door.
+## The ending, ~28.1 s: Sandoval hands over the old Choir key and names the foundry door.
 func stage_ending(d: CineDirector) -> void:
 	var s := sandoval
-	d.shot(9.0, [s, Vector3(1.4, 1.6, 2.4)], [s, Vector3(0, 1.5, 0)], [s, Vector3(1.0, 1.6, 1.8)], [s, Vector3(0, 1.55, 0)], 36.0, 31.0)
-	d.shot(8.0, [s, Vector3(-1.1, 1.65, 2.6)], [s, Vector3(0, 1.5, 0)], [s, Vector3(-0.8, 1.66, 2.1)], [s, Vector3(0, 1.55, 0)], 34.0, 30.0)
-	d.shot(8.0, [mara, Vector3(1.0, 1.6, 1.7)], [mara, Vector3(0, 1.5, 0)], [mara, Vector3(0.7, 1.6, 1.3)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
-	d.shot(9.0, Vector3(0.0, 2.0, -18.0), main.bell_position + Vector3(0, 2.5, 0), Vector3(0.0, 6.0, -10.0), main.bell_position + Vector3(0, 1.0, -6.0), 42.0, 46.0)
+	d.shot(7.2, [s, Vector3(1.4, 1.6, 2.4)], [s, Vector3(0, 1.5, 0)], [s, Vector3(1.0, 1.6, 1.8)], [s, Vector3(0, 1.55, 0)], 36.0, 31.0)
+	d.shot(6.8, [s, Vector3(-1.1, 1.65, 2.6)], [s, Vector3(0, 1.5, 0)], [s, Vector3(-0.8, 1.66, 2.1)], [s, Vector3(0, 1.55, 0)], 34.0, 30.0)
+	d.shot(6.5, [mara, Vector3(1.0, 1.6, 1.7)], [mara, Vector3(0, 1.5, 0)], [mara, Vector3(0.7, 1.6, 1.3)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
+	d.shot(7.58, Vector3(0.0, 2.0, -18.0), main.bell_position + Vector3(0, 2.5, 0), Vector3(0.0, 6.0, -10.0), main.bell_position + Vector3(0, 1.0, -6.0), 42.0, 46.0)
 	for k in 3:
-		d.sound(26.0 + k * 2.4, main.BELL_TOLL_SFX, 0.55, -12.0)
+		d.sound(21.0 + k * 2.2, main.BELL_TOLL_SFX, 0.55, -12.0)

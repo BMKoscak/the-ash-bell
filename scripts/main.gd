@@ -24,25 +24,11 @@ const ROOF_METAL_TEXTURE = preload("res://assets/textures/roof_metal_albedo.jpg"
 const RUSTED_IRON_TEXTURE = preload("res://assets/textures/rusted_iron_albedo.jpg")
 const DUST_PLUME_ATLAS = preload("res://assets/textures/dust_plume_atlas.jpg")
 const DUST_PLUME_SHADER = preload("res://shaders/dust_plume_atlas.gdshader")
-const QUARRY_SKY = preload("res://assets/environments/quarry_01_puresky_2k.hdr")
-const RED_HOLLOW_DUSK_SKY = preload("res://assets/environments/red_hollow_dusk_360.jpg")
 const RED_HOLLOW_STREET_SHADER = preload("res://shaders/red_hollow_road.gdshader")
 const LANTERN_SCENE = preload("res://assets/models/polyhaven/lantern_01/Lantern_01_2k.gltf")
 const BARREL_SCENE = preload("res://assets/models/polyhaven/wine_barrel_01/wine_barrel_01_2k.gltf")
-const DESERT_BOULDER_SCENE = preload("res://assets/models/polyhaven/namaqualand_boulder_02/namaqualand_boulder_02_2k.gltf")
-const DRY_ROOIBOS_BUSH_SCENE = preload("res://assets/models/polyhaven/wild_rooibos_bush/wild_rooibos_bush_2k.gltf")
 const STAGECOACH_SCENE = preload("res://assets/models/mint_cc0/western_stagecoach.glb")
-const SHERIFF_OFFICE_SCENE = preload("res://assets/models/mint_cc0/wild_west_sheriff_office.glb")
-const WESTERN_SALOON_SCENE = preload("res://assets/models/grab3d_cc0/wild_west_saloon.glb")
-const FRONTIER_SALOON_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/western-saloon.glb")
-const FRONTIER_SHERIFF_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/sheriff-office.glb")
-const FRONTIER_STORE_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/general-store.glb")
-const FRONTIER_HOTEL_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/western-hotel.glb")
 const FRONTIER_CHURCH_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/frontier-church.glb")
-const FRONTIER_STABLE_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/livery-stable.glb")
-const FRONTIER_BLACKSMITH_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/blacksmith-shop.glb")
-const FRONTIER_BANK_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/western-bank.glb")
-const FRONTIER_BARBER_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/barber-shop-western.glb")
 const FRONTIER_DEPOT_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/train-depot.glb")
 const FRONTIER_WATER_TOWER_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/water-tower.glb")
 const FRONTIER_OUTHOUSE_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/outhouse.glb")
@@ -89,9 +75,24 @@ var horse: Horse
 var pause_menu: Control
 var boss_revealed := false
 var music_player: AudioStreamPlayer
+var music_player_b: AudioStreamPlayer
+var _music_slot := 0
+var _music_cache := {}
+var _ambience_cache := {}
 var music_tween: Tween
 var ambience_player: AudioStreamPlayer
 var ambience_tween: Tween
+var _voice_duck_db := 0.0
+var _pause_duck_db := 0.0
+var _base_music_vol := -10.0
+var _base_amb_vol := -16.5
+var _pack_tick := 0.0
+var _lantern_entries: Array = []
+var ch1_ride_to_mine := false
+var _crypt_hatch_node: Node3D
+var _dust_puff_mat: StandardMaterial3D
+var _dust_puff_pm: ParticleProcessMaterial
+var _dust_puff_quad: QuadMesh
 var lantern_lights: Array[OmniLight3D] = []
 var lantern_flicker_time := 0.0
 var active_music_path := ""
@@ -159,8 +160,15 @@ func _ready() -> void:
 		NightTown.apply(self, world_environment.environment, sun_light, level_root)
 		if chapter == 3:
 			_setup_chapter3()
+	# Enable subtle underground reverb in mine/cavern chapters only.
+	var sfx_bus := AudioServer.get_bus_index("SFX")
+	if sfx_bus >= 0 and AudioServer.get_bus_effect_count(sfx_bus) > 0:
+		AudioServer.set_bus_effect_enabled(sfx_bus, 0, chapter in [2, 4, 5])
 	var added := AutoCollide.apply(level_root, OS.has_environment("ASHBELL_LOG_COLLIDE"))
 	print("AutoCollide: %d prop boxes" % added)
+	Vfx.prewarm()
+	if discovery != null:
+		preload("res://scripts/ui/journal_panel.gd").map_texture()
 	post_fx = PostFx.new()
 	post_fx.name = "PostFx"
 	add_child(post_fx)
@@ -177,6 +185,7 @@ func _register_inputs() -> void:
 		"interact": KEY_E,
 		"journal": KEY_J,
 		"whistle": KEY_H,
+		"sprint": KEY_SHIFT,
 	}
 	for action in bindings:
 		if not InputMap.has_action(action):
@@ -185,6 +194,13 @@ func _register_inputs() -> void:
 		event.physical_keycode = bindings[action]
 		if not InputMap.action_has_event(action, event):
 			InputMap.action_add_event(action, event)
+	if not InputMap.has_action("quickstep"):
+		InputMap.add_action("quickstep")
+	for kc in [KEY_CTRL, KEY_ALT]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = kc
+		if not InputMap.action_has_event("quickstep", ev):
+			InputMap.action_add_event("quickstep", ev)
 
 func _create_player_and_marshal() -> void:
 	player = PLAYER_SCRIPT.new()
@@ -193,6 +209,7 @@ func _create_player_and_marshal() -> void:
 	player.global_position = Vector3(0.0, 0.0, 17.0)
 	player.pause_requested.connect(_toggle_pause)
 	player.health_changed.connect(_on_health_changed)
+	player.stamina_changed.connect(func(cur: float, mx: float): hud.set_stamina(cur, mx))
 	player.ammo_changed.connect(_on_ammo_changed)
 	player.enemy_hit_confirmed.connect(_on_enemy_hit_confirmed)
 	marshal = ENEMY_SCRIPT.new()
@@ -206,16 +223,21 @@ func _create_player_and_marshal() -> void:
 
 func _create_music() -> void:
 	music_player = AudioStreamPlayer.new()
-	music_player.name = "RedHollowScore"
+	music_player.name = "RedHollowScoreA"
 	music_player.process_mode = Node.PROCESS_MODE_ALWAYS
-	music_player.volume_db = -10.0
+	music_player.volume_db = -60.0
 	music_player.bus = "Music"
-	music_player.finished.connect(_on_music_finished)
 	add_child(music_player)
+	music_player_b = AudioStreamPlayer.new()
+	music_player_b.name = "RedHollowScoreB"
+	music_player_b.process_mode = Node.PROCESS_MODE_ALWAYS
+	music_player_b.volume_db = -60.0
+	music_player_b.bus = "Music"
+	add_child(music_player_b)
 	ambience_player = AudioStreamPlayer.new()
 	ambience_player.name = "RedHollowAmbience"
 	ambience_player.process_mode = Node.PROCESS_MODE_ALWAYS
-	ambience_player.volume_db = -9.0
+	ambience_player.volume_db = _base_amb_vol
 	ambience_player.bus = "Ambience"
 	add_child(ambience_player)
 	_set_ambience_track(TOWN_AMBIENCE_PATH)
@@ -230,66 +252,91 @@ func _set_ambience_track(resource_path: String) -> void:
 	if resource_path.is_empty():
 		if ambience_player.playing:
 			ambience_tween = create_tween()
-			ambience_tween.tween_property(ambience_player, "volume_db", -48.0, 0.85)
+			ambience_tween.tween_property(ambience_player, "volume_db", -55.0, 0.85)
 			ambience_tween.tween_callback(func(): ambience_player.stop())
 		active_ambience_path = ""
 		return
-	var next_track := load(resource_path) as AudioStreamWAV
+	if not _ambience_cache.has(resource_path):
+		var orig := load(resource_path)
+		var dup = orig.duplicate() if orig is AudioStreamWAV else orig
+		if dup is AudioStreamWAV:
+			dup.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			dup.loop_begin = 0
+			dup.loop_end = int(dup.get_length() * dup.mix_rate)
+		_ambience_cache[resource_path] = dup
+	var next_track: AudioStream = _ambience_cache[resource_path]
 	if next_track == null:
 		return
-	next_track.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	next_track.loop_begin = 0
-	next_track.loop_end = int(next_track.get_length() * next_track.mix_rate)
 	if ambience_player.playing:
 		ambience_tween = create_tween()
-		ambience_tween.tween_property(ambience_player, "volume_db", -48.0, 0.50)
+		ambience_tween.tween_property(ambience_player, "volume_db", -55.0, 0.55)
 		ambience_tween.tween_callback(func():
 			ambience_player.stop()
 			ambience_player.stream = next_track
-			ambience_player.volume_db = -48.0
+			ambience_player.volume_db = -55.0
 			active_ambience_path = resource_path
 			ambience_player.play()
 		)
-		ambience_tween.tween_property(ambience_player, "volume_db", -9.0, 1.15)
+		ambience_tween.tween_property(ambience_player, "volume_db", _base_amb_vol, 1.2)
 	else:
 		ambience_player.stream = next_track
-		ambience_player.volume_db = -9.0
+		ambience_player.volume_db = _base_amb_vol
 		active_ambience_path = resource_path
 		ambience_player.play()
 
-func _on_music_finished() -> void:
-	if is_instance_valid(music_player):
-		music_player.play()
+func _fade_out_music(seconds := 0.8) -> void:
+	if music_tween and music_tween.is_running():
+		music_tween.kill()
+	active_music_path = ""
+	var p1_on := music_player != null and music_player.playing
+	var p2_on := music_player_b != null and music_player_b.playing
+	if not p1_on and not p2_on:
+		return
+	music_tween = create_tween().set_parallel(true)
+	if p1_on:
+		music_tween.tween_property(music_player, "volume_db", -60.0, seconds)
+	if p2_on:
+		music_tween.tween_property(music_player_b, "volume_db", -60.0, seconds)
 
 func _set_music_track(resource_path: String, fallback_path: String = "") -> void:
-	if music_player == null:
+	if music_player == null or music_player_b == null:
 		return
 	var selected_path := resource_path if ResourceLoader.exists(resource_path) else fallback_path
 	if selected_path.is_empty() or not ResourceLoader.exists(selected_path):
 		return
-	if selected_path == active_music_path and music_player.playing:
+	var cur := music_player if _music_slot == 0 else music_player_b
+	if selected_path == active_music_path and cur.playing:
 		return
-	var next_track := load(selected_path) as AudioStream
-	if next_track == null:
-		return
+	if not _music_cache.has(selected_path):
+		var orig := load(selected_path) as AudioStream
+		if orig == null:
+			return
+		var s := orig.duplicate() as AudioStream
+		if s is AudioStreamWAV:
+			(s as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+			(s as AudioStreamWAV).loop_begin = 0
+			(s as AudioStreamWAV).loop_end = int((s as AudioStreamWAV).get_length() * (s as AudioStreamWAV).mix_rate)
+		elif s is AudioStreamOggVorbis:
+			(s as AudioStreamOggVorbis).loop = true
+		elif s is AudioStreamMP3:
+			(s as AudioStreamMP3).loop = true
+		_music_cache[selected_path] = s
+	var next_track: AudioStream = _music_cache[selected_path]
+	# Equal-power A/B crossfade over 1.8 s.
+	var old_p := cur
+	_music_slot = 1 - _music_slot
+	var new_p := music_player if _music_slot == 0 else music_player_b
+	new_p.stream = next_track
+	new_p.volume_db = -50.0
+	new_p.play()
+	active_music_path = selected_path
 	if music_tween and music_tween.is_running():
 		music_tween.kill()
-	if music_player.playing:
-		music_tween = create_tween()
-		music_tween.tween_property(music_player, "volume_db", -34.0, 0.28)
-		music_tween.tween_callback(func():
-			music_player.stop()
-			music_player.stream = next_track
-			music_player.volume_db = -34.0
-			active_music_path = selected_path
-			music_player.play()
-		)
-		music_tween.tween_property(music_player, "volume_db", -10.0, 0.62)
-	else:
-		music_player.stream = next_track
-		music_player.volume_db = -10.0
-		active_music_path = selected_path
-		music_player.play()
+	music_tween = create_tween().set_parallel(true)
+	music_tween.tween_property(new_p, "volume_db", _base_music_vol, 1.8).set_trans(Tween.TRANS_SINE)
+	if old_p.playing:
+		music_tween.tween_property(old_p, "volume_db", -55.0, 1.8).set_trans(Tween.TRANS_SINE)
+		music_tween.chain().tween_callback(func(): if old_p != (music_player if _music_slot == 0 else music_player_b): old_p.stop())
 
 func _build_world() -> void:
 	world_environment = WorldEnvironment.new()
@@ -298,9 +345,6 @@ func _build_world() -> void:
 	environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_material := PanoramaSkyMaterial.new()
-	# Nano Banana 3 created this equirectangular image at 21:9; the project copy is
-	# resampled to Godot's 2:1 panorama ratio so the full horizon wraps correctly.
-	sky_material.panorama = RED_HOLLOW_DUSK_SKY
 	sky_material.energy_multiplier = 1.0
 	sky_material.filter = true
 	sky.sky_material = sky_material
@@ -352,7 +396,7 @@ func _build_town() -> void:
 	level_root = Node3D.new()
 	level_root.name = "RedHollow"
 	add_child(level_root)
-	if chapter >= 4:
+	if chapter == 4 or chapter == 5:
 		# Cinder Rest: the same street a century older, under a cavern roof. No frontier above it.
 		Realism.build_terrain(level_root, 90.0, 34.0)
 	else:
@@ -376,13 +420,18 @@ func _build_town() -> void:
 		horse = Horse.new()
 		horse.name = "Horse"
 		level_root.add_child(horse)
-		horse.global_position = Vector3(-12.0, Realism.height_at(-12.0, 34.0) + 0.2, 34.0)
-		horse.rotation.y = 0.6
-	_build_street_surface_detail()
+		horse.global_position = Vector3(-5.2, Realism.height_at(-5.2, 23.0) + 0.15, 23.0)
+		horse.rotation.y = 0.25
+	if chapter != 4 and chapter != 5:
+		_build_street_surface_detail()
 
 	_build_frontier_town_assets()
-	if chapter < 4:
+	if chapter != 4 and chapter != 5:
 		_build_telegraph_line()
+	if chapter == 3 or chapter == 6:
+		_crypt_hatch_node = _build_crypt_hatch(Chapter3.CRYPT_POS)
+		if chapter == 6:
+			_set_crypt_open_immediate(_crypt_hatch_node)
 	SetDressing.dress_town(level_root)
 	_build_street_props()
 	_build_ammo_caches()
@@ -543,143 +592,6 @@ func _spawn_ash_bell(at: Vector3) -> void:
 	)
 
 
-func _build_sheriff_office() -> void:
-	var office := SHERIFF_OFFICE_SCENE.instantiate() as Node3D
-	office.name = "CC0 Wild West Sheriff Office"
-	office.position = Vector3(13.0, 0.0, 0.0)
-	office.scale = Vector3.ONE * 3.7
-	level_root.add_child(office)
-	var office_body := StaticBody3D.new()
-	office_body.name = "Sheriff office collision"
-	var office_shape := CollisionShape3D.new()
-	var office_box := BoxShape3D.new()
-	office_box.size = Vector3(7.1, 5.7, 6.3)
-	office_shape.shape = office_box
-	office_shape.position = Vector3(13.0, 2.85, 0.0)
-	office_body.add_child(office_shape)
-	level_root.add_child(office_body)
-
-func _build_western_saloon(center: Vector3) -> void:
-	var saloon := WESTERN_SALOON_SCENE.instantiate() as Node3D
-	saloon.name = "CC0 Grab3D 2K PBR western saloon"
-	saloon.position = center
-	saloon.scale = Vector3.ONE * 0.88
-	level_root.add_child(saloon)
-	var saloon_body := StaticBody3D.new()
-	saloon_body.name = "Western saloon collision"
-	var saloon_shape := CollisionShape3D.new()
-	var saloon_box := BoxShape3D.new()
-	saloon_box.size = Vector3(8.8, 7.95, 9.35)
-	saloon_shape.shape = saloon_box
-	saloon_shape.position = Vector3(center.x, center.y + 3.95, center.z)
-	saloon_body.add_child(saloon_shape)
-	level_root.add_child(saloon_body)
-
-func _build_shop(sign_text: String, center: Vector3, width: float, height: float, depth: float, wall_color: Color, roof_color: Color) -> void:
-	var wall_pos := Vector3(center.x, height * 0.5, center.z)
-	_add_box(sign_text + " body", Vector3(width, height, depth), wall_pos, wall_color)
-	_add_box(sign_text + " roof", Vector3(width + 0.8, 0.48, depth + 0.8), Vector3(center.x, height + 0.12, center.z), roof_color)
-	var front_z := center.z + depth * 0.5 + 0.05
-	# Heavy corner posts and fascia give each timber front a legible silhouette.
-	for side in [-1.0, 1.0]:
-		_add_box(sign_text + " facade corner post", Vector3(0.28, height, 0.22), Vector3(center.x + side * (width * 0.5 - 0.16), height * 0.5, front_z + 0.10), PALETTE.wood_dark, false)
-	_add_box(sign_text + " front fascia", Vector3(width - 0.38, 0.22, 0.20), Vector3(center.x, height - 0.36, front_z + 0.10), PALETTE.wood_light, false)
-	_add_box(sign_text + " lower facade rail", Vector3(width - 0.38, 0.20, 0.20), Vector3(center.x, 0.38, front_z + 0.10), PALETTE.wood_dark, false)
-	_add_box(sign_text + " porch awning", Vector3(width * 0.78, 0.20, 1.65), Vector3(center.x, 3.15, front_z + 0.85), roof_color, true, Vector3(-5.0, 0.0, 0.0))
-	_add_box(sign_text + " awning valance canvas", Vector3(width * 0.78, 0.29, 0.14), Vector3(center.x, 2.98, front_z + 1.67), Color.WHITE, false)
-	for side in [-1.0, 1.0]:
-		_add_box(sign_text + " porch post", Vector3(0.18, 3.0, 0.18), Vector3(center.x + side * width * 0.34, 1.5, front_z + 1.55), PALETTE.wood_dark)
-		var window_x: float = center.x + float(side) * width * 0.32
-		_add_box(sign_text + " window glass", Vector3(1.25, 1.35, 0.08), Vector3(window_x, 3.35, front_z + 0.095), PALETTE.glass, false)
-		for frame_side in [-1.0, 1.0]:
-			_add_box(sign_text + " window frame", Vector3(0.13, 1.56, 0.15), Vector3(window_x + frame_side * 0.70, 3.35, front_z + 0.17), PALETTE.wood_dark, false)
-		_add_box(sign_text + " window frame", Vector3(1.52, 0.14, 0.15), Vector3(window_x, 4.13, front_z + 0.17), PALETTE.wood_light, false)
-		_add_box(sign_text + " window sill", Vector3(1.68, 0.16, 0.27), Vector3(window_x, 2.55, front_z + 0.19), PALETTE.wood_light, false)
-		_add_box(sign_text + " shutter", Vector3(0.28, 1.12, 0.13), Vector3(window_x - 0.88, 3.34, front_z + 0.18), PALETTE.wood_light, false)
-		_add_box(sign_text + " shutter", Vector3(0.28, 1.12, 0.13), Vector3(window_x + 0.88, 3.34, front_z + 0.18), PALETTE.wood_light, false)
-	# Recessed plank doors and ironwork make the entrances read clearly at street level.
-	_add_box(sign_text + " door frame", Vector3(2.12, 2.92, 0.20), Vector3(center.x, 1.48, front_z + 0.12), PALETTE.wood_dark, false)
-	_add_box(sign_text + " door panel", Vector3(1.82, 2.64, 0.12), Vector3(center.x, 1.44, front_z + 0.24), PALETTE.wood_light, false)
-	for plank_index in range(5):
-		var plank_x := center.x - 0.72 + float(plank_index) * 0.36
-		_add_box(sign_text + " door plank", Vector3(0.025, 2.45, 0.035), Vector3(plank_x, 1.44, front_z + 0.32), PALETTE.wood_dark, false)
-	for rail_y in [0.48, 1.42, 2.39]:
-		_add_box(sign_text + " door cross rail", Vector3(1.82, 0.11, 0.08), Vector3(center.x, rail_y, front_z + 0.33), PALETTE.wood_dark, false)
-	_add_box(sign_text + " door threshold", Vector3(2.25, 0.16, 0.48), Vector3(center.x, 0.09, front_z + 0.32), PALETTE.wood_light, false)
-	var door_knob := _add_cylinder(sign_text + " brass door knob", 0.055, 0.10, Vector3(center.x + 0.62, 1.35, front_z + 0.39), Color(0.61, 0.40, 0.16), null, 12)
-	door_knob.rotation_degrees.x = 90.0
-	_add_box(sign_text + " signboard", Vector3(width * 0.58, 0.68, 0.16), Vector3(center.x, height - 0.8, front_z + 0.11), Color(0.19, 0.14, 0.11), false)
-	for side in [-1.0, 1.0]:
-		_add_box(sign_text + " sign trim", Vector3(0.13, 0.84, 0.18), Vector3(center.x + side * width * 0.30, height - 0.8, front_z + 0.20), PALETTE.wood_light, false)
-	_add_box(sign_text + " sign trim", Vector3(width * 0.62, 0.12, 0.18), Vector3(center.x, height - 0.39, front_z + 0.20), PALETTE.wood_light, false)
-	_add_box(sign_text + " sign trim", Vector3(width * 0.62, 0.12, 0.18), Vector3(center.x, height - 1.21, front_z + 0.20), PALETTE.wood_light, false)
-	_add_wall_sign(sign_text, Vector3(center.x, height - 0.78, front_z + 0.22), 43, Color(0.89, 0.72, 0.46))
-	for side in [-1.0, 1.0]:
-		_add_shop_lantern(Vector3(center.x + side * (width * 0.42), 4.35, front_z + 0.35))
-	for i in range(4):
-		_add_box(sign_text + " step", Vector3(2.4 + i * 0.45, 0.20, 0.44), Vector3(center.x, 0.11 + i * 0.20, front_z + 1.3 + i * 0.42), PALETTE.wood_light)
-	_add_box(sign_text + " rail", Vector3(width * 0.64, 0.10, 0.14), Vector3(center.x, 1.1, front_z + 1.55), PALETTE.wood_dark, false)
-
-func _add_shop_lantern(position_value: Vector3) -> void:
-	_add_box("Shop lantern wall bracket", Vector3(0.12, 0.10, 0.52), position_value + Vector3(0.0, 0.22, 0.12), PALETTE.wood_dark, false)
-	var lantern := LANTERN_SCENE.instantiate() as Node3D
-	lantern.name = "Brass storefront lantern"
-	lantern.position = position_value
-	lantern.scale = Vector3.ONE * 0.64
-	level_root.add_child(lantern)
-	var light := OmniLight3D.new()
-	light.name = "Warm storefront glow"
-	light.position = position_value
-	light.light_color = Color(1.0, 0.53, 0.25)
-	light.light_energy = 0.72
-	light.omni_range = 5.2
-	light.shadow_enabled = false
-	level_root.add_child(light)
-	_register_lantern_light(light)
-
-func _build_chapel() -> void:
-	var z := -34.0
-	var wall := Color(0.57, 0.49, 0.37)
-	var roof := Color(0.16, 0.17, 0.17)
-	_add_box("Chapel left wall", Vector3(0.55, 8.0, 18.0), Vector3(-6.0, 4.0, z), wall)
-	_add_box("Chapel right wall", Vector3(0.55, 8.0, 18.0), Vector3(6.0, 4.0, z), wall)
-	_add_box("Chapel rear wall", Vector3(12.0, 8.0, 0.55), Vector3(0.0, 4.0, z - 8.75), wall)
-	_add_box("Chapel front left", Vector3(4.55, 8.0, 0.58), Vector3(-3.78, 4.0, z + 8.75), wall)
-	_add_box("Chapel front right", Vector3(4.55, 8.0, 0.58), Vector3(3.78, 4.0, z + 8.75), wall)
-	_add_box("Chapel door lintel", Vector3(3.0, 3.0, 0.58), Vector3(0.0, 6.5, z + 8.75), wall)
-	_add_box("Chapel roof left", Vector3(7.5, 0.5, 20.0), Vector3(-2.85, 8.95, z), roof, true, Vector3(0.0, 0.0, 24.0))
-	_add_box("Chapel roof right", Vector3(7.5, 0.5, 20.0), Vector3(2.85, 8.95, z), roof, true, Vector3(0.0, 0.0, -24.0))
-	_add_box("Chapel porch roof", Vector3(7.0, 0.38, 2.6), Vector3(0.0, 6.1, z + 11.0), roof)
-	for x in [-2.9, 2.9]:
-		_add_box("Chapel porch pillar", Vector3(0.22, 5.8, 0.22), Vector3(x, 2.9, z + 11.65), wall)
-	for i in range(4):
-		_add_box("Chapel steps", Vector3(4.4 + i * 0.55, 0.18, 0.55), Vector3(0.0, 0.09 + i * 0.16, z + 9.5 + i * 0.5), Color(0.45, 0.39, 0.31))
-	_add_box("Chapel steeple", Vector3(2.0, 4.3, 2.0), Vector3(0.0, 11.0, z + 5.2), Color(0.38, 0.33, 0.27))
-	_add_box("Steeple cap", Vector3(3.1, 0.3, 3.1), Vector3(0.0, 13.2, z + 5.2), roof)
-	_add_cylinder("Chapel cross", 0.10, 2.2, Vector3(0.0, 14.2, z + 5.2), Color(0.71, 0.57, 0.34), null, 8)
-	_spawn_ash_bell(bell_position + Vector3(0.0, 2.725, 0.0))
-	_add_box("Altar", Vector3(3.2, 1.0, 1.0), Vector3(0.0, 0.5, -38.5), Color(0.25, 0.17, 0.12))
-	var bell_light := OmniLight3D.new()
-	bell_light.position = bell_position + Vector3(0.0, 2.0, 0.0)
-	bell_light.light_color = PALETTE.glow
-	bell_light.light_energy = 1.7
-	bell_light.omni_range = 8.0
-	add_child(bell_light)
-	_bell_light = bell_light
-	_bell_light_base = bell_light.light_energy
-	_add_sign("CHAPEL", Vector3(0.0, 7.15, z + 9.15), 48, Color(0.91, 0.73, 0.49))
-
-func _build_water_tower() -> void:
-	var x := 27.0
-	var z := -5.5
-	for dx in [-1.45, 1.45]:
-		for dz in [-1.45, 1.45]:
-			_add_box("Water tower leg", Vector3(0.24, 8.2, 0.24), Vector3(x + dx, 4.1, z + dz), PALETTE.wood_dark, true, Vector3(0.0, 0.0, dx * 2.0))
-	_add_box("Tower crossbeam", Vector3(4.3, 0.24, 0.24), Vector3(x, 6.8, z), PALETTE.wood_light)
-	_add_cylinder("Water tank", 2.1, 3.4, Vector3(x, 9.3, z), Color(0.25, 0.28, 0.27), null, 10)
-	_add_cylinder("Tank lid", 2.16, 0.2, Vector3(x, 11.0, z), Color(0.18, 0.21, 0.20), null, 10)
-	_add_sign("WATER", Vector3(x, 9.0, z + 2.08), 36, Color(0.83, 0.73, 0.54))
-
 func _build_telegraph_line() -> void:
 	var pole_z_positions: Array[float] = [17.0, 6.5, -11.5, -29.5, -43.0]
 	for x in [-7.0, 7.0]:
@@ -730,86 +642,41 @@ func _add_telegraph_wire(x: float, pole_z_positions: Array[float]) -> void:
 	wire_mesh.material_override = wire_material
 	level_root.add_child(wire_mesh)
 
-func _build_cacti_and_scrub() -> void:
-	var points := [
-		Vector3(-23.0, 0.0, 16.0), Vector3(24.0, 0.0, 15.0),
-		Vector3(-22.0, 0.0, -8.0), Vector3(23.0, 0.0, -20.0),
-		Vector3(-25.0, 0.0, -34.0), Vector3(21.0, 0.0, -42.0),
-		Vector3(-17.0, 0.0, 30.0), Vector3(19.0, 0.0, 31.0)
-	]
-	for point in points:
-		_build_cactus(point)
-	_build_desert_shrubs()
-
-func _build_desert_shrubs() -> void:
-	# Each scanned clump is a small five-variant group; instances are rotated and
-	# scaled to break repetition while keeping vegetation out of the street.
-	var shrub_positions := [
-		Vector3(-29.0, 0.0, 4.0), Vector3(30.0, 0.0, 6.5),
-		Vector3(-30.0, 0.0, -12.0), Vector3(32.0, 0.0, -15.0),
-		Vector3(-25.0, 0.0, -26.0), Vector3(31.5, 0.0, -42.0),
-		Vector3(-18.5, 0.0, -45.0), Vector3(18.5, 0.0, 37.0),
-		Vector3(-31.0, 0.0, 33.0), Vector3(26.0, 0.0, 29.0),
-		Vector3(-23.0, 0.0, -48.0), Vector3(29.0, 0.0, 35.0)
-	]
-	for index in range(shrub_positions.size()):
-		var shrub := DRY_ROOIBOS_BUSH_SCENE.instantiate() as Node3D
-		shrub.name = "CC0 scanned wild rooibos desert shrub %02d" % (index + 1)
-		shrub.position = shrub_positions[index]
-		shrub.rotation.y = _rng.randf_range(-PI, PI)
-		var shrub_scale := _rng.randf_range(0.78, 1.18)
-		shrub.scale = Vector3.ONE * shrub_scale
-		level_root.add_child(shrub)
-
-func _build_desert_boulders() -> void:
-	var placements := [
-		[Vector3(-30.0, 0.04, 27.0), 22.0, 1.22],
-		[Vector3(31.5, 0.04, 19.0), -31.0, 0.92],
-		[Vector3(-31.0, 0.04, -19.0), 47.0, 1.34]
-	]
-	for placement in placements:
-		var rock_position: Vector3 = placement[0]
-		var rock_yaw: float = placement[1]
-		var rock_scale: float = placement[2]
-		var rock_body := StaticBody3D.new()
-		rock_body.name = "Namaqualand scanned desert boulder"
-		rock_body.position = rock_position
-		rock_body.rotation_degrees.y = rock_yaw
-		rock_body.scale = Vector3.ONE * rock_scale
-		var rock_visual := DESERT_BOULDER_SCENE.instantiate() as Node3D
-		rock_visual.name = "Poly Haven 2K sandstone boulder"
-		rock_body.add_child(rock_visual)
-		var collision_shape := CollisionShape3D.new()
-		var rock_collision := BoxShape3D.new()
-		rock_collision.size = Vector3(2.55, 0.90, 1.25)
-		collision_shape.shape = rock_collision
-		collision_shape.position = Vector3(0.08, 0.38, 0.01)
-		rock_body.add_child(collision_shape)
-		level_root.add_child(rock_body)
-
-func _build_cactus(point: Vector3) -> void:
-	_add_cylinder("Saguaro", 0.40, 2.7, point + Vector3(0.0, 1.35, 0.0), PALETTE.cactus, null, 16)
-	var arm_left := _add_cylinder("Cactus arm", 0.23, 1.25, point + Vector3(-0.56, 1.65, 0.0), PALETTE.cactus, null, 16)
-	arm_left.rotation_degrees.z = -90.0
-	var arm_right := _add_cylinder("Cactus arm", 0.22, 1.10, point + Vector3(0.58, 1.95, 0.0), PALETTE.cactus, null, 16)
-	arm_right.rotation_degrees.z = 90.0
-	_add_box("Cactus thorn", Vector3(0.055, 0.11, 0.055), point + Vector3(0.15, 1.2, -0.34), Color(0.72, 0.62, 0.43), false)
-
 func _build_street_props() -> void:
+	# High-detail U.S. Mail stagecoach scaled to 4.8 m long, wheels grounded flush on y = 0.0.
 	var coach_body := StaticBody3D.new()
-	coach_body.name = "CC0 Western stagecoach collision"
-	coach_body.position = Vector3(-6.5, 0.0, 11.0)
-	var coach_shape := CollisionShape3D.new()
-	var coach_box := BoxShape3D.new()
-	coach_box.size = Vector3(1.55, 2.25, 3.55)
-	coach_shape.shape = coach_box
-	coach_shape.position.y = 1.12
-	coach_body.add_child(coach_shape)
-	var coach := STAGECOACH_SCENE.instantiate() as Node3D
-	coach.name = "CC0 weathered Western stagecoach"
-	coach.scale = Vector3.ONE * 1.8
-	coach_body.add_child(coach)
+	coach_body.name = "Stagecoach collision"
+	coach_body.position = Vector3(-6.2, 0.0, 11.2)
+	coach_body.rotation.y = 0.08
+	coach_body.set_meta("no_auto_collide", true)
 	level_root.add_child(coach_body)
+	var coach_ps: PackedScene = load("res://assets/models/sk/sites/us_mail_stagecoach.glb") if ResourceLoader.exists("res://assets/models/sk/sites/us_mail_stagecoach.glb") else STAGECOACH_SCENE
+	var coach := coach_ps.instantiate() as Node3D
+	coach.name = "Weathered US Mail stagecoach"
+	coach_body.add_child(coach)
+	var bounds := AABB()
+	var first := true
+	for mi in coach.find_children("*", "MeshInstance3D", true, false):
+		var m3 := mi as MeshInstance3D
+		if m3.mesh == null:
+			continue
+		var xf := coach.global_transform.affine_inverse() * m3.global_transform
+		var b := xf * m3.get_aabb()
+		bounds = b if first else bounds.merge(b)
+		first = false
+	if not first:
+		var longest := maxf(bounds.size.x, bounds.size.z)
+		var sc := 4.8 / maxf(longest, 0.001)
+		coach.scale = Vector3.ONE * sc
+		var c := bounds.get_center() * sc
+		coach.position = Vector3(-c.x, -bounds.position.y * sc, -c.z)
+		var csize := bounds.size * sc
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(maxf(csize.x * 0.9, 1.2), maxf(csize.y * 0.9, 1.8), maxf(csize.z * 0.9, 2.4))
+		cs.shape = box
+		cs.position = Vector3(0.0, box.size.y * 0.5, 0.0)
+		coach_body.add_child(cs)
 	for point in [Vector3(-18.0, 0.0, 2.0), Vector3(18.5, 0.0, -16.0), Vector3(9.0, 0.0, -9.0)]:
 		var barrel := BARREL_SCENE.instantiate() as Node3D
 		barrel.name = "Poly Haven wine barrel"
@@ -927,9 +794,12 @@ func _build_ammo_caches() -> void:
 		for c in crate.get_children():
 			if c is MeshInstance3D:
 				c.visible = false
-		var model := PropKit.make("ammo_crate")
-		model.position = Vector3(0.0, -0.31, 0.0)
-		crate.add_child(model)
+		var model := PropKit.gothic(crate, "SM_Crate_Open", Vector3(0.0, -0.31, 0.0), 0.0, 0.55)
+		if model.get_child_count() == 0:
+			model.queue_free()
+			model = PropKit.make("ammo_crate")
+			model.position = Vector3(0.0, -0.31, 0.0)
+			crate.add_child(model)
 		var stencil := Label3D.new()
 		stencil.text = ".45 COLT\nCARTRIDGES"
 		stencil.font_size = 40
@@ -938,7 +808,7 @@ func _build_ammo_caches() -> void:
 		stencil.outline_size = 0
 		stencil.shaded = true
 		stencil.double_sided = false
-		stencil.position = Vector3(0.0, 0.02, 0.362)
+		stencil.position = Vector3(0.0, -0.06, 0.395)
 		crate.add_child(stencil)
 
 func _set_mine_environment() -> void:
@@ -1180,32 +1050,29 @@ func _add_vent_shaft(at: Vector3) -> void:
 	level_root.add_child(beam)
 
 
-## Standing water between the sleepers: it catches every lamp.
+## Standing water between the sleepers as soft wet decals (no flat floating discs).
 func _add_puddles() -> void:
-	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.035, 0.025, 0.02)
-	water.roughness = 0.03
-	water.metallic = 0.1
-	water.specular = 0.7
+	var albedo := NightTown._wet_texture(false)
+	var orm := NightTown._wet_texture(true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for i in 9:
-		var p := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = 1.0
-		c.bottom_radius = 1.0
-		c.height = 0.01
-		c.radial_segments = 24
-		p.mesh = c
-		p.material_override = water
+		var d := Decal.new()
+		d.name = "Mine puddle"
+		d.texture_albedo = albedo
+		d.texture_orm = orm
+		d.albedo_mix = 0.85
+		d.modulate = Color(0.45, 0.42, 0.4)
+		d.upper_fade = 0.2
+		d.lower_fade = 0.2
 		var x := rng.randf_range(-6.0, 6.0)
 		if absf(x) < 1.6:
 			x = 1.6 * signf(x + 0.01) + x * 0.3
-		p.position = Vector3(x, -0.04, 18.0 - i * 7.5 + rng.randf_range(-2, 2))
-		p.rotation.y = rng.randf() * TAU
-		p.scale = Vector3(rng.randf_range(0.5, 1.3), 1.0, rng.randf_range(0.3, 0.7))
-		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		level_root.add_child(p)
+		d.size = Vector3(rng.randf_range(1.4, 2.8), 1.0, rng.randf_range(0.9, 1.8))
+		d.position = Vector3(x, 0.0, 18.0 - i * 7.5 + rng.randf_range(-2, 2))
+		d.rotation.y = rng.randf() * TAU
+		d.cull_mask = 1
+		level_root.add_child(d)
 
 
 func _add_lantern(position_value: Vector3) -> void:
@@ -1226,23 +1093,30 @@ func _add_lantern(position_value: Vector3) -> void:
 	_attach_lantern_sound(lantern)
 
 func _register_lantern_light(light: OmniLight3D) -> void:
-	light.set_meta("base_energy", light.light_energy)
-	light.set_meta("flicker_phase", _rng.randf_range(-PI, PI))
+	var base := light.light_energy
+	var phase := _rng.randf_range(-PI, PI)
+	light.set_meta("base_energy", base)
+	light.set_meta("flicker_phase", phase)
 	lantern_lights.append(light)
+	_lantern_entries.append({"light": light, "base": base, "phase": phase})
 
 func _update_lantern_flicker(delta: float) -> void:
-	if lantern_lights.is_empty():
+	if _lantern_entries.is_empty():
 		return
 	lantern_flicker_time += delta
-	for index in range(lantern_lights.size() - 1, -1, -1):
-		var light := lantern_lights[index]
+	var cam := get_viewport().get_camera_3d()
+	var cp := cam.global_position if cam else Vector3.ZERO
+	for index in range(_lantern_entries.size() - 1, -1, -1):
+		var ent: Dictionary = _lantern_entries[index]
+		var light := ent.light as OmniLight3D
 		if not is_instance_valid(light):
-			lantern_lights.remove_at(index)
+			_lantern_entries.remove_at(index)
 			continue
-		var base_energy := float(light.get_meta("base_energy", 1.0))
-		var phase := float(light.get_meta("flicker_phase", 0.0))
+		if cam and light.global_position.distance_squared_to(cp) > 45.0 * 45.0:
+			continue
+		var phase: float = ent.phase
 		var flicker := 1.0 + sin(lantern_flicker_time * 6.4 + phase) * 0.035 + sin(lantern_flicker_time * 13.7 + phase * 1.7) * 0.018
-		light.light_energy = base_energy * flicker
+		light.light_energy = float(ent.base) * flicker
 
 func _add_ambient_dust(dust_name: String, tint: Color, extents: Vector3, particle_count: int) -> void:
 	var process_material := ParticleProcessMaterial.new()
@@ -1478,10 +1352,12 @@ func _begin_chapter() -> void:
 	Settings.apply_environment(world_environment.environment)
 	await get_tree().process_frame
 	var handed_off := false
+	var intro_had_card := false
 	if Game.play_intro:
 		var intro: String = Game.chapter_info(chapter).get("intro", "")
 		if Game.has_cutscene(intro):
-			var d := _cine_start()
+			intro_had_card = bool(Game._cutscenes.get(intro, {}).has("card"))
+			var d := _cine_start(intro)
 			if intro == "prologue":
 				_stage_prologue(d)
 			elif intro == "lights_intro":
@@ -1494,15 +1370,15 @@ func _begin_chapter() -> void:
 				ch6.stage_intro(d)
 			else:
 				_stage_descent(d)
-			d.hand_off_to(player.camera, 2.2)
+			d.hand_off_to(player.camera, 2.0)
 			await _play_cine(intro, d)
 			_cine_finish()
 			handed_off = true
-	_start_game()
+	_start_game(not (handed_off and intro_had_card))
 	if not handed_off:
 		Game.fade_to(0.0, 1.4)
 
-func _start_game() -> void:
+func _start_game(show_card := true) -> void:
 	game_started = true
 	game_paused = false
 	game_won = false
@@ -1510,7 +1386,8 @@ func _start_game() -> void:
 	var info := Game.chapter_info(chapter)
 	hud.visible = true
 	hud.set_location("%s  ·  %s" % [info.name, info.place])
-	hud.show_title_card(info.name, info.title)
+	if show_card:
+		hud.show_title_card(info.name, info.title)
 	if chapter == 2:
 		get_tree().create_timer(6.0).timeout.connect(func(): eli_says("eli_mara_call", true))
 	if chapter == 1:
@@ -1587,8 +1464,10 @@ func _toggle_pause(open_on := "") -> void:
 		return
 	game_paused = true
 	get_tree().paused = true
+	_set_pause_audio(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	UISound.play("pause", -4.0)
+	if open_on == "":
+		UISound.play("pause", -4.0)
 	pause_menu = PAUSE_SCRIPT.new()
 	pause_menu.mode = "pause"
 	pause_menu.chapter = chapter
@@ -1607,11 +1486,20 @@ func _resume() -> void:
 	pause_menu.queue_free()
 	pause_menu = null
 	game_paused = false
+	_set_pause_audio(false)
 	get_tree().paused = false
 	hud.visible = true
 	Settings.apply_environment(world_environment.environment)
 	player.apply_settings()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _set_pause_audio(paused_now: bool) -> void:
+	for bname in ["Music", "Ambience"]:
+		var idx := AudioServer.get_bus_index(bname)
+		if idx >= 0 and AudioServer.get_bus_effect_count(idx) > 0:
+			AudioServer.set_bus_effect_enabled(idx, 0, paused_now)
+	_pause_duck_db = -6.0 if paused_now else 0.0
 
 func _on_enemy_hit_confirmed(killed: bool) -> void:
 	if game_started:
@@ -1630,14 +1518,52 @@ func eli_says(line: String, force := false) -> void:
 	if _eli_voice == null:
 		_eli_voice = AudioStreamPlayer.new()
 		_eli_voice.name = "Eli voice"
-		_eli_voice.bus = "Cinematic"
+		_eli_voice.bus = "Voice"
 		_eli_voice.volume_db = -1.0
 		add_child(_eli_voice)
 	_eli_voice.stream = load(path)
 	_eli_voice.play()
 	_eli_cooldown = now + 8.0
 
+func _update_audio_ducking(delta: float) -> void:
+	var vidx := AudioServer.get_bus_index("Voice")
+	var speaking := false
+	if vidx >= 0:
+		speaking = maxf(AudioServer.get_bus_peak_volume_left_db(vidx, 0), AudioServer.get_bus_peak_volume_right_db(vidx, 0)) > -44.0
+	var target_duck := -7.0 if speaking else 0.0
+	_voice_duck_db = move_toward(_voice_duck_db, target_duck, delta * (24.0 if speaking else 10.0))
+	var mbus := AudioServer.get_bus_index("Music")
+	if mbus >= 0:
+		var base_m := linear_to_db(maxf(float(Settings.data.get("music", 0.75)), 0.0001))
+		AudioServer.set_bus_volume_db(mbus, base_m + _voice_duck_db + _pause_duck_db)
+	var abus := AudioServer.get_bus_index("Ambience")
+	if abus >= 0:
+		var base_a := linear_to_db(maxf(float(Settings.data.get("ambience", 0.8)), 0.0001))
+		AudioServer.set_bus_volume_db(abus, base_a + _voice_duck_db * 0.7 + _pause_duck_db * 0.7)
+
+
+func _update_hud_compass() -> void:
+	if hud == null or player == null or not is_instance_valid(player):
+		return
+	var show_f := discovery != null
+	hud.set_compass_state(player.global_position, player.global_rotation.y, show_f)
+	var jp := preload("res://scripts/ui/journal_panel.gd")
+	var wp := {"active": false, "pos": Vector2.ZERO, "label": ""}
+	if chapter == 1 and ch1_ride_to_mine:
+		var mp: Vector2 = Frontier.SITES["tolland_mine"].pos
+		wp = {"active": true, "pos": mp, "label": "Tolland Silver Mine"}
+	elif chapter == 3 and ch3:
+		wp = ch3.active_waypoint()
+	elif chapter == 6 and ch6:
+		wp = ch6.active_waypoint()
+	hud.set_waypoint(bool(wp.active), wp.pos, String(wp.label))
+	jp.waypoint_active = bool(wp.active)
+	jp.waypoint_pos = wp.pos
+	jp.waypoint_label = String(wp.label)
+
+
 func _process(_delta: float) -> void:
+	_update_audio_ducking(_delta)
 	_update_lantern_flicker(_delta)
 	_update_mara_gaze()
 	_update_dust_plumes(_delta)
@@ -1645,6 +1571,7 @@ func _process(_delta: float) -> void:
 		return
 	if not is_instance_valid(player) or not is_instance_valid(marshal):
 		return
+	_update_hud_compass()
 	_update_husks()
 	_update_ambient_events(_delta)
 	_update_pack_music(_delta)
@@ -1684,9 +1611,17 @@ func _process(_delta: float) -> void:
 			break
 
 	var objective_target := bell_position if chapter == 1 else mine_cage_position
-	if chapter == 1 and marshal.dead and siege_state < SIEGE_DONE:
+	if chapter == 1 and ch1_ride_to_mine:
+		var mp: Vector2 = Frontier.SITES["tolland_mine"].pos
+		var mine_pos := Vector3(mp.x, Frontier.height(mp.x, mp.y), mp.y)
+		if Vector2(player.global_position.x - mine_pos.x, player.global_position.z - mine_pos.z).length() < 12.0:
+			key = "E"
+			prompt = "Descend into the Tolland Silver Mine"
+			if Input.is_action_just_pressed("interact"):
+				_enter_tolland_mine()
+	elif chapter == 1 and marshal.dead and siege_state < SIEGE_DONE:
 		_update_siege(_delta)
-	if marshal.dead and (chapter != 1 or siege_state >= SIEGE_DONE) and player.global_position.distance_to(objective_target) < 4.2:
+	if not ch1_ride_to_mine and marshal.dead and (chapter != 1 or siege_state >= SIEGE_DONE) and player.global_position.distance_to(objective_target) < 4.2:
 		key = "E"
 		prompt = "Ring the Ash Bell" if chapter == 1 else "Open the lift cage"
 		if Input.is_action_just_pressed("interact"):
@@ -1793,15 +1728,21 @@ func _chapter3_prompt() -> void:
 	for i in range(ammo_cache_positions.size()):
 		if not ammo_cache_taken[i] and player.global_position.distance_to(ammo_cache_positions[i]) < 2.4:
 			cache_near = i
+	var prep := ch3.prep_in_reach(player.global_position)
 	var fire := ch3.fire_in_reach(player.global_position)
-	if fire >= 0:
+	if not prep.is_empty():
+		key = "E"
+		prompt = String(prep.prompt)
+		if Input.is_action_just_pressed("interact"):
+			ch3.collect_prep(prep)
+	elif fire >= 0:
 		key = "E"
 		prompt = "Light the signal fire"
 		if Input.is_action_just_pressed("interact"):
 			ch3.light_fire(fire)
 			if fire == 0:
 				eli_says("eli_light", true)
-	elif marshal.dead and player.global_position.distance_to(bell_position) < Chapter3.CRYPT_PROMPT_RANGE:
+	elif marshal.dead and player.global_position.distance_to(Chapter3.CRYPT_POS) < Chapter3.CRYPT_PROMPT_RANGE:
 		key = "E"
 		prompt = "Open the chapel crypt"
 		if Input.is_action_just_pressed("interact"):
@@ -1899,10 +1840,9 @@ func _enter_old_chapel() -> void:
 	_end_play()
 	game_won = true
 	Game.save_progress(5 if Game.CHAPTERS.size() >= 5 else 4, Game.CHAPTERS.size() < 5)
-	_set_music_track(ENDING_MUSIC_PATH, MINE_MUSIC_PATH)
 	await Game.fade_to(1.0, 1.2)
 	if Game.has_cutscene("choir_chapel"):
-		var d := _cine_start()
+		var d := _cine_start("choir_chapel")
 		_stage_choir_chapel(d)
 		await _play_cine("choir_chapel", d)
 		await Game.fade_to(1.0, 1.2)
@@ -1914,51 +1854,55 @@ func _enter_old_chapel() -> void:
 		Game.goto_main_menu()
 
 
-## Chapter IV intro, 30 s: down the crypt stair into the light shaft, the buried street opening
+## Chapter IV intro, 19.85 s: down the crypt stair into the light shaft, the buried street opening
 ## out below, ash falling through the lantern light, and Mara at the bottom step.
 func _stage_cinder_intro(d: CineDirector) -> void:
-	_hide_lantern_for(d, 32.5)
+	_hide_lantern_for(d, 19.85)
 	var mara: Node3D = ch4.mara
-	d.shot(9.0, Vector3(0.0, 10.5, 47.0), Vector3(0.0, 2.0, 18.0), Vector3(0.0, 4.2, 35.5), Vector3(0.0, 1.6, 12.0), 46.0, 42.0)
-	d.shot(9.5, Vector3(-6.0, 2.4, 22.0), Vector3(1.5, 3.0, -10.0), Vector3(-3.0, 3.6, 8.0), Vector3(0.0, 2.6, -28.0), 40.0, 36.0)
-	d.shot(7.0, Chapter4.MARKERS[0].at + Vector3(-2.4, 1.6, 4.2), Chapter4.MARKERS[0].at + Vector3(0, 1.3, 0), Chapter4.MARKERS[0].at + Vector3(-1.4, 1.5, 2.9), Chapter4.MARKERS[0].at + Vector3(0, 1.35, 0), 36.0, 30.0)
-	d.shot(7.0, [mara, Vector3(1.2, 1.6, -1.8)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.85, 1.6, -1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
-	d.sound(1.0, DEEP_KNOCK_SFX, 0.7, -8.0)
-	d.sound(19.5, BELL_TOLL_SFX, 0.55, -16.0)
+	d.shot(5.2, Vector3(0.0, 10.5, 47.0), Vector3(0.0, 2.0, 18.0), Vector3(0.0, 4.2, 35.5), Vector3(0.0, 1.6, 12.0), 46.0, 42.0)
+	d.shot(5.6, Vector3(-6.0, 2.4, 22.0), Vector3(1.5, 3.0, -10.0), Vector3(-3.0, 3.6, 8.0), Vector3(0.0, 2.6, -28.0), 40.0, 36.0)
+	d.shot(4.45, Chapter4.MARKERS[0].at + Vector3(-2.4, 1.6, 4.2), Chapter4.MARKERS[0].at + Vector3(0, 1.3, 0), Chapter4.MARKERS[0].at + Vector3(-1.4, 1.5, 2.9), Chapter4.MARKERS[0].at + Vector3(0, 1.35, 0), 36.0, 30.0)
+	d.shot(4.6, [mara, Vector3(1.2, 1.6, -1.8)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.85, 1.6, -1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
+	d.sound(0.8, DEEP_KNOCK_SFX, 0.7, -8.0)
+	d.sound(14.2, BELL_TOLL_SFX, 0.55, -16.0)
 
 
-## Chapter IV ending, 32 s: through the old chapel door. Fresh wax, a hymnal open on the pew,
-## and over the pew-back a priest's coat from Red Hollow.
+## Chapter IV ending, 19.83 s: through the old chapel door. Fresh wax, a hymnal open on a small
+## wooden table, and on the wall beside the door a priest's coat from Red Hollow.
 func _stage_choir_chapel(d: CineDirector) -> void:
 	for e in _live_husks():
 		e.queue_free()
-	_hide_lantern_for(d, 32.5)
+	_hide_lantern_for(d, 19.83)
 	var door := Chapter4.CHAPEL_DOOR
 	var mara := _spawn_street_mara(door + Vector3(-1.8, 0.0, 3.4), door + Vector3(0.6, 0, 0), "Idle_Torch")
-	# Sandoval's coat, hung on a nail beside the door, and his hymnal open on the step.
-	var coat := PropKit.place(level_root, "hanging_coat", _ground_at(door + Vector3(1.25, 0.0, 0.32)), 0.0, PropKit.CINDER)
+	# Sandoval's coat hung flush on the chapel front wall beside the door, and his hymnal on a table.
+	var ground_y := _ground_at(door).y
+	var coat := PropKit.place(level_root, "hanging_coat", Vector3(door.x + 1.45, ground_y, -32.45), 0.0, PropKit.CINDER)
 	coat.name = "Sandoval's coat"
-	var book := PropKit.place(level_root, "open_book", _ground_at(door + Vector3(-0.45, 0.0, 0.9)) + Vector3(0, 0.01, 0), deg_to_rad(18.0), PropKit.CINDER)
+	var tbl := PropKit.scan(level_root, "small_wooden_table_01", Vector3(door.x - 0.95, ground_y, door.z + 1.25), deg_to_rad(14.0), 1.0)
+	var tbl_top := PropKit.top_of(tbl)
+	var book := PropKit.place(level_root, "open_book", Vector3(door.x - 0.95, ground_y + tbl_top + 0.005, door.z + 1.25), deg_to_rad(18.0), PropKit.CINDER)
 	book.name = "Hymnal"
 	var bp := book.global_position
 	var cp := coat.global_position
-	d.shot(8.0, door + Vector3(4.2, 1.8, 8.5), door + Vector3(0, 1.4, 0), door + Vector3(2.2, 1.6, 5.2), door + Vector3(0, 1.3, 0), 40.0, 36.0)
-	d.shot(8.0, bp + Vector3(-0.9, 0.55, 1.1), bp + Vector3(0, 0.05, 0), bp + Vector3(-0.55, 0.42, 0.75), bp, 34.0, 30.0)
-	d.shot(7.5, [mara, Vector3(1.2, 1.6, -1.8)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.85, 1.6, -1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
-	d.shot(9.0, cp + Vector3(-1.4, 1.5, 2.6), cp + Vector3(0, 1.3, 0), cp + Vector3(-0.7, 1.45, 1.6), cp + Vector3(0, 1.4, 0), 32.0, 26.0)
-	d.sound(22.0, BELL_TOLL_SFX, 0.6, -10.0)
-	d.beat(32.4, func() -> void:
+	d.shot(4.8, door + Vector3(4.2, 1.8, 8.5), door + Vector3(0, 1.4, 0), door + Vector3(2.2, 1.6, 5.2), door + Vector3(0, 1.3, 0), 40.0, 36.0)
+	d.shot(5.0, bp + Vector3(-0.9, 0.55, 1.1), bp + Vector3(0, 0.05, 0), bp + Vector3(-0.55, 0.42, 0.75), bp, 34.0, 30.0)
+	d.shot(4.8, [mara, Vector3(1.2, 1.6, -1.8)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.85, 1.6, -1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
+	d.shot(5.23, cp + Vector3(-0.9, 1.35, 2.3), cp + Vector3(0.1, 1.25, 0.0), cp + Vector3(-0.4, 1.35, 1.8), cp + Vector3(0.1, 1.25, 0.0), 34.0, 30.0)
+	d.sound(14.8, BELL_TOLL_SFX, 0.6, -10.0)
+	d.on_cleanup(func() -> void:
 		if is_instance_valid(mara):
 			mara.queue_free())
 
 
 ## Eli's lantern would light whoever stands near him in a cutscene: put it out for the shot.
-func _hide_lantern_for(d: CineDirector, length: float) -> void:
+## Restored via on_cleanup so skipping or retiming never leaves it stuck off.
+func _hide_lantern_for(d: CineDirector, _length: float) -> void:
 	var lamp := player.get_node_or_null("Eli's lantern") as Light3D
 	if lamp == null:
 		return
 	lamp.visible = false
-	d.beat(length - 0.1, func() -> void:
+	d.on_cleanup(func() -> void:
 		if is_instance_valid(lamp):
 			lamp.visible = true)
 
@@ -2034,7 +1978,7 @@ func _reveal_cantor() -> void:
 	player.set_active(false)
 	hud.visible = false
 	if Game.has_cutscene("cantor_reveal"):
-		var d := _cine_start()
+		var d := _cine_start("cantor_reveal")
 		_stage_cantor_reveal(d)
 		await _play_cine("cantor_reveal", d)
 		await Game.fade_to(1.0, 0.3)
@@ -2055,47 +1999,53 @@ func _reveal_cantor() -> void:
 
 
 func _stage_cantor_reveal(d: CineDirector) -> void:
-	_hide_lantern_for(d, 24.5)
+	_hide_lantern_for(d, 20.95)
 	var c: Node3D = marshal
 	c.set("scripted", true)
 	c.call("play_anim", "idle")
 	var f := Chapter5.FRAME_SPOT
-	d.shot(7.0, f + Vector3(-5.5, 1.4, 9.0), f + Vector3(0, 1.8, -2.5), f + Vector3(-3.0, 1.6, 6.0), f + Vector3(0, 1.8, -2.5), 40.0, 34.0)
-	d.shot(6.0, [c, Vector3(1.4, 1.7, 4.6)], [c, Vector3(0, 1.6, 0)], [c, Vector3(1.0, 1.7, 3.8)], [c, Vector3(0, 1.65, 0)], 34.0, 30.0)
-	d.shot(5.5, [c, Vector3(-3.2, 2.6, -5.0)], [c, Vector3(0, 1.2, 0)], [c, Vector3(-4.2, 3.2, -6.5)], [c, Vector3(0, 1.0, 0)], 44.0, 48.0)
-	d.shot(6.0, [c, Vector3(-1.4, 1.6, 4.8)], [c, Vector3(0, 1.7, 0)], [c, Vector3(-1.0, 1.65, 4.0)], [c, Vector3(0, 1.7, 0)], 34.0, 30.0)
-	d.beat(6.2, func() -> void:
-		if is_instance_valid(c):
-			c.call("play_anim", "taunt", 1.0, true))
-	d.beat(13.2, func() -> void:
-		if is_instance_valid(c):
-			c.call("play_anim", "summon", 0.9, true)
+	var summoned := [false]
+	var do_summon := func() -> void:
+		if summoned[0]:
+			return
+		summoned[0] = true
 		ch5.summon_dead(5)
 		for e in _live_husks():
-			e.set_active(false))
-	d.sound(13.0, BELL_TOLL_SFX, 3.2, -4.0)
-	d.shake(13.1, 0.5)
+			e.set_active(false)
+	d.shot(6.0, f + Vector3(-5.5, 1.4, 9.0), f + Vector3(0, 1.8, -2.5), f + Vector3(-3.0, 1.6, 6.0), f + Vector3(0, 1.8, -2.5), 40.0, 34.0)
+	d.shot(5.1, [c, Vector3(1.4, 1.7, 4.6)], [c, Vector3(0, 1.6, 0)], [c, Vector3(1.0, 1.7, 3.8)], [c, Vector3(0, 1.65, 0)], 34.0, 30.0)
+	d.shot(4.75, [c, Vector3(-3.2, 2.6, -5.0)], [c, Vector3(0, 1.2, 0)], [c, Vector3(-4.2, 3.2, -6.5)], [c, Vector3(0, 1.0, 0)], 44.0, 48.0)
+	d.shot(5.1, [c, Vector3(-1.4, 1.6, 4.8)], [c, Vector3(0, 1.7, 0)], [c, Vector3(-1.0, 1.65, 4.0)], [c, Vector3(0, 1.7, 0)], 34.0, 30.0)
+	d.beat(5.2, func() -> void:
+		if is_instance_valid(c):
+			c.call("play_anim", "taunt", 1.0, true))
+	d.beat(11.4, func() -> void:
+		if is_instance_valid(c):
+			c.call("play_anim", "summon", 0.9, true)
+		do_summon.call())
+	d.on_cleanup(do_summon)
+	d.sound(11.3, BELL_TOLL_SFX, 3.2, -4.0)
+	d.shake(11.4, 0.5)
 
 
-## Chapter V intro, 30 s: from the chapel shadow, the procession passes with lanterns.
+## Chapter V intro, 22.69 s: from the chapel shadow, the procession passes with lanterns.
 func _stage_choir_intro(d: CineDirector) -> void:
-	_hide_lantern_for(d, 30.5)
+	_hide_lantern_for(d, 22.69)
 	var mara: Node3D = ch5.mara
 	var walker: Node3D = ch5.patrol[3].e
-	d.shot(8.5, Vector3(-3.4, 1.5, -25.5), Vector3(0.0, 1.4, -6.0), Vector3(-2.6, 1.45, -24.0), Vector3(0.4, 1.4, -4.0), 38.0, 34.0)
-	d.shot(7.5, [walker, Vector3(1.6, 1.4, 3.2)], [walker, Vector3(0, 1.5, 0)], [walker, Vector3(1.0, 1.5, 2.2)], [walker, Vector3(0, 1.55, 0)], 34.0, 30.0)
-	d.shot(7.0, [mara, Vector3(1.2, 1.6, -1.8)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.85, 1.6, -1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
-	d.shot(7.5, Vector3(0.0, 7.5, -20.0), Vector3(0.0, 0.5, 6.0), Vector3(0.0, 9.0, -14.0), Vector3(0.0, 0.5, 12.0), 46.0, 50.0)
+	d.shot(6.4, Vector3(-3.4, 1.5, -25.5), Vector3(0.0, 1.4, -6.0), Vector3(-2.6, 1.45, -24.0), Vector3(0.4, 1.4, -4.0), 38.0, 34.0)
+	d.shot(5.6, [walker, Vector3(1.6, 1.4, 3.2)], [walker, Vector3(0, 1.5, 0)], [walker, Vector3(1.0, 1.5, 2.2)], [walker, Vector3(0, 1.55, 0)], 34.0, 30.0)
+	d.shot(5.2, [mara, Vector3(1.2, 1.6, -1.8)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.85, 1.6, -1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
+	d.shot(5.49, Vector3(0.0, 7.5, -20.0), Vector3(0.0, 0.5, 6.0), Vector3(0.0, 9.0, -14.0), Vector3(0.0, 0.5, 12.0), 46.0, 50.0)
 
 
 func _finish_chapter5() -> void:
 	_end_play()
 	game_won = true
 	Game.save_progress(6 if Game.CHAPTERS.size() >= 6 else 5, Game.CHAPTERS.size() < 6)
-	_set_music_track(ENDING_MUSIC_PATH, MINE_MUSIC_PATH)
 	await Game.fade_to(1.0, 1.2)
 	if Game.has_cutscene("choir_roll"):
-		var d := _cine_start()
+		var d := _cine_start("choir_roll")
 		_stage_choir_roll(d)
 		await _play_cine("choir_roll", d)
 		await Game.fade_to(1.0, 1.2)
@@ -2107,19 +2057,19 @@ func _finish_chapter5() -> void:
 		Game.goto_main_menu()
 
 
-## Chapter V ending, 30 s: Mara reads the roll by the fork's glow at the bell frame.
+## Chapter V ending, 20.45 s: Mara reads the roll by the fork's glow at the bell frame.
 func _stage_choir_roll(d: CineDirector) -> void:
-	_hide_lantern_for(d, 30.5)
+	_hide_lantern_for(d, 20.45)
 	for e in _live_husks():
 		e.queue_free()
 	var f := Chapter5.FRAME_SPOT
 	var mara := _spawn_street_mara(f + Vector3(-1.2, 0.0, 2.0), f + Vector3(1.0, 0, -1.0), "Idle_Torch")
-	d.shot(8.0, f + Vector3(3.6, 1.7, 6.5), f + Vector3(-0.6, 1.2, 1.2), f + Vector3(2.2, 1.6, 4.4), f + Vector3(-0.8, 1.2, 1.6), 38.0, 34.0)
-	d.shot(8.0, [mara, Vector3(1.2, 1.6, -1.8)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.85, 1.6, -1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
-	d.shot(7.0, f + Vector3(0.0, 2.2, 3.0), f + Vector3(0, 3.2, -6.0), f + Vector3(0.0, 2.6, 2.0), f + Vector3(0, 6.0, -8.0), 40.0, 36.0)
-	d.shot(7.0, Vector3(0.0, 4.0, 22.0), Vector3(0.0, 6.0, 32.0), Vector3(0.0, 3.2, 20.0), Vector3(0.0, 9.0, 36.0), 42.0, 40.0)
-	d.sound(22.5, BELL_TOLL_SFX, 0.6, -10.0)
-	d.beat(30.3, func() -> void:
+	d.shot(5.4, f + Vector3(3.6, 1.7, 6.5), f + Vector3(-0.6, 1.2, 1.2), f + Vector3(2.2, 1.6, 4.4), f + Vector3(-0.8, 1.2, 1.6), 38.0, 34.0)
+	d.shot(5.4, [mara, Vector3(1.2, 1.6, -1.8)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.85, 1.6, -1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
+	d.shot(4.8, f + Vector3(0.0, 2.2, 3.0), f + Vector3(0, 3.2, -6.0), f + Vector3(0.0, 2.6, 2.0), f + Vector3(0, 6.0, -8.0), 40.0, 36.0)
+	d.shot(4.85, Vector3(0.0, 4.0, 22.0), Vector3(0.0, 6.0, 32.0), Vector3(0.0, 3.2, 20.0), Vector3(0.0, 9.0, 36.0), 42.0, 40.0)
+	d.sound(15.2, BELL_TOLL_SFX, 0.6, -10.0)
+	d.on_cleanup(func() -> void:
 		if is_instance_valid(mara):
 			mara.queue_free())
 
@@ -2156,7 +2106,7 @@ func _spawn_street_mara(at: Vector3, face: Vector3, anim := "Idle_Talking") -> N
 	return root
 
 
-## Chapter III intro, 30 s: Main Street with every lamp out, the dead standing in it, the one
+## Chapter III intro, 35.03 s: Main Street with every lamp out, the dead standing in it, the one
 ## lit window of the telegraph office, the dark fire posts, and Mara sending Eli on.
 func _stage_lights_intro(d: CineDirector) -> void:
 	_spawn_husks()
@@ -2165,117 +2115,103 @@ func _stage_lights_intro(d: CineDirector) -> void:
 	var window := Vector3(-12.0, 4.6, 2.0)
 	var f0: Vector3 = Chapter3.FIRES[0]
 	# 1: high over the dark street, sinking toward it.
-	d.shot(9.0, Vector3(9, 14, 34), Vector3(0, 1.5, -8), Vector3(4, 6.5, 26), Vector3(0, 1.4, -12), 40.0, 36.0)
+	d.shot(9.5, Vector3(9, 14, 34), Vector3(0, 1.5, -8), Vector3(4, 6.5, 26), Vector3(0, 1.4, -12), 40.0, 36.0)
 	# 2: up at the lit telegraph window, a voice from the balcony.
-	d.shot(4.5, window + Vector3(7.0, -3.2, 5.0), window, window + Vector3(6.0, -3.0, 3.6), window + Vector3(0, 0.2, 0), 34.0, 30.0)
+	d.shot(4.8, window + Vector3(7.0, -3.2, 5.0), window, window + Vector3(6.0, -3.0, 3.6), window + Vector3(0, 0.2, 0), 34.0, 30.0)
 	# 3: slow dolly up the middle of the street past the first fire post and the dead.
-	d.shot(13.0, Vector3(0.4, 1.4, 16.0), f0 + Vector3(0, 2.0, -6.0), Vector3(-0.6, 1.6, 9.5), Vector3(0.5, 1.6, -14.0), 38.0, 34.0)
+	d.shot(13.8, Vector3(0.4, 1.4, 16.0), f0 + Vector3(0, 2.0, -6.0), Vector3(-0.6, 1.6, 9.5), Vector3(0.5, 1.6, -14.0), 38.0, 34.0)
 	# 4: Mara, close.
-	d.shot(6.5, [mara, Vector3(0.9, 1.55, -1.25)], [mara, Vector3(0, 1.52, 0)], [mara, Vector3(0.6, 1.55, -1.0)], [mara, Vector3(0, 1.54, 0)], 30.0, 27.0)
+	d.shot(6.93, [mara, Vector3(0.9, 1.55, -1.25)], [mara, Vector3(0, 1.52, 0)], [mara, Vector3(0.6, 1.55, -1.0)], [mara, Vector3(0, 1.54, 0)], 30.0, 27.0)
 	d.sound(0.4, BELL_TOLL_SFX, 0.8, -14.0)
-	d.beat(32.5, func() -> void:
+	d.on_cleanup(func() -> void:
 		if is_instance_valid(mara):
 			mara.queue_free())
 
 
-## Chapter III ending, 34 s: knocks under the chapel, the slabs before its steps grinding apart,
-## a stair going down into orange dark, and the town from above as something knocks back.
+## Chapter III ending, 19.55 s: knocks under the chapel, the bulkhead doors swinging upward,
+## a stone stair going down into orange dark, and the town from above as something knocks back.
 func _stage_crypt(d: CineDirector) -> void:
 	for e in _live_husks():
 		e.queue_free()
-	var c := bell_position + Vector3(0.0, 0.0, 3.2)
-	var hatch := _build_crypt_hatch(c)
+	var c := Chapter3.CRYPT_POS
+	var hatch := _crypt_hatch_node if is_instance_valid(_crypt_hatch_node) else _build_crypt_hatch(c)
+	_crypt_hatch_node = hatch
 	var mara := _spawn_street_mara(c + Vector3(-2.6, 0.0, 3.4), c, "Idle")
-	d.shot(7.0, c + Vector3(7.5, 2.2, 10.0), c + Vector3(0, 1.0, -3.0), c + Vector3(6.0, 1.8, 8.0), c + Vector3(0, 0.8, -3.0), 40.0, 38.0)
-	for t in [0.9, 1.5, 2.1]:
-		d.sound(t, DEEP_KNOCK_SFX, 1.0, 2.0)
+	d.shot(4.2, c + Vector3(7.5, 2.2, 10.0), c + Vector3(0, 1.0, -3.0), c + Vector3(6.0, 1.8, 8.0), c + Vector3(0, 0.8, -3.0), 40.0, 38.0)
+	for t in [0.7, 1.3, 1.9]:
+		d.sound(t, DEEP_KNOCK_SFX, 1.0, -2.0)
 		d.shake(t, 0.35)
 		d.beat(t, func() -> void: _dust_puff(c))
-	d.shot(7.0, c + Vector3(2.6, 0.9, 3.6), c + Vector3(0, 0.4, 0), c + Vector3(2.0, 1.1, 2.9), c + Vector3(0, 0.3, 0), 44.0, 40.0)
-	d.beat(7.4, func() -> void:
+	d.shot(4.6, c + Vector3(2.6, 0.9, 3.6), c + Vector3(0, 0.4, 0), c + Vector3(2.0, 1.1, 2.9), c + Vector3(0, 0.3, 0), 44.0, 40.0)
+	d.beat(4.6, func() -> void:
 		_dust_puff(c)
-		var left: Node3D = hatch.get_node("Door L")
-		var right: Node3D = hatch.get_node("Door R")
+		var left: Node3D = hatch.find_child("Door L", true, false) as Node3D
+		var right: Node3D = hatch.find_child("Door R", true, false) as Node3D
 		var tw := create_tween().set_parallel(true)
-		tw.tween_property(left, "rotation:z", deg_to_rad(-118.0), 4.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
-		tw.tween_property(right, "rotation:z", deg_to_rad(118.0), 4.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+		# Door L has yaw=PI (leaf extends +X): +118 deg Z swings UP and OUTWARD along sloped hinge.
+		# Door R has yaw=0 (leaf extends -X): -118 deg Z swings UP and OUTWARD along sloped hinge.
+		if left:
+			tw.tween_property(left, "rotation:z", deg_to_rad(118.0), 3.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+		if right:
+			tw.tween_property(right, "rotation:z", deg_to_rad(-118.0), 3.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
 		var glow: OmniLight3D = hatch.get_node("Below")
-		tw.tween_property(glow, "light_energy", 7.0, 5.0)
-		var fl: MeshInstance3D = hatch.get_node("Glow floor")
-		tw.tween_property(fl.material_override, "emission_energy_multiplier", 1.4, 5.0))
-	d.sound(7.4, BOSS_GRIND_SFX, 0.7, -2.0)
-	d.shake(7.6, 0.2)
-	d.shot(8.0, c + Vector3(0.4, 3.4, 3.2), c + Vector3(0, 0.2, -0.2), c + Vector3(0.2, 2.4, 2.0), c + Vector3(0, 0.0, -0.4), 46.0, 40.0)
-	d.shot(12.0, c + Vector3(0, 3.0, 6.0), c, c + Vector3(4.0, 22.0, 34.0), c + Vector3(0, 0, -4.0), 42.0, 46.0)
-	d.sound(26.2, DEEP_KNOCK_SFX, 0.8, 4.0)
-	d.shake(26.2, 0.5)
-	d.beat(33.5, func() -> void:
+		tw.tween_property(glow, "light_energy", 4.5, 4.2))
+	d.sound(4.6, BOSS_GRIND_SFX, 0.7, -2.0)
+	d.shake(4.8, 0.2)
+	d.shot(5.25, c + Vector3(0.4, 3.4, 3.2), c + Vector3(0, 0.2, -0.2), c + Vector3(0.2, 2.4, 2.0), c + Vector3(0, 0.0, -0.4), 46.0, 40.0)
+	d.shot(5.5, c + Vector3(0, 3.0, 6.0), c, c + Vector3(4.0, 16.0, 26.0), c + Vector3(0, 0, -4.0), 42.0, 46.0)
+	d.sound(15.2, DEEP_KNOCK_SFX, 0.8, -1.0)
+	d.shake(15.2, 0.5)
+	d.on_cleanup(func() -> void:
+		if is_instance_valid(hatch):
+			_set_crypt_open_immediate(hatch)
 		if is_instance_valid(mara):
 			mara.queue_free())
 
 
 func _build_crypt_hatch(c: Vector3) -> Node3D:
-	# A sunken stone cellar head before the chapel steps: knee-high walls, two iron-bound doors
-	# lying shut on top. When they swing up, steps drop away into an orange glow.
+	# Sloped Bilco-style stone cellar bulkhead beside the chapel steps: solid coursed stone stairs
+	# integrated inside crypt_collar, and iron-bound doors mounted on a SlopePivot so they lie flush
+	# when shut and swing UP (+118 / -118 deg Z) along the sloped hinge axis when opened.
 	var root := Node3D.new()
 	root.name = "Crypt hatch"
 	level_root.add_child(root)
 	root.global_position = _ground_at(c)
-	var stone := Realism.pbr("rock_face_03", 0.9, Color(0.62, 0.56, 0.5))
-	var wood := Realism.pbr("weathered_planks", 1.2, Color(0.45, 0.36, 0.3)) if ResourceLoader.exists("res://assets/textures/pbr/weathered_planks") else StandardMaterial3D.new()
-	if wood.albedo_texture == null:
-		wood.albedo_color = Color(0.22, 0.15, 0.1)
-		wood.roughness = 0.9
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.1, 0.09, 0.08)
-	iron.metallic = 0.8
-	iron.roughness = 0.6
-	var h := 0.8
 	PropKit.place(root, "crypt_collar", Vector3.ZERO, 0.0, PropKit.CINDER)
-	# The well inside: black walls, glowing floor far below, the top steps catching the light.
-	var inner := StandardMaterial3D.new()
-	inner.albedo_color = Color(0.05, 0.035, 0.03)
-	inner.roughness = 1.0
-	var floor_glow := MeshInstance3D.new()
-	var fm := PlaneMesh.new()
-	fm.size = Vector2(2.1, 2.5)
-	floor_glow.mesh = fm
-	var fg := StandardMaterial3D.new()
-	fg.albedo_color = Color(0.02, 0.01, 0.005)
-	fg.emission_enabled = true
-	fg.emission = Color(0.85, 0.2, 0.04)
-	fg.emission_energy_multiplier = 0.0
-	floor_glow.material_override = fg
-	floor_glow.name = "Glow floor"
-	floor_glow.position = Vector3(0, 0.03, 0)
-	root.add_child(floor_glow)
-	# Steps run down from the rim and fade into the glow, so the well reads as deep.
-	for k in 5:
-		var step := PropKit.place(root, "crypt_step", Vector3(0, 0.68 - k * 0.14, 1.05 - k * 0.38), 0.0, PropKit.CINDER)
-		if k > 0:
-			for mi in step.find_children("*", "MeshInstance3D", true, false):
-				var m3 := mi as MeshInstance3D
-				var src := m3.get_active_material(0)
-				if src is BaseMaterial3D:
-					var dm := src.duplicate() as BaseMaterial3D
-					dm.albedo_color = dm.albedo_color.darkened(0.18 * k)
-					m3.set_surface_override_material(0, dm)
-	# Two doors hinged on the long outer edges.
+	var slope_pivot := Node3D.new()
+	slope_pivot.name = "SlopePivot"
+	slope_pivot.position = Vector3(0.0, 0.62, 0.02)
+	slope_pivot.rotation.x = atan2(0.68, 2.55)
+	root.add_child(slope_pivot)
 	for side in [-1, 1]:
 		var hinge := Node3D.new()
 		hinge.name = "Door L" if side < 0 else "Door R"
-		hinge.position = Vector3(side * 1.08, h + 0.04, 0)
-		root.add_child(hinge)
+		hinge.position = Vector3(side * 1.08, 0.0, 0.0)
+		slope_pivot.add_child(hinge)
 		PropKit.place(hinge, "crypt_door", Vector3.ZERO, 0.0 if side > 0 else PI, PropKit.CINDER)
 	var below := OmniLight3D.new()
 	below.name = "Below"
 	below.light_color = Color(1.0, 0.36, 0.1)
 	below.light_energy = 0.0
-	below.omni_range = 7.0
-	below.light_volumetric_fog_energy = 3.0
-	below.position = Vector3(0, 0.35, 0)
+	below.omni_range = 6.5
+	below.light_volumetric_fog_energy = 2.5
+	below.position = Vector3(0.0, 0.30, -0.85)
 	root.add_child(below)
 	return root
+
+
+func _set_crypt_open_immediate(hatch: Node3D) -> void:
+	if not is_instance_valid(hatch):
+		return
+	var left := hatch.find_child("Door L", true, false) as Node3D
+	var right := hatch.find_child("Door R", true, false) as Node3D
+	if left:
+		left.rotation.z = deg_to_rad(118.0)
+	if right:
+		right.rotation.z = deg_to_rad(-118.0)
+	var glow := hatch.get_node_or_null("Below") as OmniLight3D
+	if glow:
+		glow.light_energy = 4.5
 
 
 func _open_crypt() -> void:
@@ -2285,10 +2221,9 @@ func _open_crypt() -> void:
 	_end_play()
 	game_won = true
 	Game.save_progress(4)
-	_set_music_track(ENDING_MUSIC_PATH, TOWN_MUSIC_PATH)
 	await Game.fade_to(1.0, 1.2)
 	if Game.has_cutscene("crypt_opens"):
-		var d := _cine_start()
+		var d := _cine_start("crypt_opens")
 		_stage_crypt(d)
 		await _play_cine("crypt_opens", d)
 		await Game.fade_to(1.0, 1.2)
@@ -2323,11 +2258,35 @@ func _ring_bell() -> void:
 	Game.save_progress(2)
 	await Game.fade_to(1.0, 1.2)
 	if Game.has_cutscene("bell_rung"):
-		var d := _cine_start()
+		var d := _cine_start("bell_rung")
 		_stage_bell_rung(d)
 		await _play_cine("bell_rung", d)
 		await Game.fade_to(1.0, 0.9)
 		_cine_finish()
+	if OS.has_environment("ASHBELL_FAST_CH1") or not Frontier.enabled:
+		Game.busy = false
+		Game.start_chapter(2, true)
+		return
+	ch1_ride_to_mine = true
+	game_started = true
+	game_won = false
+	hud.visible = true
+	player.set_active(true)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
+	_set_objective("Ride north-east to the Tolland Silver Mine")
+	hud.show_message("Press [H] to whistle for your horse  ·  [J] for Map", 5.5)
+	Game.busy = false
+	Game.fade_to(0.0, 0.9)
+
+
+func _enter_tolland_mine() -> void:
+	if not ch1_ride_to_mine or game_won:
+		return
+	ch1_ride_to_mine = false
+	_end_play()
+	game_won = true
+	await Game.fade_to(1.0, 0.9)
 	Game.busy = false
 	Game.start_chapter(2, true)
 
@@ -2598,9 +2557,14 @@ var _pack_calm := 0.0
 func _update_pack_music(delta: float) -> void:
 	if combat_music_started or (siege_state >= 1 and siege_state < SIEGE_DONE):
 		return
+	_pack_tick += delta
+	if _pack_tick < 0.3:
+		return
+	var step := _pack_tick
+	_pack_tick = 0.0
 	var hunting := 0
 	for e in _live_husks():
-		if e.get("active") and player.global_position.distance_to(e.global_position) < 18.0:
+		if e.get("active") and player.global_position.distance_squared_to(e.global_position) < 324.0:
 			hunting += 1
 	if side_jobs:
 		hunting += side_jobs.live_hunting(player.global_position)
@@ -2609,16 +2573,23 @@ func _update_pack_music(delta: float) -> void:
 		_pack_calm = 0.0
 		_set_music_track(HUSK_COMBAT_MUSIC_PATH, explore)
 	elif active_music_path == HUSK_COMBAT_MUSIC_PATH:
-		_pack_calm += delta
+		_pack_calm += step
 		if _pack_calm > 6.0:
 			_set_music_track(explore, TITLE_MUSIC_PATH)
 
 ## One-shot positional sound that frees itself when done.
 func play_sfx_at(stream: AudioStream, pos: Vector3, db := 0.0, pitch := 1.0, unit := 10.0) -> void:
+	if stream == null:
+		return
 	var a := AudioStreamPlayer3D.new()
-	a.stream = stream
+	if stream is AudioStreamWAV:
+		var dup := stream.duplicate() as AudioStreamWAV
+		dup.loop_mode = AudioStreamWAV.LOOP_DISABLED
+		a.stream = dup
+	else:
+		a.stream = stream
 	a.bus = "SFX"
-	a.volume_db = db
+	a.volume_db = minf(db, -1.0)
 	a.pitch_scale = pitch
 	a.unit_size = unit
 	a.max_distance = 120.0
@@ -2645,12 +2616,14 @@ func _update_ambient_events(delta: float) -> void:
 func _attach_lantern_sound(lamp: Node3D) -> void:
 	var a := AudioStreamPlayer3D.new()
 	a.name = "Lantern hiss"
-	var w := LANTERN_FIRE_SFX as AudioStreamWAV
-	if w and w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+	var src := LANTERN_FIRE_SFX.duplicate() as AudioStreamWAV if LANTERN_FIRE_SFX is AudioStreamWAV else LANTERN_FIRE_SFX
+	if src is AudioStreamWAV:
+		var w := src as AudioStreamWAV
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
 		w.loop_end = int(w.get_length() * w.mix_rate)
-	a.stream = LANTERN_FIRE_SFX
-	a.bus = "SFX"
+	a.stream = src
+	a.bus = "Ambience"
 	a.volume_db = -16.0
 	a.unit_size = 1.6
 	a.max_distance = 9.0
@@ -2787,15 +2760,9 @@ func _build_boot_hill() -> void:
 	hole.material_override = dark
 	hole.position = pit + Vector3(0, 0.006, 1.0)
 	hill.add_child(hole)
-	place.call("shovel", pit + Vector3(1.05, 0.28, 0.55), 0.5).rotation = Vector3(0.0, 0.5, -0.38)
+	var spade := PropKit.scan(hill, "rusted_spade_01", pit + Vector3(1.05, 0.28, 0.55), 0.5, 1.0)
+	spade.rotation = Vector3(0.0, 0.5, -0.38)
 	kit.free()
-	var lamp := OmniLight3D.new()
-	lamp.name = "Boot Hill lantern"
-	lamp.light_color = Color(1.0, 0.6, 0.3)
-	lamp.light_energy = 1.2
-	lamp.omni_range = 7.0
-	lamp.position = c + Vector3(-1.6, 2.0, 7.25)
-	hill.add_child(lamp)
 	_add_lantern(c + Vector3(-1.6, 1.8, 7.25))
 
 
@@ -2804,8 +2771,10 @@ func _build_boot_hill() -> void:
 var _director: CineDirector
 var _cine_running := false
 
-func _cine_start() -> CineDirector:
+func _cine_start(id: String = "") -> CineDirector:
 	_cine_running = true
+	if id != "" and Game._cutscenes.get(id, {}).has("music"):
+		_fade_out_music(0.6)
 	_director = CineDirector.new()
 	_director.name = "CineDirector"
 	add_child(_director)
@@ -2816,6 +2785,9 @@ func _cine_start() -> CineDirector:
 
 
 func _play_cine(id: String, d: CineDirector) -> void:
+	# Sync CutscenePlayer length to the staged CineDirector timeline.
+	if Game._cutscenes.has(id) and bool(Game._cutscenes[id].get("live", false)) and d.length() > 0.0:
+		Game._cutscenes[id]["length"] = d.length()
 	# Behind black: render every shot once so nothing compiles or streams mid-scene.
 	await Game.fade_to(1.0, 0.25)
 	await d.prewarm()
@@ -2841,47 +2813,43 @@ func _face(n: Node3D, at: Vector3) -> void:
 
 
 func _dust_puff(at: Vector3) -> void:
+	if _dust_puff_quad == null:
+		_dust_puff_mat = StandardMaterial3D.new()
+		_dust_puff_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_dust_puff_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_dust_puff_mat.vertex_color_use_as_albedo = true
+		_dust_puff_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_dust_puff_mat.albedo_texture = Vfx.soft_tex()
+		_dust_puff_quad = QuadMesh.new()
+		_dust_puff_quad.size = Vector2(0.35, 0.35)
+		_dust_puff_quad.material = _dust_puff_mat
+		_dust_puff_pm = ParticleProcessMaterial.new()
+		_dust_puff_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		_dust_puff_pm.emission_sphere_radius = 0.6
+		_dust_puff_pm.direction = Vector3(0, 1, 0)
+		_dust_puff_pm.spread = 60.0
+		_dust_puff_pm.initial_velocity_min = 0.3
+		_dust_puff_pm.initial_velocity_max = 1.1
+		_dust_puff_pm.gravity = Vector3(0, -0.4, 0)
+		_dust_puff_pm.damping_min = 0.8
+		_dust_puff_pm.damping_max = 1.6
+		_dust_puff_pm.scale_min = 0.6
+		_dust_puff_pm.scale_max = 1.6
+		var g := Gradient.new()
+		g.set_color(0, Color(0.72, 0.58, 0.44, 0.0))
+		g.set_color(1, Color(0.70, 0.56, 0.42, 0.0))
+		g.add_point(0.12, Color(0.74, 0.60, 0.46, 0.55))
+		var gt := GradientTexture1D.new()
+		gt.gradient = g
+		_dust_puff_pm.color_ramp = gt
 	var p := GPUParticles3D.new()
 	p.amount = 22
 	p.lifetime = 1.6
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.local_coords = false
-	var q := QuadMesh.new()
-	q.size = Vector2(0.35, 0.35)
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	for y in 64:
-		for x in 64:
-			var r := Vector2(x - 31.5, y - 31.5).length() / 32.0
-			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - r, 0.0, 1.0) ** 2))
-	m.albedo_texture = ImageTexture.create_from_image(img)
-	q.material = m
-	p.draw_pass_1 = q
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = 0.6
-	pm.direction = Vector3(0, 1, 0)
-	pm.spread = 60.0
-	pm.initial_velocity_min = 0.3
-	pm.initial_velocity_max = 1.1
-	pm.gravity = Vector3(0, -0.4, 0)
-	pm.damping_min = 0.8
-	pm.damping_max = 1.6
-	pm.scale_min = 0.6
-	pm.scale_max = 1.6
-	var g := Gradient.new()
-	g.set_color(0, Color(0.72, 0.58, 0.44, 0.0))
-	g.set_color(1, Color(0.70, 0.56, 0.42, 0.0))
-	g.add_point(0.12, Color(0.74, 0.60, 0.46, 0.55))
-	var gt := GradientTexture1D.new()
-	gt.gradient = g
-	pm.color_ramp = gt
-	p.process_material = pm
+	p.draw_pass_1 = _dust_puff_quad
+	p.process_material = _dust_puff_pm
 	add_child(p)
 	p.global_position = at + Vector3(0, 0.1, 0)
 	p.emitting = true
@@ -2897,16 +2865,16 @@ func _swing_bell(start: float, d: CineDirector, swings: int, amp: float, pitch: 
 	)
 
 
-## Prologue, 34 s: the road into Red Hollow at dusk, the dead standing in the street,
+## Prologue, 26.71 s: the road into Red Hollow at dusk, the dead standing in the street,
 ## the bell that rang on its own, and one of them lifting its head.
 func _stage_prologue(d: CineDirector) -> void:
 	_spawn_husks()
 	var live := _live_husks()
 	var b := bell_position
-	d.shot(9.0, Vector3(16, 15, 64), Vector3(0, 4, -10), Vector3(7, 6, 40), Vector3(0, 2.5, -22), 38.0, 34.0)
-	d.shot(8.0, Vector3(1.8, 0.55, 15), Vector3(0.3, 1.3, -20), Vector3(1.3, 0.75, 3), Vector3(0, 1.6, -29), 42.0, 40.0)
-	d.shot(8.0, b + Vector3(2.8, 1.0, 3.6), b + Vector3(0, 2.0, 0), b + Vector3(1.4, 1.5, 2.1), b + Vector3(0, 2.1, 0), 36.0, 32.0)
-	_swing_bell(17.2, d, 3, 0.22, 1.0)
+	d.shot(7.2, Vector3(16, 15, 64), Vector3(0, 4, -10), Vector3(7, 6, 40), Vector3(0, 2.5, -22), 38.0, 34.0)
+	d.shot(6.4, Vector3(1.8, 0.55, 15), Vector3(0.3, 1.3, -20), Vector3(1.3, 0.75, 3), Vector3(0, 1.6, -29), 42.0, 40.0)
+	d.shot(6.2, b + Vector3(2.8, 1.0, 3.6), b + Vector3(0, 2.0, 0), b + Vector3(1.4, 1.5, 2.1), b + Vector3(0, 2.1, 0), 36.0, 32.0)
+	_swing_bell(13.4, d, 3, 0.22, 1.0)
 	var h: Node3D = null
 	for e in live:
 		if String(e.get("husk_model")).begins_with("western"):
@@ -2915,13 +2883,13 @@ func _stage_prologue(d: CineDirector) -> void:
 		h = live[0]
 	if h:
 		var cam_at := h.global_position + Vector3(0.9, 0.0, 1.6)
-		d.beat(24.9, func() -> void: if is_instance_valid(h): _face(h, cam_at))
-		d.shot(9.0, [h, Vector3(1.1, 1.35, 2.2)], [h, Vector3(0, 1.62, 0)], [h, Vector3(0.75, 1.5, 1.35)], [h, Vector3(0, 1.66, 0)], 30.0, 27.0)
+		d.beat(19.6, func() -> void: if is_instance_valid(h): _face(h, cam_at))
+		d.shot(6.91, [h, Vector3(1.1, 1.35, 2.2)], [h, Vector3(0, 1.62, 0)], [h, Vector3(0.75, 1.5, 1.35)], [h, Vector3(0, 1.66, 0)], 30.0, 27.0)
 	else:
-		d.shot(9.0, Vector3(0, 2, 10), Vector3(0, 1.5, -20), Vector3(0, 1.8, 14), Vector3(0, 1.5, -20), 40.0)
+		d.shot(6.91, Vector3(0, 2, 10), Vector3(0, 1.5, -20), Vector3(0, 1.8, 14), Vector3(0, 1.5, -20), 40.0)
 
 
-## Bell rung, 23 s: the bell tolls hard, every husk in the street folds to ash,
+## Bell rung, 17.0 s: the bell tolls hard, every husk in the street folds to ash,
 ## then three knocks come up through the ground.
 func _stage_bell_rung(d: CineDirector) -> void:
 	var b := bell_position
@@ -2934,32 +2902,36 @@ func _stage_bell_rung(d: CineDirector) -> void:
 	for e in live:
 		e.set_active(false)
 		_face(e, b)
-	d.shot(7.0, b + Vector3(1.6, 0.45, 1.8), b + Vector3(0, 2.2, 0), b + Vector3(-1.2, 0.5, 2.0), b + Vector3(0, 2.0, 0), 50.0, 46.0)
+	d.shot(5.2, b + Vector3(1.6, 0.45, 1.8), b + Vector3(0, 2.2, 0), b + Vector3(-1.2, 0.5, 2.0), b + Vector3(0, 2.0, 0), 50.0, 46.0)
 	_swing_bell(0.0, d, 3, 0.34, 0.97)
-	d.shot(8.0, Vector3(0.4, 4.5, -20), Vector3(0, 1.0, 8), Vector3(0.2, 3.6, -14), Vector3(0, 1.0, 10), 48.0, 46.0)
+	d.shot(5.8, Vector3(0.4, 4.5, -20), Vector3(0, 1.0, 8), Vector3(0.2, 3.6, -14), Vector3(0, 1.0, 10), 48.0, 46.0)
 	var k := 0
 	for e in live:
-		d.beat(7.6 + k * 0.45, func() -> void:
+		d.beat(5.6 + k * 0.38, func() -> void:
 			if is_instance_valid(e) and not e.dead:
 				e.call("_die"))
 		k += 1
+	d.on_cleanup(func() -> void:
+		for e in live:
+			if is_instance_valid(e) and not e.dead:
+				e.call("_die"))
 	# The street in front of the chapel steps, at boot height: dust jumps on each knock.
 	var g := b + Vector3(0.8, 0.0, 7.0)
-	d.shot(8.0, g + Vector3(1.4, 0.32, 2.4), g + Vector3(0, 0.05, 0), g + Vector3(0.8, 0.22, 1.5), g + Vector3(0, 0.0, 0), 38.0, 32.0)
-	for t in [15.3, 15.95, 16.6]:
-		d.sound(t, DEEP_KNOCK_SFX, 1.0, 2.0)
+	d.shot(6.0, g + Vector3(1.4, 0.32, 2.4), g + Vector3(0, 0.05, 0), g + Vector3(0.8, 0.22, 1.5), g + Vector3(0, 0.0, 0), 38.0, 32.0)
+	for t in [11.6, 12.25, 12.9]:
+		d.sound(t, DEEP_KNOCK_SFX, 1.0, -2.0)
 		d.shake(t, 0.32)
 		d.beat(t, func() -> void: _dust_puff(g))
 
 
-## Chapter II, 16.5 s: down the drift past the lanterns, then low along the rails.
+## Chapter II, 8.3 s: down the drift past the lanterns, then low along the rails.
 func _stage_descent(d: CineDirector) -> void:
 	_spawn_husks()
-	d.shot(9.5, Vector3(0, 3.0, 23), Vector3(0, 1.6, 0), Vector3(0.7, 1.7, 11), Vector3(0, 1.4, -25), 44.0, 40.0)
-	d.shot(7.0, Vector3(0.35, 0.4, 7), Vector3(0, 1.0, -46), Vector3(0.3, 0.5, -1), Vector3(0, 1.1, -46), 36.0, 36.0)
+	d.shot(4.8, Vector3(0, 3.0, 23), Vector3(0, 1.6, 0), Vector3(0.7, 1.7, 11), Vector3(0, 1.4, -25), 44.0, 40.0)
+	d.shot(3.5, Vector3(0.35, 0.4, 7), Vector3(0, 1.0, -46), Vector3(0.3, 0.5, -1), Vector3(0, 1.1, -46), 36.0, 36.0)
 
 
-## Ending, 29 s: Mara out of the cage, the mark of the bell, and the pull back down the drift
+## Ending, 22.8 s: Mara out of the cage, the mark of the bell, and the pull back down the drift
 ## as something far below rings once.
 func _stage_ending(d: CineDirector) -> void:
 	for e in _live_husks():
@@ -2975,14 +2947,14 @@ func _stage_ending(d: CineDirector) -> void:
 		var end_yaw := mara_actor.rotation.y
 		mara_actor.rotation.y = start_yaw
 		var delta_yaw := wrapf(end_yaw - start_yaw, -PI, PI)
-		d.beat(1.6, func() -> void:
+		d.beat(1.2, func() -> void:
 			if is_instance_valid(mara_actor):
 				create_tween().tween_property(mara_actor, "rotation:y", start_yaw + delta_yaw, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT))
-	d.shot(8.0, eli + Vector3(0.45, 1.62, 0.3), m + Vector3(0, 1.5, 0), eli + Vector3(0.35, 1.6, -0.4), m + Vector3(0, 1.52, 0), 40.0, 36.0)
-	d.shot(10.0, m + Vector3(0.55, 1.55, 1.15), m + Vector3(0, 1.53, 0), m + Vector3(0.25, 1.55, 0.95), m + Vector3(0, 1.55, 0), 30.0, 28.0)
-	d.shot(11.0, m + Vector3(0.2, 1.7, 3.0), m + Vector3(0, 1.4, 0), m + Vector3(0, 2.4, 22), m + Vector3(0, 1.3, 0), 34.0, 30.0)
-	d.sound(19.6, BELL_TOLL_SFX, 0.55, -2.0)
-	d.shake(19.6, 0.3)
+	d.shot(6.2, eli + Vector3(0.45, 1.62, 0.3), m + Vector3(0, 1.5, 0), eli + Vector3(0.35, 1.6, -0.4), m + Vector3(0, 1.52, 0), 40.0, 36.0)
+	d.shot(7.8, m + Vector3(0.55, 1.55, 1.15), m + Vector3(0, 1.53, 0), m + Vector3(0.25, 1.55, 0.95), m + Vector3(0, 1.55, 0), 30.0, 28.0)
+	d.shot(8.8, m + Vector3(0.2, 1.7, 3.0), m + Vector3(0, 1.4, 0), m + Vector3(0, 2.4, 22), m + Vector3(0, 1.3, 0), 34.0, 30.0)
+	d.sound(16.2, BELL_TOLL_SFX, 0.55, -2.0)
+	d.shake(16.2, 0.3)
 
 
 func _setup_mine() -> void:
@@ -3015,11 +2987,10 @@ func _rescue_mara() -> void:
 	Game.save_progress(3)
 	if is_instance_valid(mara_actor):
 		mara_actor.position = Vector3(1.0, 0.0, mine_cage_position.z + 2.5)
-	_set_music_track(ENDING_MUSIC_PATH, MINE_MUSIC_PATH)
 	_set_ambience_track("")
 	await Game.fade_to(1.0, 1.4)
 	if Game.has_cutscene("ending"):
-		var d := _cine_start()
+		var d := _cine_start("ending")
 		_stage_ending(d)
 		await _play_cine("ending", d)
 		await Game.fade_to(1.0, 1.2)
@@ -3029,7 +3000,6 @@ func _rescue_mara() -> void:
 
 func _on_marshal_died() -> void:
 	combat_music_started = false
-	_spawn_boss_ash_plume(marshal.global_position)
 	if chapter == 1:
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_objective("Reach the chapel and ring the Ash Bell")
@@ -3331,6 +3301,7 @@ func _chapter6_prompt() -> void:
 		if not ammo_cache_taken[i] and player.global_position.distance_to(ammo_cache_positions[i]) < 2.4:
 			cache_near = i
 	var sw := ch6.switch_in_reach(player.global_position)
+	var near_feeder := ch6.feeder_in_reach(player.global_position)
 	var near_priest := ch6.near_sandoval(player.global_position)
 	if near_priest and ch6.stage == 0:
 		key = "E"
@@ -3347,6 +3318,11 @@ func _chapter6_prompt() -> void:
 		prompt = "Speak to Sandoval"
 		if Input.is_action_just_pressed("interact"):
 			_finish_chapter6()
+	elif near_feeder:
+		key = "E"
+		prompt = "Throw the main telegraph feeder"
+		if Input.is_action_just_pressed("interact"):
+			ch6.throw_feeder()
 	elif sw >= 0:
 		key = "E"
 		prompt = "Throw Wren's switch"
@@ -3416,32 +3392,46 @@ func _reveal_precentor() -> void:
 
 
 func _stage_precentor_reveal(d: CineDirector) -> void:
-	_hide_lantern_for(d, 22.5)
+	_hide_lantern_for(d, 17.3)
 	var c: Node3D = marshal
 	c.set("scripted", true)
 	c.call("play_anim", "walk")
+	var walk_end := _ground_at(Chapter6.PRECENTOR_POS + Vector3(0, 0, -6.0))
 	var tw := c.create_tween()
-	tw.tween_property(c, "global_position", _ground_at(Chapter6.PRECENTOR_POS + Vector3(0, 0, -6.0)), 7.0)
+	tw.tween_property(c, "global_position", walk_end, 5.5)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(c):
 			c.call("play_anim", "idle"))
-	# 0-7 the Precentor walks out of the hymn (his line), 7-11.5 Sandoval answers,
-	# 11.5-17.5 the Precentor close (his threat), 17.5-22.5 wide as the Choir answers.
-	d.shot(7.0, Vector3(-2.2, 2.3, 3.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.6, -3.0), Vector3(-1.5, 2.0, 6.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.6, -5.0), 40.0, 34.0)
-	d.shot(4.5, [ch6.sandoval, Vector3(-1.2, 1.6, 2.8)], [ch6.sandoval, Vector3(0, 1.5, 0)], [ch6.sandoval, Vector3(-0.9, 1.62, 2.3)], [ch6.sandoval, Vector3(0, 1.55, 0)], 34.0, 30.0)
-	d.shot(6.0, [c, Vector3(1.4, 1.75, -4.2)], [c, Vector3(0, 1.7, 0)], [c, Vector3(1.0, 1.75, -3.4)], [c, Vector3(0, 1.72, 0)], 34.0, 29.0)
-	d.shot(5.0, Vector3(-3.5, 3.0, -3.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.4, -6.0), Vector3(-2.5, 3.6, -6.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.2, -6.0), 46.0, 50.0)
-	d.beat(13.0, func() -> void:
-		if is_instance_valid(c):
-			c.call("play_anim", "taunt", 1.0, true))
-	d.beat(17.5, func() -> void:
-		if is_instance_valid(c):
-			c.call("play_anim", "summon", 0.9, true)
+	var summoned := [false]
+	var do_summon := func() -> void:
+		if summoned[0]:
+			return
+		summoned[0] = true
 		ch6.summon_choir(4)
 		for e in _live_husks():
-			e.set_active(false))
-	d.sound(17.6, BELL_TOLL_SFX, 2.8, -6.0)
-	d.shake(17.7, 0.4)
+			e.set_active(false)
+	# 0-5.5 the Precentor walks out of the hymn, 5.5-9.0 Sandoval answers,
+	# 9.0-13.6 the Precentor close (his threat), 13.6-17.3 wide as the Choir answers.
+	d.shot(5.5, Vector3(-2.2, 2.3, 3.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.6, -3.0), Vector3(-1.5, 2.0, 6.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.6, -5.0), 40.0, 34.0)
+	d.shot(3.5, [ch6.sandoval, Vector3(-1.2, 1.6, 2.8)], [ch6.sandoval, Vector3(0, 1.5, 0)], [ch6.sandoval, Vector3(-0.9, 1.62, 2.3)], [ch6.sandoval, Vector3(0, 1.55, 0)], 34.0, 30.0)
+	d.shot(4.6, [c, Vector3(1.4, 1.75, -4.2)], [c, Vector3(0, 1.7, 0)], [c, Vector3(1.0, 1.75, -3.4)], [c, Vector3(0, 1.72, 0)], 34.0, 29.0)
+	d.shot(3.7, Vector3(-3.5, 3.0, -3.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.4, -6.0), Vector3(-2.5, 3.6, -6.0), Chapter6.PRECENTOR_POS + Vector3(0, 1.2, -6.0), 46.0, 50.0)
+	d.beat(10.0, func() -> void:
+		if is_instance_valid(c):
+			c.call("play_anim", "taunt", 1.0, true))
+	d.beat(13.6, func() -> void:
+		if is_instance_valid(c):
+			c.call("play_anim", "summon", 0.9, true)
+		do_summon.call())
+	d.on_cleanup(func() -> void:
+		if tw and tw.is_running():
+			tw.kill()
+		if is_instance_valid(c):
+			c.global_position = walk_end
+			c.call("play_anim", "idle")
+		do_summon.call())
+	d.sound(13.7, BELL_TOLL_SFX, 2.8, -6.0)
+	d.shake(13.8, 0.4)
 
 
 func _finish_chapter6() -> void:
@@ -3452,8 +3442,8 @@ func _finish_chapter6() -> void:
 	_set_music_track(ENDING_MUSIC_PATH, TOWN_MUSIC_PATH)
 	await Game.fade_to(1.0, 1.0)
 	if Game.has_cutscene("confession_end"):
-		var d := _cine_start()
-		_hide_lantern_for(d, 34.5)
+		var d := _cine_start("confession_end")
+		_hide_lantern_for(d, 28.08)
 		ch6.stage_ending(d)
 		await _play_cine("confession_end", d)
 		await Game.fade_to(1.0, 1.2)

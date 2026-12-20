@@ -20,36 +20,46 @@ static func apply(root: Node3D, log_it := false) -> int:
 			if c.shape is BoxShape3D:
 				var s: Vector3 = (c.shape as BoxShape3D).size
 				covered.append(c.global_transform * AABB(-s * 0.5, s))
-	var body := StaticBody3D.new()
-	body.name = "Auto prop collision"
-	root.add_child(body)
+	var bodies := {}
 	var added := 0
-	for n in root.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		if mi.mesh == null or not mi.visible or _in_body(mi, root) or _skip_name(mi, root):
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur := stack.pop_back() as Node
+		if cur != root and cur.has_meta("no_auto_collide"):
 			continue
-		var local := mi.get_aabb()
-		var xf := mi.global_transform
-		var sc := xf.basis.get_scale()
-		var size := local.size * sc
-		var world := xf * local
-		if world.size.y < 0.35 or world.position.y > _ground_y(world) + 1.9:
+		if cur is CollisionObject3D and cur != root:
 			continue
-		if size.x > 40.0 or size.z > 40.0 or (size.x < 0.06 and size.z < 0.06):
-			continue
-		if _covered(world, covered):
-			continue
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = Vector3(maxf(size.x, 0.08), maxf(size.y, 0.08), maxf(size.z, 0.08))
-		cs.shape = sh
-		var basis := xf.basis.orthonormalized()
-		cs.global_transform = Transform3D(basis, xf * local.get_center())
-		body.add_child(cs)
-		cs.global_transform = Transform3D(basis, xf * local.get_center())
-		added += 1
-		if log_it:
-			print("COLLIDE ", mi.get_path(), " ", sh.size)
+		if cur is MeshInstance3D:
+			var mi := cur as MeshInstance3D
+			if mi.mesh != null and mi.visible and not _skip_name(mi, root):
+				var local := mi.get_aabb()
+				var xf := mi.global_transform
+				var sc := xf.basis.get_scale()
+				var size := local.size * sc
+				var world := xf * local
+				if world.size.y >= 0.35 and world.position.y <= _ground_y(world) + 1.9 and size.x <= 40.0 and size.z <= 40.0 and not (size.x < 0.06 and size.z < 0.06) and not _covered(world, covered):
+					var cpos := xf * local.get_center()
+					var key := Vector2i(floori(cpos.x / 60.0), floori(cpos.z / 60.0))
+					var body: StaticBody3D
+					if bodies.has(key):
+						body = bodies[key]
+					else:
+						body = StaticBody3D.new()
+						body.name = "AutoPropCol_%d_%d" % [key.x, key.y]
+						root.add_child(body)
+						bodies[key] = body
+					var cs := CollisionShape3D.new()
+					var sh := BoxShape3D.new()
+					sh.size = Vector3(maxf(size.x, 0.08), maxf(size.y, 0.08), maxf(size.z, 0.08))
+					cs.shape = sh
+					var basis := xf.basis.orthonormalized()
+					body.add_child(cs)
+					cs.global_transform = Transform3D(basis, cpos)
+					added += 1
+					if log_it:
+						print("COLLIDE ", mi.get_path(), " ", sh.size)
+		for child in cur.get_children():
+			stack.push_back(child)
 	return added
 
 static func _in_body(n: Node, root: Node) -> bool:

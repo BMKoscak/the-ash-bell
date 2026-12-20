@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfldphrx1c5oe"
-path="res://.godot/imported/boot_hill_kit_rough_18.jpg-71e376e39a32592dbce525796ee3a093.ctex"
+path.s3tc="res://.godot/imported/boot_hill_kit_rough_18.jpg-71e376e39a32592dbce525796ee3a093.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "07bc26621cd9446e359d48b4deffe7f7"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/boot_hill/boot_hill_kit_rough_18.jpg"
-dest_files=["res://.godot/imported/boot_hill_kit_rough_18.jpg-71e376e39a32592dbce525796ee3a093.ctex"]
+dest_files=["res://.godot/imported/boot_hill_kit_rough_18.jpg-71e376e39a32592dbce525796ee3a093.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
