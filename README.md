@@ -30,8 +30,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 1.9 gameplay trailer" width="80%"></a><br>
-  <sub>▶ The 1.9 trailer: every shot recorded in the game, with the game's own score, voices and sound.</sub>
+  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 1.11 gameplay trailer" width="80%"></a><br>
+  <sub>▶ The 1.11 trailer: every shot recorded in the game, with the game's own score, voices and sound.</sub>
 </p>
 
 <p align="center">

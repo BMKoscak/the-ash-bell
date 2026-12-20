@@ -73,10 +73,24 @@ const S := {
 	# Low on Main Street: a fire barrel roaring, embers lifting past the lens.
 	"barrel": {"ch": 1, "len": 6.0, "husks": "freeze", "bait": Vector3(30, 0, 30),
 		"cam": [[0.0, "barrel+3.4,1.2,3.6", "barrel+0,1.0,0", 38.0], [6.0, "barrel+2.4,1.0,2.6", "barrel+0,1.1,0", 34.0]]},
-	# The crypt doors swing up on an orange glow.
+	# The Bilco crypt doors swing up on a warm throat glow beside the chapel steps.
 	"crypt": {"ch": 3, "len": 8.0, "husks": "hide", "bait": Vector3(30, 0, 30),
-		"cam": [[0.0, Vector3(2.6, 1.0, -22.0), Vector3(0, 0.3, -25.8), 42.0], [8.0, Vector3(1.0, 2.6, -23.0), Vector3(0, 0.0, -26.0), 46.0]],
-		"ev": [[0.0, "crypt"], [1.5, "crypt_open"]]},
+		"cam": [[0.0, Vector3(6.8, 1.35, -27.8), Vector3(4.2, 0.4, -31.5), 40.0], [8.0, Vector3(4.6, 2.5, -28.4), Vector3(4.2, 0.1, -31.8), 44.0]],
+		"ev": [[0.0, "crypt"], [1.4, "crypt_open"]]},
+	# --- 1.11 ---
+	# Chapter VI: Wren's arc lamps lit down Main Street at true night, open Bilco crypt ahead.
+	"ch6_lamps": {"ch": 6, "len": 7.0, "husks": "freeze", "bait": Vector3(0, 0, 50),
+		"cam": [[0.0, Vector3(-1.5, 4.2, 22.0), Vector3(0.0, 1.5, -20.0), 46.0], [7.0, Vector3(0.5, 2.4, 8.0), Vector3(0.0, 2.2, -29.0), 42.0]],
+		"ev": [[0.0, "ch6_lit"]]},
+	# Chapter VI: The Precentor walks down Main Street under the burning arc lamps.
+	"ch6_precentor": {"ch": 6, "len": 6.5, "husks": "hide", "bait": Vector3(0, 0, -24.0), "boss_show": true,
+		"boss_at": Vector3(0, 0, 9.5), "boss_to": Vector3(0, 0, 3.0),
+		"cam": [[0.0, Vector3(1.4, 1.2, -2.5), Vector3(0, 1.7, 8.5), 36.0], [6.5, Vector3(0.9, 1.5, -1.2), Vector3(0, 1.8, 3.0), 30.0]],
+		"ev": [[0.0, "ch6_lit"], [0.0, "boss_walk", 4.5], [4.6, "anim", "taunt"]]},
+	# Horse galloping east-northeast across the Red Hollow frontier basin toward the mesas.
+	"horse_ride": {"ch": 1, "len": 6.5, "husks": "hide", "bait": Vector3(0, 0, 60),
+		"cam": [[0.0, Vector3(106.0, 2.1, -2.0), Vector3(100.0, 1.4, -6.0), 40.0], [6.5, Vector3(164.0, 2.5, -16.0), Vector3(158.0, 1.4, -20.0), 38.0]],
+		"ev": [[0.0, "horse_gallop"]]},
 	# --- 1.9 ---
 	# Cinder Rest: the buried street under the ember-veined cavern roof, ash falling.
 	"ch4_street": {"ch": 4, "len": 8.0, "husks": "freeze", "bait": Vector3(0, 0, 60),
@@ -121,6 +135,7 @@ var _events: Array = []
 var _hatch: Node3D
 var _last_aim := Vector3.ZERO
 var _fork_drive := false
+var _horse_riding := false
 var _spirit: Dictionary = {}
 
 
@@ -273,6 +288,18 @@ func _frame(st: float) -> void:
 	if shot.get("fp", false):
 		_aim_fp(st)
 		return
+	if _horse_riding and m and m.get("horse"):
+		var h: Node3D = m.get("horse")
+		var k_h := clampf(st / maxf(float(shot.len), 0.001), 0.0, 1.0)
+		var p_h := Vector3(100.0, 0.0, -6.0).lerp(Vector3(158.0, 0.0, -20.0), k_h)
+		p_h.y = Frontier.height(p_h.x, p_h.z)
+		h.global_position = p_h
+		var dir_h := Vector3(58.0, 0.0, -14.0).normalized()
+		h.look_at(p_h + dir_h * 4.0, Vector3.UP)
+		cam.global_position = p_h + Vector3(-2.6, 1.7, 5.4)
+		cam.fov = lerpf(40.0, 36.0, k_h)
+		cam.look_at(p_h + Vector3(1.4, 1.15, -0.4), Vector3.UP)
+		return
 	var keys: Array = shot.cam
 	var a: Array = keys[0]
 	var b: Array = keys[keys.size() - 1]
@@ -348,13 +375,49 @@ func _fire_event(ev: Array) -> void:
 		"summon":
 			m.get("ch3").summon_from_graves(4)
 		"crypt":
-			_hatch = m._build_crypt_hatch(m.get("bell_position") + Vector3(0, 0, 3.2))
+			_hatch = m.get("_crypt_hatch_node") if is_instance_valid(m.get("_crypt_hatch_node")) else m._build_crypt_hatch(Chapter3.CRYPT_POS)
 		"crypt_open":
+			var left := _hatch.find_child("Door L", true, false) as Node3D
+			var right := _hatch.find_child("Door R", true, false) as Node3D
 			var tw := create_tween().set_parallel(true)
-			tw.tween_property(_hatch.get_node("Door L"), "rotation:z", deg_to_rad(-118.0), 4.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
-			tw.tween_property(_hatch.get_node("Door R"), "rotation:z", deg_to_rad(118.0), 4.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
-			tw.tween_property(_hatch.get_node("Below"), "light_energy", 7.0, 5.0)
-			tw.tween_property((_hatch.get_node("Glow floor") as MeshInstance3D).material_override, "emission_energy_multiplier", 1.4, 5.0)
+			if left:
+				tw.tween_property(left, "rotation:z", deg_to_rad(118.0), 3.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+			if right:
+				tw.tween_property(right, "rotation:z", deg_to_rad(-118.0), 3.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+			var glow := _hatch.get_node_or_null("Below") as OmniLight3D
+			if glow:
+				tw.tween_property(glow, "light_energy", 4.5, 4.2)
+		"ch6_lit":
+			var ch6 = m.get("ch6")
+			if ch6:
+				ch6.stage = 1
+				ch6.feeder_thrown = true
+				for i in 3:
+					ch6.throw_switch(i)
+		"horse_gallop":
+			var h = m.get("horse")
+			if h:
+				_horse_riding = true
+				h.set_physics_process(false)
+				var hp := Vector3(100.0, Frontier.height(100.0, -6.0), -6.0)
+				h.global_position = hp
+				var dust = h.get("_dust")
+				if dust is GPUParticles3D:
+					dust.emitting = true
+				for ap in h.find_children("*", "AnimationPlayer", true, false):
+					var p_anim := ap as AnimationPlayer
+					for cand in ["Gallop", "Run", "Trot"]:
+						var found := ""
+						for an in p_anim.get_animation_list():
+							if String(an).to_lower().contains(cand.to_lower()):
+								found = an
+								break
+						if found != "":
+							var ares := p_anim.get_animation(found)
+							if ares:
+								ares.loop_mode = Animation.LOOP_LINEAR
+							p_anim.play(found)
+							break
 		"fire":
 			p.call("_fire")
 		"fan":
