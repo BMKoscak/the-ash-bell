@@ -38,7 +38,7 @@ const S := {
 		"extra": [Vector3(-0.8, 0, 9), Vector3(0.9, 0, 7)],
 		"ev": [[1.4, "fan"], [4.4, "fire"], [5.2, "fire"]]},
 	# The Cinder Marshal steps out of the dust toward a low lens.
-	"marshal": {"ch": 1, "len": 7.0, "husks": "hide", "bait": Vector3(0, 0, 40),
+	"marshal": {"ch": 1, "len": 7.0, "husks": "hide", "bait": Vector3(0, 0, 14),
 		"boss_at": Vector3(0, 0, -8), "boss_to": Vector3(0, 0, -2.5),
 		"cam": [[0.0, Vector3(0.5, 0.7, 3.5), Vector3(0, 1.6, -6), 34.0], [7.0, Vector3(0.4, 0.8, 2.6), Vector3(0, 1.8, -3), 30.0]],
 		"ev": [[0.0, "boss_walk", 5.0], [5.1, "anim", "taunt"]]},
@@ -368,6 +368,7 @@ func _fire_event(ev: Array) -> void:
 		"anim":
 			boss.call("play_anim", String(ev[2]), 1.0, true)
 		"boss_walk":
+			boss.set("scripted", true)
 			boss.call("play_anim", "walk", 0.9)
 			var tw := create_tween()
 			tw.tween_property(boss, "global_position", m._ground_at(shot.boss_to), float(ev[2]))
