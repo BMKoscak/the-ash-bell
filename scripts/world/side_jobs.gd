@@ -114,8 +114,10 @@ func _hang_bell_rope() -> void:
 	cm.radial_segments = 6
 	rope.mesh = cm
 	var mat := StandardMaterial3D.new()
+	mat.resource_name = "hemp_rope"
 	mat.albedo_color = Color(0.36, 0.28, 0.18)
 	mat.roughness = 0.95
+	SurfaceDetail.enrich(mat)
 	rope.material_override = mat
 	rope.name = "Bell rope"
 	add_child(rope)
@@ -339,7 +341,7 @@ func _say(line: String, delay: float) -> void:
 	get_tree().create_timer(delay).timeout.connect(func():
 		main.call("eli_says", line, true)
 		if LINES.has(line):
-			hud.show_message(LINES[line], 4.6))
+			hud.show_line(LINES[line], 4.6))
 
 
 func _finish(job: String) -> void:

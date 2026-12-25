@@ -305,7 +305,7 @@ func _build_gun() -> void:
 			steel.clearcoat_roughness = 0.35
 		m.material_override = steel
 	_materials["steel"] = steel
-	if Journal.has("winter_gift"):
+	if Journal.has("winter_gift") or Journal.has_upgrade("winter_colt"):
 		wear_finish()
 	# Six cartridges in the chambers; they ride with the cylinder.
 	var cyl := _parts["Cylinder"] as Node3D
@@ -567,13 +567,17 @@ func _build_fx() -> void:
 const VIEW_LAYER := 1 << 19
 
 func _build_fill_light() -> void:
+	# Underground the camera opens right up, and what flatters the gun at dusk would burn the ivory white.
+	var cs := get_tree().current_scene
+	var ch: int = int(cs.get("chapter")) if cs and cs.get("chapter") != null else 0
+	var dim: float = {2: 0.34, 4: 0.34, 5: 0.34, 7: 0.5}.get(ch, 1.0)
 	for gi in find_children("*", "GeometryInstance3D", true, false):
 		(gi as GeometryInstance3D).layers = VIEW_LAYER   # its own layer only, so a light can leave it out
 	var key := OmniLight3D.new()
 	key.name = "ViewKey"
 	key.light_cull_mask = VIEW_LAYER
 	key.light_color = Color(1.0, 0.72, 0.48)
-	key.light_energy = 0.10
+	key.light_energy = 0.10 * dim
 	key.omni_range = 1.6
 	key.omni_attenuation = 0.6
 	key.position = Vector3(-0.45, 0.32, 0.25)
@@ -583,7 +587,7 @@ func _build_fill_light() -> void:
 	rim.name = "ViewRim"
 	rim.light_cull_mask = VIEW_LAYER
 	rim.light_color = Color(0.70, 0.80, 1.0)
-	rim.light_energy = 0.09
+	rim.light_energy = 0.09 * dim
 	rim.omni_range = 1.2
 	rim.omni_attenuation = 0.6
 	rim.position = Vector3(0.45, 0.25, -0.65)
@@ -1064,22 +1068,26 @@ func _sparks() -> void:
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.albedo_texture = _soft_texture(true)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.vertex_color_use_as_albedo = true
 		m.disable_receive_shadows = true
 		_spark_quad.material = m
 	if _spark_pm == null:
 		_spark_pm = ParticleProcessMaterial.new()
-		_spark_pm.particle_flag_align_y = true
 		_spark_pm.direction = Vector3(0, 0, -1)
 		_spark_pm.spread = 22.0
-		_spark_pm.initial_velocity_min = 7.0
-		_spark_pm.initial_velocity_max = 15.0
 		_spark_pm.gravity = Vector3(0, -4.5, 0)
 		var gt := GradientTexture1D.new()
 		gt.gradient = _ramp([Color(1, 0.85, 0.5, 1), Color(1, 0.45, 0.1, 0.0)], [0.0, 1.0])
 		_spark_pm.color_ramp = gt
+	var rider := collision_exclude as Node
+	var horse: Object = rider.get("mount") if rider else null
+	var carry := absf(float(horse.get("speed"))) if horse else 0.0   # from the saddle they leave at the horse's pace too
+	_spark_pm.initial_velocity_min = 7.0 + carry
+	_spark_pm.initial_velocity_max = 15.0 + carry
 	var p := GPUParticles3D.new()
+	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
 	p.amount = 14
 	p.lifetime = 0.22
 	p.one_shot = true

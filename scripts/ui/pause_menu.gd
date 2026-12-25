@@ -160,17 +160,26 @@ func _build_death() -> void:
 	var retry := UIKit.action_button("Try again", true)
 	retry.pressed.connect(Game.retry_chapter)
 	_list.add_child(retry)
+	var how := UIKit.action_button("Difficulty: " + Settings.DIFFICULTY_NAMES[int(Settings.get_value("difficulty"))])
+	how.pressed.connect(func():
+		Settings.set_value("difficulty", wrapi(int(Settings.get_value("difficulty")) + 1, 0, 3))
+		Settings.save()
+		how.text = ("Difficulty: " + Settings.DIFFICULTY_NAMES[int(Settings.get_value("difficulty"))]).to_upper()
+		UISound.play("hover"))
+	_list.add_child(how)
 	var quit := UIKit.action_button("Quit to title")
 	quit.pressed.connect(Game.goto_main_menu)
 	_list.add_child(quit)
 	_list.modulate.a = 0.0
 	retry.disabled = true
+	how.disabled = true
 	quit.disabled = true
 	var tw := create_tween()
 	tw.tween_interval(1.4)
 	tw.tween_property(_list, "modulate:a", 1.0, 0.6)
 	tw.tween_callback(func():
 		retry.disabled = false
+		how.disabled = false
 		quit.disabled = false
 		UISound.hush(150)
 		retry.grab_focus())

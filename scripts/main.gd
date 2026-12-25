@@ -194,6 +194,7 @@ func _ready() -> void:
 	print("AutoCollide: %d prop boxes" % added)
 	Nav.bake(level_root)
 	FrontierScatter.lamp_shadows(self)
+	SurfaceDetail.apply(level_root)
 	DrawBudget.apply(level_root)
 	if not Game.epilogue:
 		_place_tonics()
@@ -559,6 +560,9 @@ func _place_storefront(id: String, sign_text: String, side: int, z: float, depth
 		lbl.shaded = true
 		lbl.double_sided = false
 		lbl.position = Vector3(0, 0, 0.01)
+		if id == "barber":   # his porch roof crosses the foot of the board
+			lbl.pixel_size = 0.0056
+			lbl.position.y = 0.2
 		anchor.add_child(lbl)
 
 
@@ -747,7 +751,7 @@ func _add_hoofprint_trails() -> void:
 	quad.size = Vector2(0.19, 0.21)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/hoofprint.gdshader")
-	mat.set_shader_parameter("snow", 1.0 if Winter.on() and chapter in [1, 3, 6] else 0.0)
+	mat.set_shader_parameter("snow", 1.0 if Winter.on() and chapter in [1, 3, 6] or chapter == 9 else 0.0)
 	mat.render_priority = 1
 	quad.material = mat
 	var places: Array[Transform3D] = []
@@ -758,8 +762,8 @@ func _add_hoofprint_trails() -> void:
 			for foot in 4:
 				# A walking horse all but registers: hind feet land just short of the fore.
 				var side := -1.0 if foot % 2 == 0 else 1.0
-				var z := 36.0 - float(step) * 1.55 - float(trail) * 2.1 - (0.78 if side > 0.0 else 0.0) - (0.17 if foot >= 2 else 0.0)
-				var x := cx + sin(z * 0.17 + float(trail)) * 0.45 + side * 0.13 + _rng.randf_range(-0.02, 0.02)
+				var z := 36.0 - float(step) * 1.55 - float(trail) * 2.1 - (0.78 if side > 0.0 else 0.0) - (0.31 if foot >= 2 else 0.0)
+				var x := cx + sin(z * 0.17 + float(trail)) * 0.45 + side * (0.13 if foot < 2 else 0.10) + _rng.randf_range(-0.03, 0.03)
 				places.append(Transform3D(Basis(Vector3.UP, (0.0 if heading > 0.0 else PI) + _rng.randf_range(-0.16, 0.16)), Vector3(x, Realism.height_at(x, z) + 0.006, z)))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -809,8 +813,8 @@ func _stone_mesh(seed_value: int, mat: Material) -> ArrayMesh:
 
 
 func _add_roadside_gravel() -> void:
-	if Winter.on() and chapter in [1, 3, 6]:
-		return   # lying snow has covered it
+	if (Winter.on() and chapter in [1, 3, 6]) or chapter == 9:
+		return   # lying snow, or the salt, has covered it
 	var pebble_material := _textured_material(
 		"red_hollow_road_grit",
 		RED_SAND_PBR,
@@ -2501,9 +2505,9 @@ func _take_ammo(index: int) -> void:
 	if ammo_cache_taken[index]:
 		return
 	play_sfx_at(AMMO_PICKUP_SFX, ammo_cache_positions[index] + Vector3(0, 1, 0), -2.0)
-	player.add_reserve(12)
+	var found: int = player.find_cartridges(12)
 	_hide_ammo(index)
-	hud.show_message("Twelve rounds recovered.", 2.0)
+	hud.show_message("%d rounds recovered." % found, 2.0)
 
 
 func _hide_ammo(index: int) -> void:

@@ -501,7 +501,7 @@ func _say(file: String, text: String) -> void:
 	_voice.stream = load("res://audio/vo/%s.ogg" % file)
 	_voice.play()
 	if text != "":
-		hud.show_message(text, _voice.stream.get_length() + 0.5)
+		hud.show_line(text, _voice.stream.get_length() + 0.5)
 
 
 func _hang_all() -> void:

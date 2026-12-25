@@ -173,7 +173,12 @@ func height(kind: String, x: float, z: float, seed_off: float) -> float:
 	match kind:
 		"cut":
 			var along := smoothstep(58.0, 30.0, absf(z) + rough * 8.0)
-			h += along * (smoothstep(4.6, 8.4, ax + rough * 1.6) * (8.5 + rough * 5.0) - smoothstep(22.0, 60.0, ax) * 7.0)
+			var chip := _noise.get_noise_2d(x * 14.0 + 7.0 * seed_off, z * 14.0)
+			var t := smoothstep(4.6, 8.4, ax + rough * 1.6 + chip * 0.55)
+			# Blasted rock breaks along its beds: benches, not one smooth ramp.
+			var bed := t * 4.0
+			t = lerpf(t, (floorf(bed) + smoothstep(0.35, 0.95, bed - floorf(bed))) / 4.0, 0.65)
+			h += along * (t * (8.5 + rough * 5.0) + chip * 0.5 * smoothstep(5.0, 7.0, ax) - smoothstep(22.0, 60.0, ax) * 7.0)
 		"gorge", "brink":
 			var lip := 37.0 + rough * 3.0 * smoothstep(3.0, 9.0, ax)
 			var inside := smoothstep(lip, lip - 9.0, absf(z)) if kind == "gorge" else smoothstep(lip, lip - 9.0, z) * smoothstep(-58.0, -46.0, z)
@@ -236,12 +241,13 @@ func _stretch(kind: String, index: int) -> Node3D:
 
 func _ground(kind: String, so: float) -> ArrayMesh:
 	var xs: Array[float] = []
-	for v in [0.0, 1.2, 2.4, 3.6, 4.6, 5.6, 6.8, 8.2, 10.0, 12.5, 16.0, 20.0, 25.0, 31.0, 38.0, 47.0, 58.0, 72.0, 90.0, 112.0, HALF]:
+	var walls := kind == "cut"
+	for v in [0.0, 1.2, 2.4, 3.2, 3.7, 4.1, 4.5, 4.9, 5.3, 5.7, 6.1, 6.5, 6.9, 7.3, 7.7, 8.1, 8.6, 9.2, 10.0, 11.0, 12.5, 14.0, 16.0, 18.0, 20.0, 25.0, 31.0, 38.0, 47.0, 58.0, 72.0, 90.0, 112.0, HALF] if walls else [0.0, 1.2, 2.4, 3.6, 4.6, 5.6, 6.8, 8.2, 10.0, 12.5, 16.0, 20.0, 25.0, 31.0, 38.0, 47.0, 58.0, 72.0, 90.0, 112.0, HALF]:
 		xs.append(v)
 		if v > 0.0:
 			xs.push_front(-v)
 	var fine := kind != "plain"
-	var nz := 80 if fine else 60
+	var nz := 200 if walls else (80 if fine else 60)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0)

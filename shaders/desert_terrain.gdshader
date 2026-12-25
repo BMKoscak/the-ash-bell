@@ -18,6 +18,7 @@ uniform vec3 tint = vec3(1.0, 0.93, 0.84);
 uniform float street_half_width = 6.2;
 uniform vec2 street_z_range = vec2(-50.0, 40.0);
 
+#include "res://shaders/lying_snow.gdshaderinc"
 varying vec3 wpos;
 varying vec3 wnorm;
 
@@ -81,21 +82,25 @@ void fragment() {
 	col *= 1.0 - rut * 0.22;
 	col = mix(col, col * vec3(1.06, 1.0, 0.94), street * 0.3);
 
+	float glit = 0.0;
 	if (snow > 0.001) {
+		vec3 rel = snow_relief(macro_noise, p);
 		float grit = dot(col, vec3(0.333)) * 1.5;
-		float lying = n2 * 0.55 + n3 * 0.45 + snow * 0.42 - street * 0.10 - rut * 0.05 - slope * 1.7 - grit * 0.16;
+		float lying = n2 * 0.55 + n3 * 0.45 + snow * 0.42 - street * 0.10 - rut * 0.05 - slope * 1.7 - grit * 0.16 + (rel.z - 0.5) * 0.12;
 		lying = smoothstep(0.42, 0.62, lying) * 0.94;
-		col = mix(col * mix(1.0, 0.72, snow), mix(vec3(0.60, 0.68, 0.80), vec3(0.86, 0.90, 0.95), smoothstep(0.3, 0.7, n3)), lying);
+		col = mix(col * mix(1.0, 0.72, snow), mix(vec3(0.60, 0.68, 0.80), vec3(0.86, 0.90, 0.95), smoothstep(0.3, 0.7, n3 * 0.85 + rel.z * 0.15)), lying);
 		// Wheels pack snow into grey slush; they do not cut a clean brown plank out of it.
 		col = mix(col, vec3(0.60, 0.61, 0.65) * (0.85 + 0.3 * n3), rut * lying * (0.15 + 0.45 * smoothstep(0.35, 0.65, n2)));
-		nrm = mix(nrm, vec3(0.5, 0.5, 1.0), lying * 0.62);
+		float near = smoothstep(55.0, 12.0, length(wpos - CAMERA_POSITION_WORLD));
+		nrm = mix(nrm, vec3(0.5 - clamp(rel.x, -1.2, 1.2) * 0.075 * near, 0.5 + clamp(rel.y, -1.2, 1.2) * 0.075 * near, 1.0), lying * 0.88);
+		glit = snow_glitter(p, normalize(CAMERA_POSITION_WORLD - wpos), length(wpos - CAMERA_POSITION_WORLD)) * lying;
 		rgh = mix(rgh, 0.62, lying);
 	}
 
 	ALBEDO = col;
-	ROUGHNESS = clamp(mix(rgh, 0.97, 0.35), 0.0, 1.0);
+	ROUGHNESS = mix(clamp(mix(rgh, 0.97, 0.35), 0.0, 1.0), 0.16, glit);
 	METALLIC = 0.0;
 	NORMAL_MAP = mix(nrm, vec3(0.5, 0.5, 1.0), rut * 0.5);
 	NORMAL_MAP_DEPTH = 1.2;
-	SPECULAR = 0.35;
+	SPECULAR = mix(0.35, 1.0, glit);
 }

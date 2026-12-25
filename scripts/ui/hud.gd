@@ -266,8 +266,21 @@ func set_prompt(key: String, text: String) -> void:
 
 
 func show_message(text: String, seconds: float = 3.5) -> void:
+	if _spoken_left > 0.0:
+		_waiting = [text, seconds]      # somebody is talking: let them finish
+		return
 	_message.text = text
 	_message_timer = seconds
+
+
+var _spoken_left := 0.0
+var _waiting: Array = []
+
+## Words somebody is saying out loud. A notice that comes in meanwhile waits its turn.
+func show_line(text: String, seconds: float) -> void:
+	_spoken_left = 0.0
+	show_message(text, seconds)
+	_spoken_left = seconds
 
 
 func fired() -> void:
@@ -344,6 +357,11 @@ func _process(delta: float) -> void:
 	_objective_box.modulate.a = 1.0 if _objective_label.text != "" else 0.0
 	var want_prompt := 1.0 if _prompt_text.text != "" else 0.0
 	_prompt_row.modulate.a = move_toward(_prompt_row.modulate.a, want_prompt, delta * 6.0)
+	if _spoken_left > 0.0:
+		_spoken_left -= delta
+		if _spoken_left <= 0.0 and not _waiting.is_empty():
+			show_message(_waiting[0], _waiting[1])
+			_waiting = []
 	if _message_timer > 0.0:
 		_message_timer -= delta
 		_message.modulate.a = move_toward(_message.modulate.a, 1.0, delta * 3.0)

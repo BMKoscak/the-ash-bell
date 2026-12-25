@@ -484,9 +484,37 @@ func _open_soundtrack() -> void:
 
 func _on_new_game() -> void:
 	if Game.has_save():
-		_confirm_dialog("Start a new game?", "Your chapter progress stays unlocked, but the story starts again from the beginning.", "New game", _begin_new_game)
+		_confirm_dialog("Start a new game?", "The story starts again from the beginning, with everything on the frontier to find again. Your unlocked chapters, Colt upgrades and silver stay.", "New game", _choose_difficulty)
 	else:
-		_begin_new_game()
+		_choose_difficulty()
+
+
+## How hard the night should be, asked once at the start of a story.
+func _choose_difficulty() -> void:
+	_confirm_dialog("How hard a night?", "You can change this whenever you like, in Settings or after a fall.", "", Callable())
+	var col: VBoxContainer = _confirm.get_meta("col")
+	var panel: Control = _confirm.get_meta("panel")
+	panel.offset_top = -214
+	panel.offset_bottom = 214
+	col.get_child(col.get_child_count() - 1).get_child(1).visible = false   # the three choices take the place of OK
+	var pick := VBoxContainer.new()
+	pick.add_theme_constant_override("separation", 10)
+	col.add_child(pick)
+	col.move_child(pick, col.get_child_count() - 2)
+	for i in 3:
+		var b := UIKit.action_button(Settings.DIFFICULTY_NAMES[i], i == 1)
+		b.pressed.connect(func():
+			Settings.set_value("difficulty", i)
+			Settings.save()
+			_close_confirm()
+			_begin_new_game())
+		pick.add_child(b)
+		var t := UIKit.label(Settings.DIFFICULTY_TEXT[i], 17, UIKit.MUTED)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pick.add_child(t)
+		if i == clampi(int(Settings.get_value("difficulty")), 0, 2):
+			b.grab_focus.call_deferred()
 
 
 func _begin_new_game() -> void:
@@ -518,8 +546,8 @@ func _confirm_dialog(heading: String, body: String, ok_text: String, ok: Callabl
 	panel.anchor_bottom = 0.5
 	panel.offset_left = -330
 	panel.offset_right = 330
-	panel.offset_top = -130
-	panel.offset_bottom = 130
+	panel.offset_top = -106
+	panel.offset_bottom = 106
 	_confirm.add_child(panel)
 	var m := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
@@ -528,6 +556,8 @@ func _confirm_dialog(heading: String, body: String, ok_text: String, ok: Callabl
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 14)
 	m.add_child(col)
+	_confirm.set_meta("col", col)
+	_confirm.set_meta("panel", panel)
 	col.add_child(UIKit.title(heading, 30, UIKit.BONE, 3))
 	var b := UIKit.label(body, 18, UIKit.MUTED)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

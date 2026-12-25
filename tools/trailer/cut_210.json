@@ -1,0 +1,1598 @@
+{
+ "length": 89.6,
+ "clips": [
+  {
+   "at": 0,
+   "shot": "fp_open",
+   "in": 0.5,
+   "in_fx": "black",
+   "d": 1.4,
+   "z1": 1.03,
+   "embers": 0,
+   "end": 3.0
+  },
+  {
+   "at": 3.0,
+   "shot": "bell",
+   "in": 1.0,
+   "in_fx": "fade",
+   "d": 0.5,
+   "z1": 1.03,
+   "embers": 0,
+   "end": 4.2
+  },
+  {
+   "at": 4.2,
+   "shot": "graves",
+   "in": 1.9,
+   "in_fx": "cut",
+   "z1": 1.04,
+   "embers": 0,
+   "end": 5.98
+  },
+  {
+   "at": 5.98,
+   "shot": "fp_open",
+   "in": 5.6,
+   "in_fx": "cut",
+   "z1": 1.05,
+   "embers": 0,
+   "speed": 0.8,
+   "end": 9.36
+  },
+  {
+   "at": 9.36,
+   "black": true,
+   "in_fx": "cut",
+   "embers": 0,
+   "end": 9.58
+  },
+  {
+   "at": 9.58,
+   "shot": "fp_open",
+   "in": 9.6,
+   "in_fx": "flash",
+   "hit": true,
+   "force": 1.6,
+   "hits": [
+    0.5
+   ],
+   "w": 1.1,
+   "end": 10.78
+  },
+  {
+   "at": 10.78,
+   "shot": "kill",
+   "in": 0.8,
+   "in_fx": "punch",
+   "hit": true,
+   "end": 11.98
+  },
+  {
+   "at": 11.98,
+   "shot": "fp_mine",
+   "in": 1.3,
+   "in_fx": "whip",
+   "d": 0.22,
+   "end": 13.18
+  },
+  {
+   "at": 13.18,
+   "shot": "fp_draw",
+   "in": 1.0,
+   "in_fx": "flash",
+   "w": 0.6,
+   "hit": true,
+   "hits": [
+    0.8
+   ],
+   "end": 14.38
+  },
+  {
+   "at": 14.38,
+   "shot": "win_ride",
+   "in": 1.35,
+   "in_fx": "flash",
+   "w": 0.7,
+   "hit": true,
+   "embers": 0.05,
+   "end": 16.78
+  },
+  {
+   "at": 16.78,
+   "shot": "horse_ride",
+   "in": 1.5,
+   "in_fx": "whip",
+   "d": 0.24,
+   "end": 17.98
+  },
+  {
+   "at": 17.98,
+   "shot": "n9_front",
+   "in": 5.0,
+   "in_fx": "punch",
+   "hit": true,
+   "shake": 2,
+   "end": 19.18
+  },
+  {
+   "at": 19.18,
+   "shot": "spirit",
+   "in": 2.2,
+   "in_fx": "burn",
+   "d": 0.5,
+   "end": 20.38
+  },
+  {
+   "at": 20.38,
+   "shot": "choir_patrol",
+   "in": 2.4,
+   "in_fx": "whip",
+   "d": 0.24,
+   "end": 21.58
+  },
+  {
+   "at": 21.58,
+   "shot": "ch4_street",
+   "in": 1.4,
+   "in_fx": "burn",
+   "d": 0.4,
+   "end": 22.78
+  },
+  {
+   "at": 22.78,
+   "shot": "n9_coach",
+   "in": 5.1,
+   "in_fx": "flash",
+   "w": 0.5,
+   "hit": true,
+   "hits": [
+    0.8
+   ],
+   "end": 23.98
+  },
+  {
+   "at": 23.98,
+   "shot": "horde",
+   "in": 1.6,
+   "in_fx": "flash",
+   "w": 0.7,
+   "hit": true,
+   "end": 25.18
+  },
+  {
+   "at": 25.18,
+   "shot": "win_horde",
+   "in": 1.8,
+   "in_fx": "whipr",
+   "d": 0.22,
+   "embers": 0.05,
+   "end": 26.38
+  },
+  {
+   "at": 26.38,
+   "shot": "n9_tunnel",
+   "in": 5.2,
+   "in_fx": "whip",
+   "d": 0.22,
+   "shake": 1.6,
+   "end": 27.58
+  },
+  {
+   "at": 27.58,
+   "shot": "evo8",
+   "in": 1.16,
+   "in_fx": "whipr",
+   "d": 0.24,
+   "gain": 0.76,
+   "end": 28.78
+  },
+  {
+   "at": 28.78,
+   "shot": "evo8",
+   "in": 2.36,
+   "in_fx": "flash",
+   "hit": true,
+   "force": 1.7,
+   "w": 1.0,
+   "gain": 0.76,
+   "end": 30.58
+  },
+  {
+   "at": 30.58,
+   "shot": "fpb8",
+   "in": 4.35,
+   "in_fx": "punch",
+   "hit": true,
+   "gain": 0.76,
+   "end": 31.18
+  },
+  {
+   "at": 31.18,
+   "shot": "n9_vail_close",
+   "in": 0.8,
+   "in_fx": "whip",
+   "d": 0.24,
+   "end": 33.58
+  },
+  {
+   "at": 33.58,
+   "shot": "evo7",
+   "in": 2.36,
+   "in_fx": "flash",
+   "hit": true,
+   "force": 1.3,
+   "gain": 0.76,
+   "end": 34.78
+  },
+  {
+   "at": 34.78,
+   "shot": "fpb7",
+   "in": 4.2,
+   "in_fx": "punch",
+   "hit": true,
+   "hits": [
+    0.6
+   ],
+   "gain": 0.76,
+   "end": 35.98
+  },
+  {
+   "at": 35.98,
+   "shot": "evo3",
+   "in": 2.36,
+   "in_fx": "flash",
+   "hit": true,
+   "force": 1.4,
+   "gain": 0.76,
+   "end": 37.18
+  },
+  {
+   "at": 37.18,
+   "shot": "fpb1",
+   "in": 4.2,
+   "in_fx": "punch",
+   "hit": true,
+   "hits": [
+    0.6
+   ],
+   "gain": 0.76,
+   "end": 38.38
+  },
+  {
+   "at": 38.38,
+   "shot": "evo4",
+   "in": 2.36,
+   "in_fx": "whipr",
+   "d": 0.2,
+   "hits": [
+    0.1
+   ],
+   "force": 1.2,
+   "gain": 0.76,
+   "end": 39.58
+  },
+  {
+   "at": 39.58,
+   "shot": "foreman",
+   "in": 0.9,
+   "in_fx": "whip",
+   "d": 0.22,
+   "end": 40.78
+  },
+  {
+   "at": 40.78,
+   "shot": "evo5",
+   "in": 2.36,
+   "in_fx": "punch",
+   "hit": true,
+   "gain": 0.76,
+   "end": 41.98
+  },
+  {
+   "at": 41.98,
+   "shot": "fpb3",
+   "in": 4.2,
+   "in_fx": "punch",
+   "hit": true,
+   "hits": [
+    0.6
+   ],
+   "gain": 0.72,
+   "end": 43.18
+  },
+  {
+   "at": 43.18,
+   "shot": "evo6",
+   "in": 2.36,
+   "in_fx": "flash",
+   "w": 0.6,
+   "hit": true,
+   "force": 1.2,
+   "gain": 0.76,
+   "end": 44.38
+  },
+  {
+   "at": 44.38,
+   "shot": "fpb4",
+   "in": 4.2,
+   "in_fx": "whip",
+   "hit": false,
+   "hits": [
+    0.6
+   ],
+   "d": 0.2,
+   "gain": 0.76,
+   "end": 45.58
+  },
+  {
+   "at": 45.58,
+   "shot": "evo2",
+   "in": 2.36,
+   "in_fx": "whipr",
+   "d": 0.2,
+   "hits": [
+    0.1
+   ],
+   "gain": 0.76,
+   "end": 46.78
+  },
+  {
+   "at": 46.78,
+   "shot": "evo1",
+   "in": 1.7599999999999998,
+   "in_fx": "whip",
+   "d": 0.2,
+   "hits": [
+    0.6
+   ],
+   "force": 1.4,
+   "gain": 0.76,
+   "end": 47.98
+  },
+  {
+   "at": 47.98,
+   "shot": "win_tree",
+   "in": 1.6,
+   "in_fx": "flash",
+   "w": 0.5,
+   "embers": 0,
+   "z1": 1.03,
+   "end": 50.38
+  },
+  {
+   "at": 50.38,
+   "shot": "win_sleigh",
+   "in": 3.2,
+   "in_fx": "fade",
+   "d": 0.6,
+   "embers": 0,
+   "z1": 1.03,
+   "end": 52.18
+  },
+  {
+   "at": 52.18,
+   "shot": "v9_street",
+   "in": 1.5,
+   "in_fx": "fade",
+   "d": 0.6,
+   "embers": 0,
+   "z1": 1.02,
+   "end": 54.58
+  },
+  {
+   "at": 54.58,
+   "shot": "v9_mayor",
+   "in": 3.0,
+   "in_fx": "fade",
+   "d": 0.4,
+   "embers": 0,
+   "z1": 1.04,
+   "end": 57.1
+  },
+  {
+   "at": 57.1,
+   "black": true,
+   "in_fx": "cut",
+   "embers": 0,
+   "end": 57.58
+  },
+  {
+   "at": 57.58,
+   "shot": "evo9",
+   "in": 2.36,
+   "in_fx": "flash",
+   "hit": true,
+   "force": 1.9,
+   "w": 1.2,
+   "gain": 0.72,
+   "end": 59.38
+  },
+  {
+   "at": 59.38,
+   "shot": "fpb9",
+   "in": 6.3,
+   "in_fx": "punch",
+   "hit": true,
+   "gain": 0.72,
+   "end": 59.98
+  },
+  {
+   "at": 59.98,
+   "shot": "aerial",
+   "in": 1.6,
+   "in_fx": "flash",
+   "d": 0.18,
+   "w": 0.6,
+   "end": 60.58
+  },
+  {
+   "at": 60.58,
+   "shot": "mine",
+   "in": 2.0,
+   "in_fx": "whip",
+   "d": 0.18,
+   "w": 0.6,
+   "end": 61.18
+  },
+  {
+   "at": 61.18,
+   "shot": "fire_light",
+   "in": 1.7,
+   "in_fx": "whipr",
+   "d": 0.18,
+   "w": 0.6,
+   "end": 61.78
+  },
+  {
+   "at": 61.78,
+   "shot": "v8_yard",
+   "in": 1.6,
+   "in_fx": "whip",
+   "d": 0.18,
+   "w": 0.6,
+   "end": 62.38
+  },
+  {
+   "at": 62.38,
+   "shot": "ch6_lamps",
+   "in": 2.4,
+   "in_fx": "whipr",
+   "d": 0.18,
+   "w": 0.6,
+   "end": 62.98
+  },
+  {
+   "at": 62.98,
+   "shot": "n9_brink",
+   "in": 4.6,
+   "in_fx": "whip",
+   "d": 0.18,
+   "w": 0.6,
+   "end": 63.58
+  },
+  {
+   "at": 63.58,
+   "shot": "v8_hall",
+   "in": 2.0,
+   "in_fx": "whipr",
+   "d": 0.18,
+   "w": 0.6,
+   "end": 64.18
+  },
+  {
+   "at": 64.18,
+   "shot": "v10_stair",
+   "in": 3.0,
+   "in_fx": "whipu",
+   "d": 0.18,
+   "w": 0.6,
+   "end": 64.78
+  },
+  {
+   "at": 64.78,
+   "shot": "v10_under",
+   "in": 2.25,
+   "in_fx": "flash",
+   "hit": true,
+   "force": 1.6,
+   "w": 0.8,
+   "end": 67.18
+  },
+  {
+   "at": 67.18,
+   "shot": "v10_boss",
+   "in": 0.5,
+   "in_fx": "burn",
+   "d": 0.4,
+   "end": 69.58
+  },
+  {
+   "at": 69.58,
+   "shot": "evo10",
+   "in": 1.7599999999999998,
+   "in_fx": "whip",
+   "d": 0.24,
+   "hits": [
+    0.6
+   ],
+   "gain": 0.72,
+   "end": 71.38
+  },
+  {
+   "at": 71.38,
+   "shot": "fpb10",
+   "in": 3.9,
+   "in_fx": "punch",
+   "hit": true,
+   "hits": [
+    0.6
+   ],
+   "gain": 0.72,
+   "end": 72.58
+  },
+  {
+   "at": 72.58,
+   "shot": "fp_ride",
+   "in": 1.35,
+   "in_fx": "whip",
+   "d": 0.22,
+   "hits": [
+    0.15
+   ],
+   "end": 73.78
+  },
+  {
+   "at": 73.78,
+   "shot": "win_colt",
+   "in": 1.5,
+   "in_fx": "burn",
+   "d": 0.4,
+   "embers": 0.1,
+   "end": 75.58
+  },
+  {
+   "at": 75.58,
+   "shot": "fpb2",
+   "in": 4.78,
+   "in_fx": "punch",
+   "d": 0.16,
+   "hit": true,
+   "w": 0.5,
+   "gain": 0.76,
+   "end": 76.18
+  },
+  {
+   "at": 76.18,
+   "shot": "undertaker",
+   "in": 3.9,
+   "in_fx": "whip",
+   "d": 0.16,
+   "hit": false,
+   "w": 0.5,
+   "end": 76.78
+  },
+  {
+   "at": 76.78,
+   "shot": "n9_fp",
+   "in": 4.3,
+   "in_fx": "punch",
+   "d": 0.16,
+   "hit": true,
+   "w": 0.5,
+   "end": 77.38
+  },
+  {
+   "at": 77.38,
+   "shot": "evo8",
+   "in": 2.7,
+   "in_fx": "punch",
+   "d": 0.16,
+   "hit": true,
+   "w": 0.5,
+   "gain": 0.76,
+   "end": 77.98
+  },
+  {
+   "at": 77.98,
+   "shot": "cantor_fork",
+   "in": 1.0,
+   "in_fx": "whipr",
+   "d": 0.16,
+   "hit": false,
+   "w": 0.5,
+   "end": 78.58
+  },
+  {
+   "at": 78.58,
+   "shot": "fpb9",
+   "in": 3.3,
+   "in_fx": "punch",
+   "d": 0.16,
+   "hit": true,
+   "w": 0.5,
+   "gain": 0.72,
+   "end": 79.18
+  },
+  {
+   "at": 79.18,
+   "shot": "rise_close",
+   "in": 1.5,
+   "in_fx": "flash",
+   "d": 0.16,
+   "hit": true,
+   "w": 0.5,
+   "end": 79.78
+  },
+  {
+   "at": 79.78,
+   "shot": "fpb5",
+   "in": 4.7,
+   "in_fx": "whip",
+   "d": 0.16,
+   "hit": false,
+   "w": 0.5,
+   "gain": 0.76,
+   "end": 80.38
+  },
+  {
+   "at": 80.38,
+   "shot": "evo3",
+   "in": 2.36,
+   "in_fx": "flash",
+   "w": 0.7,
+   "hit": true,
+   "force": 1.4,
+   "gain": 0.76,
+   "end": 80.68
+  },
+  {
+   "at": 80.68,
+   "shot": "fpb7",
+   "in": 4.75,
+   "in_fx": "flash",
+   "w": 0.7,
+   "hit": true,
+   "force": 1.4,
+   "gain": 0.76,
+   "end": 80.98
+  },
+  {
+   "at": 80.98,
+   "shot": "evo1",
+   "in": 2.36,
+   "in_fx": "flash",
+   "w": 0.7,
+   "hit": true,
+   "force": 1.4,
+   "gain": 0.76,
+   "end": 81.28
+  },
+  {
+   "at": 81.28,
+   "shot": "v10_under",
+   "in": 2.25,
+   "in_fx": "flash",
+   "w": 0.7,
+   "hit": true,
+   "force": 1.4,
+   "end": 81.58
+  },
+  {
+   "at": 81.58,
+   "black": true,
+   "in_fx": "flash",
+   "w": 1.5,
+   "hit": true,
+   "embers": 0.9,
+   "end": 88.6
+  },
+  {
+   "at": 88.6,
+   "black": true,
+   "in_fx": "flash",
+   "w": 1.6,
+   "embers": 0,
+   "end": 89.6
+  }
+ ],
+ "titles": [
+  {
+   "at": 9.58,
+   "for": 1.7,
+   "text": "DRAW",
+   "size": 150,
+   "slam": true,
+   "y": 880,
+   "back": 0.7
+  },
+  {
+   "at": 14.38,
+   "for": 1.7,
+   "text": "RIDE",
+   "size": 150,
+   "slam": true,
+   "y": 880,
+   "back": 0.7
+  },
+  {
+   "at": 19.18,
+   "for": 1.7,
+   "text": "HUNT",
+   "size": 150,
+   "slam": true,
+   "y": 880,
+   "back": 0.7
+  },
+  {
+   "at": 23.98,
+   "for": 1.7,
+   "text": "SURVIVE",
+   "size": 150,
+   "slam": true,
+   "y": 880,
+   "back": 0.7
+  },
+  {
+   "at": 28.95,
+   "for": 1.6,
+   "text": "TEN BOSSES",
+   "size": 132,
+   "slam": true,
+   "y": 880,
+   "back": 0.85
+  },
+  {
+   "at": 33.7,
+   "for": 1.65,
+   "text": "HURT THEM",
+   "size": 132,
+   "slam": true,
+   "y": 880,
+   "back": 0.85
+  },
+  {
+   "at": 36.1,
+   "for": 1.9,
+   "text": "THEY GET WORSE",
+   "size": 124,
+   "slam": true,
+   "y": 880,
+   "back": 0.85
+  },
+  {
+   "at": 59.98,
+   "for": 2.6,
+   "text": "TEN CHAPTERS",
+   "size": 132,
+   "slam": true,
+   "y": 880,
+   "back": 0.7
+  },
+  {
+   "at": 65.0,
+   "for": 1.9,
+   "text": "THE GREAT BELL",
+   "size": 116,
+   "slam": true,
+   "y": 880,
+   "back": 0.7
+  },
+  {
+   "at": 74.0,
+   "for": 1.5,
+   "text": "ONE REVOLVER",
+   "size": 132,
+   "slam": true,
+   "y": 880,
+   "back": 0.7
+  }
+ ],
+ "logo": {
+  "at": 81.58,
+  "off": 88.6,
+  "line": "PLAY IT TONIGHT.  IT IS FREE.",
+  "line2": "VERSION 2.1  ON ITCH.IO FOR WINDOWS"
+ },
+ "audio": [
+  [
+   "../tools/trailer/audio/score3.mp3",
+   0,
+   -1.0,
+   {
+    "bus": "music",
+    "for": 49.4,
+    "out": 1.0
+   }
+  ],
+  [
+   "sfx/red_hollow_wind_loop.wav",
+   0,
+   -13,
+   {
+    "for": 9.0,
+    "in": 1.0,
+    "out": 0.1
+   }
+  ],
+  [
+   "sfx/colt_ejector.wav",
+   0.06,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_round_insert.wav",
+   0.5,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_cylinder_click.wav",
+   0.6,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_ejector.wav",
+   0.68,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_round_insert.wav",
+   1.12,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_cylinder_click.wav",
+   1.22,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_ejector.wav",
+   1.3,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_round_insert.wav",
+   1.74,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_cylinder_click.wav",
+   1.84,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_ejector.wav",
+   1.92,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_round_insert.wav",
+   2.36,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_cylinder_click.wav",
+   2.46,
+   -5,
+   {}
+  ],
+  [
+   "sfx/colt_ejector.wav",
+   2.54,
+   -5,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/vo_bell.mp3",
+   0.55,
+   5,
+   {
+    "bus": "voice"
+   }
+  ],
+  [
+   "sfx/grave_rise.wav",
+   4.15,
+   -5,
+   {}
+  ],
+  [
+   "sfx/husk_groan_1.wav",
+   5.98,
+   -9,
+   {}
+  ],
+  [
+   "sfx/colt_hammer_cock.wav",
+   8.55,
+   2,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/vo_six.mp3",
+   5.95,
+   5,
+   {
+    "bus": "voice"
+   }
+  ],
+  [
+   "../tools/trailer/audio/riser2.mp3",
+   7.45,
+   -5
+  ],
+  [
+   "../tools/trailer/audio/impact.mp3",
+   9.56,
+   0
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   9.6,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   10.1,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   10.88,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   11.48,
+   -4,
+   {}
+  ],
+  [
+   "sfx/headshot_crack.ogg",
+   11.5,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   11.78,
+   -4
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   12.1,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   12.35,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   12.6,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   13.38,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   13.98,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/impact.mp3",
+   14.360000000000001,
+   0
+  ],
+  [
+   "sfx/horse_neigh.wav",
+   14.4,
+   -8,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   14.53,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   15.93,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   16.58,
+   -4
+  ],
+  [
+   "sfx/train_whistle.ogg",
+   17.95,
+   -6,
+   {
+    "for": 1.4,
+    "out": 0.4
+   }
+  ],
+  [
+   "../tools/trailer/audio/impact.mp3",
+   19.16,
+   0
+  ],
+  [
+   "../tools/trailer/audio/burn.mp3",
+   19.13,
+   7
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   20.18,
+   -4
+  ],
+  [
+   "../tools/trailer/audio/burn.mp3",
+   21.53,
+   7
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   22.88,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   23.58,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/impact.mp3",
+   23.96,
+   0
+  ],
+  [
+   "sfx/husk_attack.wav",
+   24.0,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   24.98,
+   -4
+  ],
+  [
+   "sfx/husk_groan_1.wav",
+   25.2,
+   -3,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   26.18,
+   -4
+  ],
+  [
+   "sfx/train_tunnel.ogg",
+   26.3,
+   -8,
+   {
+    "for": 1.4,
+    "out": 0.3
+   }
+  ],
+  [
+   "../tools/trailer/audio/riser.mp3",
+   26.6,
+   -3
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   27.38,
+   -4
+  ],
+  [
+   "sfx/boss_change.ogg",
+   27.58,
+   -3,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/impact.mp3",
+   28.78,
+   1
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   28.78,
+   -2,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   30.63,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   30.98,
+   -4
+  ],
+  [
+   "vo/vail_tickets.ogg",
+   31.3,
+   5,
+   {
+    "bus": "voice"
+   }
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   33.6,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   34.98,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   35.38,
+   -4,
+   {}
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   35.3,
+   -4,
+   {}
+  ],
+  [
+   "sfx/thunder.ogg",
+   36.0,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   37.38,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   37.78,
+   -4,
+   {}
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   37.7,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   38.18,
+   -4
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   38.4,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   39.38,
+   -4
+  ],
+  [
+   "sfx/foreman_roar.wav",
+   39.6,
+   -3,
+   {}
+  ],
+  [
+   "sfx/fork_shockwave.ogg",
+   40.78,
+   -9,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   42.18,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   42.58,
+   -4,
+   {}
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   42.5,
+   -4,
+   {}
+  ],
+  [
+   "sfx/thunder.ogg",
+   43.2,
+   -5,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   44.18,
+   -4
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   44.58,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   44.98,
+   -4,
+   {}
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   44.9,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   45.38,
+   -4
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   45.6,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   46.58,
+   -4
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   47.38,
+   -3,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/impact.mp3",
+   47.98,
+   -1
+  ],
+  [
+   "saltwell_waltz.ogg",
+   48.6,
+   -11,
+   {
+    "bus": "music",
+    "from": 1.0,
+    "for": 8.5,
+    "in": 0.8,
+    "out": 0.08
+   }
+  ],
+  [
+   "sfx/red_hollow_wind_loop.wav",
+   47.98,
+   -15,
+   {
+    "for": 9.1,
+    "in": 0.4,
+    "out": 0.1
+   }
+  ],
+  [
+   "vo/may_6.ogg",
+   54.75,
+   5,
+   {
+    "bus": "voice"
+   }
+  ],
+  [
+   "../tools/trailer/audio/score3.mp3",
+   57.3,
+   -1.0,
+   {
+    "bus": "music",
+    "from": 57.3,
+    "for": 25.2,
+    "in": 0.02,
+    "out": 0.6
+   }
+  ],
+  [
+   "../tools/trailer/audio/impact.mp3",
+   57.58,
+   2
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   57.58,
+   0,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   59.42,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/impact.mp3",
+   59.959999999999994,
+   0
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   60.38,
+   -4
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   60.98,
+   -4
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   61.58,
+   -4
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   62.18,
+   -4
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   62.78,
+   -4
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   63.38,
+   -4
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   63.98,
+   -4
+  ],
+  [
+   "../tools/trailer/audio/impact.mp3",
+   64.78,
+   1
+  ],
+  [
+   "sfx/great_toll.ogg",
+   64.78,
+   0,
+   {
+    "for": 5,
+    "out": 2
+   }
+  ],
+  [
+   "../tools/trailer/audio/burn.mp3",
+   67.13,
+   7
+  ],
+  [
+   "vo/bw_summon.ogg",
+   67.3,
+   4,
+   {
+    "bus": "voice",
+    "room": 1
+   }
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   69.38,
+   -4
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   70.18,
+   -1,
+   {}
+  ],
+  [
+   "sfx/fire_pillar.ogg",
+   71.9,
+   -3,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   72.38,
+   -4
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   72.73,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/burn.mp3",
+   73.73,
+   7
+  ],
+  [
+   "../tools/trailer/audio/impact.mp3",
+   75.58,
+   -1
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   75.62,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   75.88,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   75.98,
+   -4
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   76.82,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   77.08,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   77.78,
+   -4
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   78.62,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   78.88,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/whoosh.mp3",
+   79.58,
+   -4
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   79.82,
+   -4,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   80.08,
+   -4,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/riser.mp3",
+   78.4,
+   0
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   80.38,
+   -3,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   80.68,
+   -3,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   80.98,
+   -3,
+   {}
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   81.28,
+   -3,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/impact.mp3",
+   81.58,
+   3
+  ],
+  [
+   "sfx/great_toll.ogg",
+   81.58,
+   3,
+   {
+    "for": 7.0,
+    "out": 3
+   }
+  ],
+  [
+   "sfx/fire_ignite.wav",
+   81.65,
+   -5,
+   {}
+  ],
+  [
+   "../tools/trailer/audio/vo_ride.mp3",
+   84.7,
+   6,
+   {
+    "bus": "voice"
+   }
+  ],
+  [
+   "sfx/revolver_shot.wav",
+   88.6,
+   -4,
+   {}
+  ]
+ ]
+}

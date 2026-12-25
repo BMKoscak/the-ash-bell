@@ -22,29 +22,33 @@ void vertex() {
 
 void fragment() {
 	float slope = 1.0 - clamp(normalize(wn).y, 0.0, 1.0);
-	float cliff = smoothstep(0.16, 0.42, slope);
+	float cliff = smoothstep(0.10, 0.30, slope);
 	vec2 p = wpos.xz;
 	// Rock faces take their pattern from the side, or it would smear down them.
-	float flank = smoothstep(-0.2, 0.2, abs(wn.x) - abs(wn.z));
+	vec3 w = pow(abs(normalize(wn)), vec3(5.0));
+	w /= w.x + w.y + w.z;
 	vec2 uv = p / 2.5;
 	vec2 uvr = p / 5.0;
-	// Every projection is read whole and then mixed: switching from one to another pixel by pixel tears.
-	float steep = smoothstep(0.35, 0.65, cliff);
-	vec3 rock = mix(texture(albedo_r, uvr).rgb, mix(texture(albedo_r, wpos.xy / 5.0).rgb, texture(albedo_r, wpos.zy / 5.0).rgb, flank), steep);
-	vec3 rock_n = mix(texture(normal_r, uvr).rgb, mix(texture(normal_r, wpos.xy / 5.0).rgb, texture(normal_r, wpos.zy / 5.0).rgb, flank), steep);
+	vec3 rock = texture(albedo_r, uvr).rgb * w.y + texture(albedo_r, wpos.xy / 5.0).rgb * w.z + texture(albedo_r, wpos.zy / 5.0).rgb * w.x;
+	// Bumps are laid on in world space, each from its own side: the mesh has no tangents to hang them on.
+	vec2 ty = texture(normal_r, uvr).xy * 2.0 - 1.0;
+	vec2 tz = texture(normal_r, wpos.xy / 5.0).xy * 2.0 - 1.0;
+	vec2 tx = texture(normal_r, wpos.zy / 5.0).xy * 2.0 - 1.0;
+	vec3 rock_b = vec3(ty.x, 0.0, ty.y) * w.y + vec3(tz.x, tz.y, 0.0) * w.z + vec3(0.0, tx.y, tx.x) * w.x;
+	vec2 ta = texture(normal_a, uv).xy * 2.0 - 1.0;
 	float n1 = texture(macro_noise, p * 0.006).r;
 	float n2 = texture(macro_noise, p * 0.021 + 0.4).r;
 	float n3 = texture(macro_noise, p * vec2(0.09, 0.03) + 0.2).r;
 	vec3 col = mix(texture(albedo_a, uv).rgb, rock, max(cliff, smoothstep(0.55, 0.75, n1) * 0.7));
-	vec3 nrm = mix(texture(normal_a, uv).rgb, rock_n, cliff);
+	vec3 bump = mix(vec3(ta.x, 0.0, ta.y), rock_b, cliff);
 	float grit = dot(col, vec3(0.333));
 	float lying = smoothstep(0.30, 0.52, n2 * 0.45 + n3 * 0.40 + snow * 0.38 - slope * 1.15 - grit * 0.25) * snow * 0.96;
 	// Blown thin where the ballast begins, so the bed has no ruled edge.
 	lying *= smoothstep(2.7, 5.2, abs(wpos.x) + (n3 - 0.5) * 3.0 + (grit - 0.35) * 1.6);
 	vec3 white = mix(snow_shade, snow_light, smoothstep(0.25, 0.75, n3));
 	ALBEDO = mix(col * mix(1.0, 0.7, snow), white, lying);
-	NORMAL_MAP = mix(nrm, vec3(0.5 + (n3 - 0.5) * 0.25, 0.5 + (n2 - 0.5) * 0.2, 1.0), lying * 0.8);
-	NORMAL_MAP_DEPTH = 1.1;
+	bump = mix(bump, vec3((n3 - 0.5) * 0.25, 0.0, (n2 - 0.5) * 0.2), lying * 0.8);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(normalize(wn) + bump * 1.0), 0.0)).xyz);
 	ROUGHNESS = mix(0.95, 0.58, lying);
 	SPECULAR = 0.35;
 }

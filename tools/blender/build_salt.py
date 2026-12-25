@@ -58,6 +58,7 @@ def _(B):
         B.box((s * 3.9, 0, 4.35), (.12, .12, 1.4), M_POST, rot=Rm(s * .78, "Y"))
     B.box((0, 0, 5.05), (9.6, .2, .24), M_POST); B.box((0, 0, 5.95), (6.4, .08, 1.35), M_CREAMP); [B.box((0, 0, z), (6.6, .14, .09), M_POST) for z in (5.27, 6.65)]
     letters(B, "SALTWELL", (0, -.045, 6.10), .78, M_INK, STAND, .012); letters(B, "POPULATION 206", (0, -.045, 5.49), .27, M_INK, STAND, .01)
+    BACK = Matrix.Rotation(math.pi, 3, "Z") @ STAND; letters(B, "COME BACK SOON", (0, .045, 5.86), .56, M_INK, BACK, .012)
     B.box((0, 0, 6.78), (6.9, .36, .05), M_POST)
 
 
@@ -95,15 +96,18 @@ for k, (rx, ry, h) in enumerate(((3.4, 2.2, .85), (1.6, 1.2, .5), (5.2, 3.6, 1.7
 def crystal(B, at, h, r, tilt, mat, seed):
     R3 = Matrix.Rotation(tilt[0], 3, "X") @ Matrix.Rotation(tilt[1], 3, "Y") @ Matrix.Rotation(seed, 3, "Z"); o = Vector(at)
     lo, hi = [], []
-    for k in range(4): a = math.tau * k / 4; lo.append(o + R3 @ Vector((math.cos(a) * r, math.sin(a) * r, -.1))); hi.append(o + R3 @ Vector((math.cos(a) * r * .92, math.sin(a) * r * .92, h)))
-    for k in range(4): B.quad([lo[k], lo[(k + 1) % 4], hi[(k + 1) % 4], hi[k]], [(0, 0), (r * 2, 0), (r * 2, h), (0, h)], mat)
-    B.quad(hi, [(0, 0), (r, 0), (r, r), (0, r)], mat)
+    # A six-sided blade, one pair of faces wide, cut to an off-centre chisel point.
+    r *= .72; h *= 1.35; S = 6; tip = o + R3 @ Vector((r * .22, -r * .12, h + r * 1.5))
+    for k in range(S): a = math.tau * k / S; x, y = math.cos(a) * r * 1.25, math.sin(a) * r * .8; lo.append(o + R3 @ Vector((x, y, -.1))); hi.append(o + R3 @ Vector((x * .9, y * .9, h - (r * .5 if k in (1, 2) else 0) + (r * .25 if k == 4 else 0))))
+    for k in range(S):
+        n = (k + 1) % S
+        B.quad([lo[k], lo[n], hi[n], hi[k]], [(0, 0), (r * 1.2, 0), (r * 1.2, h), (0, h)], mat); B.quad([hi[k], hi[n], tip], [(0, 0), (r, 0), (r * .5, r * 1.5)], mat)
 
 
 @piece("salt_crystals")
 def _(B):
     rnd = __import__("random").Random(5)
-    for k in range(34):
+    for k in range(46):
         a, d = rnd.uniform(0, math.tau), rnd.uniform(0, .75) ** .8; s = 1.2 - d
         crystal(B, (math.cos(a) * d, math.sin(a) * d * .8, 0), rnd.uniform(.12, .62) * s, rnd.uniform(.05, .17) * s, (-math.sin(a) * d * .7 + rnd.uniform(-.2, .2), math.cos(a) * d * .7 + rnd.uniform(-.2, .2)), M_SALT, rnd.uniform(0, 1.5))
 

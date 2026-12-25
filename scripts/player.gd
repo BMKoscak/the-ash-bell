@@ -104,6 +104,7 @@ var _collider: CollisionShape3D
 
 func set_mount(h: Node3D) -> void:
 	mount = h
+	process_physics_priority = 10 if h else 0   # sit where the horse is now, not where it was a tick ago
 	velocity = Vector3.ZERO
 	if _collider:
 		_collider.disabled = h != null
@@ -566,6 +567,12 @@ func _enemy_near(radius: float) -> bool:
 			return true
 	return false
 
+## Cartridges lying about: how many there are goes by the difficulty. Returns what was picked up.
+func find_cartridges(amount: int) -> int:
+	amount = maxi(1, roundi(amount * Settings.by_difficulty(Settings.CARTRIDGES)))
+	add_reserve(amount)
+	return amount
+
 func add_reserve(amount: int) -> void:
 	reserve_ammo += amount
 	ammo_changed.emit(clip_ammo, reserve_ammo)
@@ -573,6 +580,8 @@ func add_reserve(amount: int) -> void:
 func take_damage(amount: int) -> void:
 	if hurt_cooldown > 0.0 or health <= 0:
 		return
+	if amount < 900:      # a fall under the wheels is a fall under the wheels
+		amount = maxi(1, roundi(amount * Settings.by_difficulty(Settings.DAMAGE_TAKEN)))
 	hurt_cooldown = 0.65
 	drink_left = 0.0     # a blow knocks the bottle down; the tonic itself is not lost
 	tonics_changed.emit(tonics, 0.0)

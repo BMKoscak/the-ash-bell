@@ -182,7 +182,10 @@ static func _fire_barrel(main: Node, parent: Node3D, pos: Vector3) -> void:
 	coal.albedo_color = Color(0.1, 0.03, 0.01)
 	coal.emission_enabled = true
 	coal.emission = Color(1.0, 0.35, 0.08)
-	coal.emission_energy_multiplier = 4.0
+	coal.emission_energy_multiplier = 6.0
+	coal.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	coal.emission_texture = Vfx.noise_tex()   # a bed of coals, some of them out
+	coal.uv1_scale = Vector3.ONE * 3.0
 	glow.material_override = coal
 	glow.position.y = 0.78
 	root.add_child(glow)

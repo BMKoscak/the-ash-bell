@@ -64,6 +64,7 @@ func _ready() -> void:
 	body.add_child(_desc)
 
 	_pages.append(_page(page_holder, [
+		["choice", "Difficulty", "difficulty", Settings.DIFFICULTY_NAMES, "Story: softer, slower blows and plenty of cartridges. Tense: the way it was made. Grim: harder, quicker blows and little brass. Change it whenever you like."],
 		["slider", "Mouse sensitivity", "mouse_sensitivity", 0.2, 3.0, 0.05, "How far the view turns for each movement of the mouse."],
 		["toggle", "Invert vertical look", "invert_y", "Push the mouse forward to look down."],
 		["slider", "Field of view", "fov", 65.0, 100.0, 1.0, "Wider shows more of the street; narrower feels closer and more cinematic."],

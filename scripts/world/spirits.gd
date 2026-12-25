@@ -317,7 +317,7 @@ func _tell(id: String) -> void:
 			if stream:
 				_voice.stream = stream
 				_voice.play()
-			hud.show_message(String(TEXT[line]), dur + 0.4))
+			hud.show_line(String(TEXT[line]), dur + 0.4))
 		t += dur + 0.7
 	get_tree().create_timer(t).timeout.connect(func() -> void: _finish(id))
 

@@ -491,7 +491,7 @@ def choir_roll():
     return group("choir_roll", parts)
 
 
-M_WAX = flat("church_wax", (0.86, 0.80, 0.66), 0.5)
+M_WAX = flat("church_wax", (0.62, 0.54, 0.40), 0.5)
 M_WICK = flat("burnt_wick", (0.03, 0.025, 0.02), 0.9)
 
 

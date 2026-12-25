@@ -50,7 +50,6 @@ func _process(delta: float) -> void:
 			return
 		main.hud.show_message("A bottle of Wren's bitters. Press [T] to drink.", 3.0)
 	else:
-		main.player.add_reserve(amount)
-		main.hud.show_message("%d rounds." % amount, 1.4)
+		main.hud.show_message("%d rounds." % main.player.find_cartridges(amount), 1.4)
 	main.play_sfx_at(main.AMMO_PICKUP_SFX, global_position + Vector3(0, 0.6, 0), -4.0)
 	queue_free()

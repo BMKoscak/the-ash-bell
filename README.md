@@ -17,7 +17,7 @@
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/download%20free-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Download The Ash Bell free on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Made with Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows PC">
-  <img src="https://img.shields.io/badge/version-2.0.0-c8592a?style=for-the-badge" alt="Version 2.0.0">
+  <img src="https://img.shields.io/badge/version-2.1.0-c8592a?style=for-the-badge" alt="Version 2.1.0">
   <img src="https://img.shields.io/badge/genre-weird%20west%20horror%20FPS-5a2a1a?style=for-the-badge" alt="Genre: weird west horror FPS">
 </p>
 
@@ -28,15 +28,16 @@
 <p align="center">
   <b>The Ash Bell</b> is a free <b>first-person occult Western horror shooter</b> for Windows by <b>Blind Dragon Studios</b>.<br>
   Ten story chapters · ten evolving boss fights · a haunted train · an open desert frontier · one Colt.<br>
-  <b>Version 2.0 finishes the story.</b>
+  <b>The story is finished, and version 2.1 makes it look and run better.</b>
 </p>
 
 <p align="center">
-  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 2.0 gameplay trailer" width="80%"></a><br>
-  <sub>▶ The 2.0 trailer. Every shot was recorded in the game, with the game's own voices and sound. It doesn't show the ending.</sub>
+  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 2.1 gameplay trailer" width="80%"></a><br>
+  <sub>▶ The new trailer, ninety seconds. Every shot was recorded in the game, with the game's own voices and sound. It doesn't show the ending.</sub>
 </p>
 
 <p align="center">
+  <a href="#new-in-21">New in 2.1</a> ·
   <a href="#new-in-20">New in 2.0</a> ·
   <a href="#the-story">Story</a> ·
   <a href="#ten-bosses">Bosses</a> ·
@@ -48,6 +49,29 @@
 </p>
 
 ---
+
+## New in 2.1
+
+Version 2.1 fixes what players ran into in 2.0, then goes over the whole game again.
+
+- **A new game starts clean.** Keepsakes, keys, survey pages and side jobs come back when you start the story over, and so do the lines that go with them. The Colt you upgraded can come along.
+- **Lines no longer talk over each other.** Hints wait until whoever is speaking has finished.
+- **Reading a Christmas keepsake no longer locks the mouse.**
+- **Choose how hard the night is.** Story, Tense or Grim sets how hard the dead hit, how soon they strike and how many cartridges you find. Tense is the game as it was made, and you can switch whenever you like.
+- **Riding is smooth.** The horse's back no longer jumps up through the camera on rough ground, and you can shoot from the saddle without losing sight of anything.
+- **Hits look like hits.** The dead split along hot cracks when a round goes in, and muzzle sparks fly the way they should.
+- **Snow that looks like snow.** It drifts, catches the light and holds hoofprints, on Main Street and out on the frontier.
+- **New surfaces.** Rusted iron, brass, rope, paper, salt crystals, the rock cuttings along the railway, the coal in Number Nine's tender and the rockfall under the chapel were all rebuilt or textured again.
+- **The Colt sits in the light around it**, so it no longer glows in dark rooms.
+- **Faster.** Ultra runs about 45% quicker in a snowbound Red Hollow, and High holds 60 FPS at 1080p on an RTX 3060 Ti.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/media/fp_ride_snow.jpg" alt="Shooting from the saddle at a gallop across the snowbound frontier in The Ash Bell 2.1"></td>
+    <td width="33%"><img src="docs/media/fp_smelter.jpg" alt="First-person fight against the Smelter beside a channel of molten metal"></td>
+    <td width="33%"><img src="docs/media/fp_undertaker.jpg" alt="The Undertaker's blue fire races down Main Street toward the player's Colt"></td>
+  </tr>
+</table>
 
 ## New in 2.0
 
@@ -208,7 +232,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 ## Download and play
 
-**The Ash Bell is free.** **Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-2.0.0-Setup.exe`). Our own setup app, not a Windows wizard: pick a folder or keep the default, choose shortcuts, and play. It installs per user with no administrator prompt, registers in Windows *Apps*, and brings its own uninstaller. The plain game folder is also available through the itch.io app.
+**The Ash Bell is free.** **Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-2.1.0-Setup.exe`). Our own setup app, not a Windows wizard: pick a folder or keep the default, choose shortcuts, and play. It installs per user with no administrator prompt, registers in Windows *Apps*, and brings its own uninstaller. The plain game folder is also available through the itch.io app.
 
 <p align="center">
   <img src="docs/media/installer_welcome.jpg" alt="The Ash Bell custom installer: welcome screen" width="32%">
@@ -240,7 +264,7 @@ Every boss telegraphs its attacks. A well-timed parry staggers them and deals he
    git clone https://github.com/BMKoscak/the-ash-bell.git
    ```
 3. Open `project.godot` in Godot and press <kbd>F5</kbd>, or export with the included **Windows Desktop** preset.
-4. To build the installer, export to `../ashbell_build/windows/` and run `bash tools/installer/custom/build.sh 2.0.0`. It compiles the setup app (C#, using the .NET Framework 4 compiler that ships with Windows), bakes in the art, fonts and theme, and appends the game as a payload.
+4. To build the installer, export to `../ashbell_build/windows/` and run `bash tools/installer/custom/build.sh 2.1.0`. It compiles the setup app (C#, using the .NET Framework 4 compiler that ships with Windows), bakes in the art, fonts and theme, and appends the game as a payload.
 
 <details>
 <summary><b>Project layout</b></summary>
@@ -289,7 +313,7 @@ Made by **Blind Dragon Studios** in Godot 4.8.
 <details><summary><b>Is The Ash Bell free?</b></summary>Yes. Download it free on <a href="https://blind-dragon-studios.itch.io/the-ash-bell">itch.io</a>; you can pay what you want if you'd like to support the studio.</details>
 <details><summary><b>What kind of game is it?</b></summary>A story-driven, first-person weird-west horror shooter: a revolver, the risen dead, living cultists, a haunted train, boss fights, and an open desert basin to ride and explore between chapters.</details>
 <details><summary><b>How long is it?</b></summary>Ten chapters, start to finish, plus side jobs, bounties, collectibles and the desert spirits. <a href="docs/STORY.md">The story page</a> covers the world and the chapters without telling you how it ends.</details>
-<details><summary><b>Is the story finished?</b></summary>Yes. Version 2.0 has all ten chapters and the ending.</details>
+<details><summary><b>Is the story finished?</b></summary>Yes. All ten chapters and the ending have been in the game since version 2.0.</details>
 <details><summary><b>Can I play the Christmas event after January?</b></summary>Yes. Set <i>The Long Night</i> to <i>Always</i> in Settings and the snow stays.</details>
 <details><summary><b>What engine is it made in?</b></summary>Godot 4.8, with the source in this repository.</details>
 

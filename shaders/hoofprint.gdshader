@@ -27,10 +27,11 @@ void fragment() {
 	vec3 n = normalize(vec3(-g.x * 0.16, g.y * 0.16, 1.0));
 	NORMAL_MAP = n * 0.5 + 0.5;
 	float pressed = clamp(-h, 0.0, 1.0);
-	float raised = clamp(h * 2.5, 0.0, 1.0);
+	float raised = clamp(h * 2.0, 0.0, 1.0);
 	ALBEDO = mix(vec3(0.115, 0.075, 0.055), vec3(0.34, 0.40, 0.52), snow);
 	ALBEDO = mix(ALBEDO, mix(vec3(0.36, 0.25, 0.18), vec3(0.88, 0.92, 0.97), snow), raised);
 	ROUGHNESS = 0.95;
-	float edge = 1.0 - smoothstep(0.75, 1.0, length(q));
-	ALPHA = max(pressed * 0.72, raised * 0.5) * edge * worn;
+	float edge = 1.0 - smoothstep(0.55, 0.95, length(q));
+	// The lip only shows on the side the light picks out; drawn all round it is a stamped ring.
+	ALPHA = max(pressed * mix(0.72, 0.62, snow), raised * 0.16) * edge * worn;
 }

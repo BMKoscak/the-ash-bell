@@ -5,6 +5,17 @@ signal changed
 
 const PATH := "user://settings.cfg"
 
+## How hard the dead hit, how long they wind up, and how much brass is lying about. Tense is the game as designed.
+const DIFFICULTY_NAMES := ["Story", "Tense", "Grim"]
+const DIFFICULTY_TEXT := [
+	"For the tale. Blows land softer and slower, and cartridges are easy to find.",
+	"The way it was made. Every round counts and every blow hurts.",
+	"The dead hit harder and strike sooner, and there is little brass to go round.",
+]
+const DAMAGE_TAKEN := [0.55, 1.0, 1.4]
+const WINDUP := [1.3, 1.0, 0.86]
+const CARTRIDGES := [1.5, 1.0, 0.7]
+
 const QUALITY_NAMES := ["Low", "Medium", "High", "Ultra"]
 
 var data := {
@@ -30,6 +41,7 @@ var data := {
 	"subtitle_size": 1,
 	"hud_size": 1,
 	"show_hints": true,
+	"difficulty": 1,
 	"winter": 0,     # The Long Night: 0 by the calendar, 1 always, 2 never
 }
 
@@ -42,6 +54,11 @@ func _ready() -> void:
 
 func get_value(key: String):
 	return data.get(key)
+
+
+## The value for the chosen difficulty out of one of the three-step tables above.
+func by_difficulty(table: Array) -> float:
+	return table[clampi(int(data.difficulty), 0, 2)]
 
 
 func set_value(key: String, value) -> void:
@@ -85,21 +102,22 @@ func apply() -> void:
 	vp.scaling_3d_scale = data.render_scale
 	var q := clampi(int(data.quality), 0, 3)
 	# Shadows: tuned so Medium stays fast on mid-range hardware (i7-6700 / RTX 3060 Ti).
-	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][q], true)
-	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 8192][q]
-	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 2, 5][q])
-	RenderingServer.positional_soft_shadow_filter_set_quality([1, 1, 2, 4][q])
+	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 6144][q], true)
+	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 4096][q]
+	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 2, 3][q])
+	RenderingServer.positional_soft_shadow_filter_set_quality([1, 1, 2, 3][q])
 	# Anti-aliasing: FXAA on Low, temporal AA from Medium up (FSR2 brings its own).
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.use_taa = q >= 1 and vp.scaling_3d_mode != Viewport.SCALING_3D_MODE_FSR2
 	vp.use_debanding = true
-	vp.mesh_lod_threshold = [4.0, 2.0, 1.0, 0.5][q]
+	vp.mesh_lod_threshold = [4.0, 2.0, 1.0, 0.8][q]
 	# Screen-space effects and global illumination detail.
-	RenderingServer.environment_set_ssao_quality([0, 1, 2, 3][q], q < 2, 0.5, 2, 50.0, 300.0)
-	RenderingServer.environment_set_ssil_quality([0, 1, 2, 3][q], q < 3, 0.5, 4, 50.0, 300.0)
-	RenderingServer.gi_set_use_half_resolution(q < 3)
-	RenderingServer.environment_set_sdfgi_ray_count([0, 0, 1, 4][q])
-	RenderingServer.environment_set_volumetric_fog_volume_size([64, 64, 112, 176][q], [48, 48, 72, 128][q])
+	# Half size on every setting: the softening afterwards hides the difference and Ultra keeps 60 frames.
+	RenderingServer.environment_set_ssao_quality([0, 1, 2, 3][q], true, 0.5, 2, 50.0, 300.0)
+	RenderingServer.environment_set_ssil_quality([0, 1, 2, 2][q], true, 0.5, 4, 50.0, 300.0)
+	RenderingServer.gi_set_use_half_resolution(true)
+	RenderingServer.environment_set_sdfgi_ray_count([0, 0, 1, 2][q])
+	RenderingServer.environment_set_volumetric_fog_volume_size([64, 64, 112, 128][q], [48, 48, 72, 96][q])
 	RenderingServer.environment_set_volumetric_fog_filter_active(q >= 2)
 	# Apply live environment/camera/sun updates to the current scene if present.
 	var cs := get_tree().current_scene
@@ -124,7 +142,7 @@ func apply_directional_light(sun: DirectionalLight3D) -> void:
 	else:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_blend_splits = true
-		sun.directional_shadow_max_distance = 140.0
+		sun.directional_shadow_max_distance = 100.0
 
 
 func apply_camera_attributes(ca: CameraAttributes) -> void:
@@ -152,7 +170,7 @@ func apply_environment(env: Environment) -> void:
 		env.sdfgi_cascades = 6 if q >= 3 else 4
 		env.sdfgi_use_occlusion = true
 	if env.ssr_enabled:
-		env.ssr_max_steps = 96 if q >= 3 else 36
+		env.ssr_max_steps = 56 if q >= 3 else 36
 	# Volumetric fog restores sunset/dusk haze and light shafts; Medium uses a fast 64x64x48 grid.
 	env.volumetric_fog_enabled = q >= 1 and env.has_meta("wants_volumetric_fog")
 	env.glow_enabled = true

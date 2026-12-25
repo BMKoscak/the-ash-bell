@@ -16,6 +16,8 @@ uniform float grain = 0.035;
 uniform vec2 blur_dir = vec2(0.0);
 uniform float hurt = 0.0;
 
+const vec2 SCREEN_LO = vec2(0.0012, 0.0021);   // two pixels at 1080p
+
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
@@ -24,7 +26,9 @@ vec3 sample_fringe(vec2 uv) {
 	vec2 c = uv - 0.5;
 	float d = dot(c, c);
 	vec2 off = c * d * fringe * 8.0;
-	return vec3(texture(screen_tex, uv + off).r, texture(screen_tex, uv).g, texture(screen_tex, uv - off).b);
+	// Past the edge there is nothing to read: without this a coloured line runs down the side of the frame.
+	vec2 lo = SCREEN_LO, hi = vec2(1.0) - SCREEN_LO;
+	return vec3(texture(screen_tex, clamp(uv + off, lo, hi)).r, texture(screen_tex, uv).g, texture(screen_tex, clamp(uv - off, lo, hi)).b);
 }
 
 void fragment() {
@@ -36,7 +40,7 @@ void fragment() {
 		vec3 acc = vec3(0.0);
 		float j = hash(uv * vec2(911.3, 1713.7) + fract(TIME * 3.7));
 		for (int i = 0; i < 12; i++) {
-			acc += texture(screen_tex, uv + blur_dir * ((float(i) + j) / 12.0 - 0.5)).rgb;
+			acc += texture(screen_tex, clamp(uv + blur_dir * ((float(i) + j) / 12.0 - 0.5), SCREEN_LO, vec2(1.0) - SCREEN_LO)).rgb;
 		}
 		col = acc / 12.0;
 	}

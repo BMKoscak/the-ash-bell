@@ -34,7 +34,7 @@ M_TIE = pbr("tie_wood", "old_wood_floor", (.34, .28, .24), .5)
 M_RAIL = pbr("rail_iron", "metal_plate_02", (.36, .30, .27), .6, .8)
 M_BEAM = pbr("trestle_timber", "planks_brown_10", (.52, .45, .40), .5)
 M_BRICK = pbr("tunnel_stone", "red_sandstone_wall", (.62, .54, .50), .5)
-M_COALB = pbr("coal_heap", "rocks_ground_05", (.10, .10, .11), .1)
+M_COALB = pbr("coal_heap", "rocks_ground_05", (.05, .05, .055), .1); M_LUMP = pbr("coal_lump", "rock_face_03", (.13, .13, .15), .1)
 M_AMBERG = flat("amber_glass", (.8, .42, .12), .15, 0, (1.0, .48, .14), 1.1)
 M_REDG = flat("signal_glass_red", (.8, .03, .02), .1, 0, (1.0, .05, .02), 5.0)
 M_LAMPG = flat("lamp_glass", (.95, .75, .45), .15, 0, (1.0, .62, .28), 3.2)
@@ -514,9 +514,20 @@ def _(B):
             for j in range(nv):
                 q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)]
                 B.quad(q[::s], [(v.x * 1.1, v.y * 1.1) for v in q][::s], M_COALB)
+        # The heap itself is only what shows between them: coal is lumps, split along flat faces.
+        def lump(c, r):
+            rot = Rm(R.uniform(0, 6.3), "Z") @ Rm(R.uniform(-1, 1), "X") @ Rm(R.uniform(-1, 1), "Y")
+            t = [c + rot @ Vector((x * r * R.uniform(.55, 1.15), y * r * R.uniform(.55, 1.25), z * r * R.uniform(.45, .95))) for z in (-1, 1) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            o = R.random() * 3
+            for f in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)): B.quad([t[a] for a in f], [(o, o), (o + r * 1.5, o), (o + r * 1.5, o + r * 1.5), (o, o + r * 1.5)], M_LUMP)
+        for i in range(1, nu):
+            for j in range(nv + 1):
+                if R.random() < .12: continue
+                c = (p(i, j) + p(i, min(j + 1, nv))) / 2; c.z += .01; c.x += R.uniform(-.03, .03); c.y += R.uniform(-.05, .05)
+                lump(c, R.choice((.045, .055, .065, .08, .10)))
         for k in range(26):       # lumps spilled along the path
             c = Vector((s * (.36 + .22 * R.random()), R.uniform(-H, H), .02)); r = R.uniform(.03, .08)
-            B.box(c, (r, r * 1.3, r), M_COALB, rot=Rm(R.random() * 3, "Z") @ Rm(R.random(), "X"), rough=.02, seed=k)
+            lump(c, r * .6)
     lathe(B, [(.3, 1.27), (.3, 1.34), (.33, 1.35), (.33, 1.38), (0, 1.42)], (-1.1, -H + .5, 0), M_IRONB, 24)
 
 
@@ -863,7 +874,9 @@ def _(B):
     # Shelter: back wall, two ends, shingled roof on posts, a bench, the station board.
     W = Wall((6.25, -3.2, 0), (0, 1, 0))
     for k in range(17): B.box((6.2, 0, .08 + k * .155), (.05, 6.4, .15), PAINTS["bone"], uv_off=(k * .2, k / 14))
+    B.box((6.235, 0, 1.33), (.02, 6.4, 2.66), M_TRIM_DARK)      # tarred sheathing: no daylight between the boards
     for sy in (1, -1):
+        B.box((5.5, sy * 3.215, 1.33), (1.4, .02, 2.66), M_TRIM_DARK)
         for k in range(17): B.box((5.5, sy * 3.18, .08 + k * .155), (1.4, .05, .15), PAINTS["bone"], uv_off=(k * .3, k / 14))
         B.box((4.82, sy * 3.18, 1.35), (.12, .12, 2.7), M_TRIM_DARK); B.box((4.0, sy * 3.1, 1.3), (.13, .13, 2.6), M_TRIM_DARK)
         B.box((4.0, sy * 2.75, 2.3), (.09, .9, .09), M_TRIM_DARK, rot=Rm(sy * .8, "X"))

@@ -99,7 +99,7 @@ var base_boss_glow_energy := 0.0
 var warning_ring: MeshInstance3D
 var warning_material: StandardMaterial3D
 var character_meshes: Array[MeshInstance3D] = []
-var hurt_overlay: StandardMaterial3D
+static var hurt_overlay: ShaderMaterial
 var _hurt_flash_id := 0
 var cinder_overlay: ShaderMaterial
 var anim: AnimationPlayer
@@ -231,6 +231,7 @@ func _ready() -> void:
 			approach_speed = 1.3
 		"thrower":
 			_specials = ["throw"]
+	windup_duration *= Settings.by_difficulty(Settings.WINDUP)
 	max_health = health
 	_special_cd = _rng.randf_range(2.0, 4.5)
 	_path_t = _rng.randf_range(0.0, 0.5)
@@ -715,13 +716,8 @@ func _flash_hurt() -> void:
 	if character_meshes.is_empty():
 		return
 	if hurt_overlay == null:
-		hurt_overlay = StandardMaterial3D.new()
-		hurt_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		hurt_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		hurt_overlay.albedo_color = Color(1.0, 0.20, 0.045, 0.48)
-		hurt_overlay.emission_enabled = true
-		hurt_overlay.emission = Color(1.0, 0.10, 0.015)
-		hurt_overlay.emission_energy_multiplier = 0.65
+		hurt_overlay = ShaderMaterial.new()
+		hurt_overlay.shader = preload("res://shaders/hurt_flash.gdshader")
 	_hurt_flash_id += 1
 	var flash_id := _hurt_flash_id
 	for mesh in character_meshes:

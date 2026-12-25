@@ -115,7 +115,7 @@ func _entomb_light() -> void:
 	var hand := OmniLight3D.new()
 	hand.name = "Lantern on the hands"
 	hand.light_color = Color(1.0, 0.66, 0.38)
-	hand.light_energy = 0.32
+	hand.light_energy = 0.07
 	hand.omni_range = 3.0
 	hand.light_cull_mask = HeroRevolver.VIEW_LAYER
 	hand.light_volumetric_fog_energy = 0.0
@@ -294,16 +294,23 @@ func _build_stair() -> void:
 	end_cs.shape = end_b
 	end_cs.position = Vector3(0.0, total_h + 2.0, z_start + total_z + 1.1)
 	body.add_child(end_cs)
-	# Frame the tunnel mouth into the cavern rock using decimated Poly Haven cliff scans.
-	for c_spec in [
-		[Vector3(-4.2, 1.0, 33.0), 0.4, 2.2],
-		[Vector3(4.2, 1.0, 33.0), -0.4, 2.2],
-		[Vector3(0.0, 5.2, 34.5), 0.0, 2.0],
-	]:
-		var c := SetDressing.place(stair, SetDressing.CLIFFS[0], c_spec[0], c_spec[1], c_spec[2], false, false)
-		if c:
-			for mi in c.find_children("*", "MeshInstance3D", true, false):
-				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The mouth stands in a fall of whole boulders, shouldered against the arches and lying up the vault.
+	# (The cliff scans are open-backed sheets; stood on end here they looked like torn petals.)
+	var falls := []
+	for side in [-1.0, 1.0]:
+		falls.append_array([[0, side * 5.9, -0.9, 33.2, 3.3], [1, side * 6.2, 1.2, 38.0, 3.6], [2, side * 10.6, -1.0, 35.2, 3.0], [0, side * 6.4, 4.0, 43.5, 3.9],
+			[1, side * 12.4, 0.6, 41.0, 3.8], [2, side * 5.6, 3.5, 35.4, 2.0], [0, side * 15.4, -0.8, 37.4, 2.2], [2, side * 4.1, -0.3, 30.2, 0.9]])
+	falls.append_array([[1, 0.2, 5.1, 34.6, 2.7], [0, -0.6, 7.6, 40.2, 3.2], [2, 0.8, 10.2, 46.0, 3.4], [2, -2.7, 4.6, 33.4, 1.5], [0, 2.9, 4.7, 33.7, 1.4]])
+	for i in falls.size():
+		var f: Array = falls[i]
+		var c := SetDressing.place(stair, ["namaqualand_boulder_03", "namaqualand_boulder_04", "namaqualand_boulder_05"][f[0]], Vector3(f[1], f[2], f[3]), i * 1.9, f[4], false, false)
+		if c == null:
+			continue
+		if f[2] > 3.0:
+			c.rotation = (Basis(Vector3.RIGHT, -slope_ang) * Basis(Vector3.UP, i * 1.9)).get_euler()
+			c.scale = Vector3.ONE * f[4]
+		for mi in c.find_children("*", "MeshInstance3D", true, false):
+			(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var shaft := SpotLight3D.new()
 	shaft.name = "Crypt light"
 	shaft.light_color = Color(1.0, 0.62, 0.32)

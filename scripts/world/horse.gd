@@ -37,6 +37,7 @@ var _steps: AudioStreamPlayer3D
 var _voice: AudioStreamPlayer3D
 var _step_acc := 0.0
 var _was_on_floor := true
+var _air_t := 0.0              # how long all four feet have been off the ground
 var _prev_jump_down := false
 var _braking := false
 var _pitch := 0.0
@@ -67,6 +68,8 @@ func _ready() -> void:
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	for a in _anim.get_animation_list():
 		_anim.get_animation(a).loop_mode = Animation.LOOP_NONE if a in ONE_SHOT_ANIMS else Animation.LOOP_LINEAR
+		if String(a).contains("Jump"):
+			_hold_in_place(_anim.get_animation(a))
 	_play("Skeleton|1 Ilde")
 	_steps = AudioStreamPlayer3D.new()
 	_steps.bus = "SFX"
@@ -79,6 +82,28 @@ func _ready() -> void:
 	add_child(_voice)
 	_build_dust()
 	_build_reins()
+
+
+## The jump clips carry the whole body up and forward by themselves. The physics already does that, and
+## twice over it put the horse's back through Eli's eyes: keep the pose, lose the travel.
+static func _hold_in_place(a: Animation) -> void:
+	if a.has_meta("held"):
+		return
+	a.set_meta("held", true)
+	for i in a.get_track_count():
+		if a.track_get_type(i) != Animation.TYPE_POSITION_3D:
+			continue
+		var bone := String(a.track_get_path(i).get_concatenated_subnames())
+		var rest := Vector3.INF
+		if bone.begins_with("BN_Root_01"):
+			rest = Vector3.ZERO
+		elif bone.begins_with("BN_Spine_00"):
+			rest = Vector3(-1.19, 131.5, -52.4)
+		if rest == Vector3.INF:
+			continue
+		for k in a.track_get_key_count(i):
+			var v: Vector3 = a.track_get_key_value(i, k)
+			a.track_set_key_value(i, k, rest + (v - rest) * 0.08)
 
 
 ## Leather reins from the bit back to the saddle horn, sagging, redrawn as the head moves.
@@ -299,11 +324,13 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 20.0 * delta
 	move_and_slide()
 	var on_floor_after := is_on_floor()
-	if on_floor_after and not _was_on_floor:
+	# Rough ground at a gallop lifts it for a tick or two; only a real drop is a landing.
+	if on_floor_after and not _was_on_floor and _air_t > 0.28:
 		_land_bump_v = 1.6
 		if absf(speed) > 1.5:
 			_play_action("Skeleton|Jump_Land", 0.32, 1.25)
 		_play_hoof(0.9, -2.5)
+	_air_t = 0.0 if on_floor_after else _air_t + delta
 	_was_on_floor = on_floor_after
 	_land_bump_v += -land_bump * 120.0 * delta - _land_bump_v * 14.0 * delta
 	land_bump += _land_bump_v * delta

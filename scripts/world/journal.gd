@@ -48,6 +48,30 @@ static func reset() -> void:
 	save()
 
 
+## A new story from the first page: everything Eli can find, hear or be asked to do is out there again.
+## The Colt keeps what Wren has done to it, and the silver stays in his pocket.
+static func new_story() -> void:
+	ensure()
+	keep_colt()
+	discovered = []
+	collected = []
+	jobs = {}
+	save()
+
+
+## Chapter I on its own, from the chapter list: the town has its Christmas back, the frontier stays as it was.
+static func new_christmas() -> void:
+	ensure()
+	keep_colt()
+	collected = collected.filter(func(id): return not String(id).begins_with("winter_"))
+	save()
+
+
+static func keep_colt() -> void:
+	if collected.has("winter_gift") and not upgrades.has("winter_colt"):
+		upgrades.append("winter_colt")
+
+
 static func data() -> Dictionary:
 	if _data.is_empty():
 		var f := FileAccess.open(DATA, FileAccess.READ)

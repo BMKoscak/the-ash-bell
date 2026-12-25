@@ -184,6 +184,7 @@ func chapter_info(n: int) -> Dictionary:
 
 func new_game() -> void:
 	unlocked_chapter = maxi(unlocked_chapter, 1)
+	Journal.new_story()
 	start_chapter(1, true)
 
 
@@ -199,6 +200,8 @@ func restart_chapter() -> void:
 
 func start_chapter(n: int, with_intro: bool = true) -> void:
 	epilogue = false
+	if n == 1 and with_intro:
+		Journal.new_christmas()
 	chapter_to_load = n
 	play_intro = with_intro
 	if with_intro or int(checkpoint.get("chapter", 0)) != n:

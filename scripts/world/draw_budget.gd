@@ -8,7 +8,7 @@ extends RefCounted
 const KEEP := ["blade", "bell", "globe", "flame", "casebench", "press", "kindling", "muzzle",
 	"headboard", "door", "swing", "clapper", "wheel", "glint", "lid"]
 ## Metres of view distance per metre of size, by quality.
-const REACH := [70.0, 100.0, 140.0, 190.0]
+const REACH := [70.0, 100.0, 140.0, 155.0]
 
 static var _merged := {}
 

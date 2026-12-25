@@ -216,7 +216,7 @@ func _check_sites(pp: Vector3) -> void:
 				get_tree().create_timer(2.2).timeout.connect(func():
 					main.call("eli_says", "eli_site_" + id, true)
 					if hud:
-						hud.show_message(line, 5.0))
+						hud.show_line(line, 5.0))
 
 
 ## [key, text] for the HUD prompt, or ["", ""].

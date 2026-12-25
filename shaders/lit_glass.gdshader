@@ -17,7 +17,7 @@ void fragment() {
 	float glow = outside * strength;
 	ALBEDO = mix(vec3(0.75, 0.80, 0.82), lamp * 0.4, glow);
 	EMISSION = lamp * glow * mix(0.35, 1.25, high);
-	ALPHA = mix(0.10, 0.80, glow);
+	ALPHA = mix(0.045, 0.80, glow);
 	ROUGHNESS = 0.08;
 	SPECULAR = 0.6;
 }

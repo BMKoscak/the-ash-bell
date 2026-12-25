@@ -201,6 +201,21 @@ const S := {
 ## --- 2.0: the last three chapters, and every boss at the moment he stops being a man ---
 static func late_shots() -> Dictionary:
 	var out := {
+		# --- 2.1: through Eli's eyes ---
+		# Six rounds go in while the street fills up; then he uses them.
+		"fp_open": {"ch": 1, "len": 13.0, "husks": "freeze", "fp": true, "bait": Vector3(0.2, 0, 17.5), "aim_at": Vector3(0.1, 1.25, 6.0),
+			"extra": [Vector3(-1.9, 0, 7.4), Vector3(0.3, 0, 5.6), Vector3(2.4, 0, 6.6), Vector3(-3.4, 0, 3.0), Vector3(1.4, 0, 1.6), Vector3(-0.9, 0, 0.4), Vector3(3.6, 0, 1.0)],
+			"ev": [[0.0, "empty"], [0.2, "reload"], [9.0, "wake"], [9.6, "fire"], [10.1, "fire"], [10.8, "fan"]]},
+		"fp_draw": {"ch": 3, "len": 6.0, "husks": "hunt", "fp": true, "bait": Vector3(0, 0, 14),
+			"extra": [Vector3(-1.2, 0, 6.5), Vector3(1.4, 0, 5.0), Vector3(0.1, 0, 2.5)],
+			"ev": [[0.2, "draw"], [1.2, "fire"], [1.8, "fire"], [2.4, "fan"]]},
+		# At a gallop, one hand on the reins, the other busy.
+		"fp_ride": {"ch": 1, "len": 9.0, "husks": "hide", "fp": true, "bait": Vector3(98, 0, -2), "ride": true, "aim_at": Vector3(400, 26, -80),
+			"extra": [Vector3(133, 0, -10.5), Vector3(152, 0, -22.5), Vector3(170, 0, -19.5), Vector3(188, 0, -31)],
+			"ev": [[0.0, "ride"], [1.5, "fire"], [2.9, "fire"], [4.2, "fire"], [5.4, "fire"]]},
+		"win_ride": {"ch": 1, "len": 9.0, "husks": "hide", "fp": true, "bait": Vector3(98, 0, -2), "ride": true, "aim_at": Vector3(400, 26, -80),
+			"extra": [Vector3(133, 0, -10.5), Vector3(152, 0, -22.5), Vector3(170, 0, -19.5), Vector3(188, 0, -31)],
+			"ev": [[0.0, "ride"], [1.5, "fire"], [2.9, "fire"], [4.2, "fire"], [5.4, "fire"]]},
 		"v8_yard": {"ch": 8, "len": 8.0, "husks": "freeze", "bait": Vector3(9, 0, 99),
 			"cam": [[0.0, Vector3(9.0, 3.2, 74.0), Vector3(-1.0, 6.0, 30.0), 52.0], [8.0, Vector3(4.0, 7.5, 60.0), Vector3(-1.0, 5.0, 20.0), 46.0]]},
 		"v8_hall": {"ch": 8, "len": 8.0, "husks": "freeze", "bait": Vector3(0, 0, 77),
@@ -268,6 +283,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	name_ = OS.get_cmdline_user_args()[0]
 	shot = S[name_] if S.has(name_) else late_shots()[name_]
+	if OS.get_cmdline_user_args().size() > 1:      # only as much of it as the cut uses
+		shot = shot.duplicate()
+		shot.len = minf(shot.len, float(OS.get_cmdline_user_args()[1]))
 	Game.chapter_to_load = int(shot.ch)
 	Game.play_intro = false
 	Settings.data["quality"] = 3   # Ultra for the camera; never saved
@@ -378,6 +396,8 @@ func _clean_frame() -> void:
 		var r = e.get("warning_ring")
 		if r:
 			r.visible = false
+		if e.get("_aim_line"):
+			e._aim_line.visible = false
 
 
 func _resolve(v) -> Vector3:
@@ -469,17 +489,21 @@ func _aim_fp(_st: float) -> void:
 	var target := Vector3.INF
 	if shot.get("aim_boss", false):
 		target = boss.global_position + Vector3(0, 1.35, 0)
-	elif shot.has("aim_at") and not (shot.get("aim_live", false) and not m._live_husks().is_empty()):
+	elif shot.has("aim_at") and not shot.get("ride", false) and not (shot.get("aim_live", false) and not m._live_husks().is_empty()):
 		target = shot.aim_at
 	else:
 		var best := 1e9
 		for e in get_tree().get_nodes_in_group("enemy"):
 			if e == boss or e.dead:
 				continue
+			if shot.get("ride", false) and (e.global_position - p.global_position).dot(-m.horse.global_basis.z) < 4.0:
+				continue
 			var dd: float = e.global_position.distance_to(p.global_position)
 			if dd < best:
 				best = dd
 				target = e.global_position + Vector3(0, 1.35, 0)
+	if target == Vector3.INF:
+		target = shot.get("aim_at", Vector3.INF)
 	if target == Vector3.INF:
 		return
 	if _last_aim == Vector3.ZERO:
@@ -501,7 +525,8 @@ func _n9_run(speed: float) -> void:
 		c7._phone_ring.stop()
 		c7.halt.visible = false
 	c7.country.advance(600.0)
-	c7.mara.visible = false
+	if is_instance_valid(c7.mara):
+		c7.mara.visible = false
 	if c7.stage == "halt":
 		c7.stage = "show"
 
@@ -655,6 +680,27 @@ func _fire_event(ev: Array) -> void:
 			p.call("_fire")
 		"fan":
 			p.hero.request_fan()
+		"draw":
+			p.hero.play_draw()
+		"empty":
+			for i in 6:
+				p.hero.chambers[i] = p.hero.SPENT
+			p.hero._update_rounds()
+		"reload":
+			p.hero.request_reload()
+		"wake":
+			for e in get_tree().get_nodes_in_group("enemy"):
+				if e != boss:
+					e.set_active(true)
+		"ride":
+			var h = m.get("horse")
+			h.global_position = Vector3(100.0, Frontier.height(100.0, -6.0) + 0.05, -6.0)
+			h.look_at(h.global_position + Vector3(58.0, 0.0, -14.0), Vector3.UP)
+			h.mount(p)
+			p.set_mount(h)
+			h.speed = h.GALLOP
+			Input.action_press("move_forward")
+			Input.action_press("sprint")
 		"inspect":
 			p.hero.request_inspect()
 		"fork":

@@ -132,4 +132,6 @@ func _close() -> void:
 	tw.tween_callback(func():
 		get_tree().paused = _was_paused
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		closed.emit())
+		closed.emit()
+		# Left in place it is an invisible page over the whole screen that eats every mouse movement.
+		queue_free())
