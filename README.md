@@ -1,6 +1,6 @@
 <!--
   The Ash Bell: free first-person occult Western horror shooter for Windows, made in Godot 4.8.
-  Keywords: western horror game, weird west FPS, supernatural western, haunted train, ghost train game,
+  Keywords: western horror game, weird west FPS, supernatural western, haunted train, ghost train game, New Year horror game,
   free indie horror game, Godot 4 game, open world desert, revolver shooter, boss fights,
   Christmas horror game, story-driven indie game, free PC game.
 -->
@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.jpg" alt="The Ash Bell gameplay: the ghost train Number Nine crossing a snowbound desert at night, seen from beside the track" width="100%">
+  <img src="docs/media/hero.jpg" alt="The Ash Bell gameplay: the Great Bell hanging over a cavern of salt, lit by pilgrims' lanterns" width="100%">
 </p>
 
 <p align="center">
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/download%20free-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Download The Ash Bell free on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Made with Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows PC">
-  <img src="https://img.shields.io/badge/version-1.13.0-c8592a?style=for-the-badge" alt="Version 1.13.0">
+  <img src="https://img.shields.io/badge/version-2.0.0-c8592a?style=for-the-badge" alt="Version 2.0.0">
   <img src="https://img.shields.io/badge/genre-weird%20west%20horror%20FPS-5a2a1a?style=for-the-badge" alt="Genre: weird west horror FPS">
 </p>
 
@@ -27,18 +27,19 @@
 
 <p align="center">
   <b>The Ash Bell</b> is a free <b>first-person occult Western horror shooter</b> for Windows by <b>Blind Dragon Studios</b>.<br>
-  Seven story chapters · seven boss fights · a haunted train · an open desert frontier · one Colt.
+  Ten story chapters · ten evolving boss fights · a haunted train · an open desert frontier · one Colt.<br>
+  <b>Version 2.0 finishes the story.</b>
 </p>
 
 <p align="center">
-  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 1.13 gameplay trailer: the Conductor of Number Nine" width="80%"></a><br>
-  <sub>▶ The 1.13 trailer. Every shot was recorded in the game, with the game's own voices and sound.</sub>
+  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 2.0 gameplay trailer" width="80%"></a><br>
+  <sub>▶ The 2.0 trailer. Every shot was recorded in the game, with the game's own voices and sound. It doesn't show the ending.</sub>
 </p>
 
 <p align="center">
-  <a href="#new-in-113">New in 1.13</a> ·
+  <a href="#new-in-20">New in 2.0</a> ·
   <a href="#the-story">Story</a> ·
-  <a href="#seven-bosses">Bosses</a> ·
+  <a href="#ten-bosses">Bosses</a> ·
   <a href="#features">Features</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#download-and-play">Download</a> ·
@@ -48,7 +49,50 @@
 
 ---
 
-## New in 1.13
+## New in 2.0
+
+### 🔔 Three new chapters, and the end of the story
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/media/ch8_hall.jpg" alt="The Tolland Bell Works: molten metal running down the casting floor in Chapter VIII"></td>
+    <td width="33%"><img src="docs/media/ch9_street.jpg" alt="Saltwell, a snowbound town of the polite dead, in Chapter IX"></td>
+    <td width="33%"><img src="docs/media/ch10_bell.jpg" alt="The Great Bell hanging in a cavern under the salt in Chapter X"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>VIII. The Foundry</b><br>The works that cast the bells are lit and pouring. The whole night shift died in August. Shut the blast valves, stay off the runners when the metal comes down, and find out what Silas Tolland wants.</td>
+    <td valign="top"><b>IX. Saltwell</b><br>Every lamp is lit and everybody is kind. They held a vote eleven years ago, and it was unanimous. Ask your way through town, and mind your manners.</td>
+    <td valign="top"><b>X. The Great Bell</b><br>New Year's Eve, under the salt. Every bell on the line answers to this one. When it tolls, get behind a stone.</td>
+  </tr>
+</table>
+
+The story ends here, and we'd rather you saw how for yourself. Nothing on this page gives it away.
+
+### 🔥 Bosses that change as they lose
+
+Wear any boss down and he comes apart into something worse. Each of the ten now fights in three stages, with his own fire, his own weather and new attacks at every stage: the ground splits, embers rain on marked circles, rings and walls of flame cross the floor, and some of them stop walking and start appearing. The last stage is fast. Cartridges and a moment to breathe come with every change.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/evo_marshal.jpg" alt="The Cinder Marshal in his final form, burning, on a snowy Main Street"></td>
+    <td width="50%"><img src="docs/media/evo_smelter.jpg" alt="The Smelter at white heat on the foundry floor"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/evo_undertaker.jpg" alt="The Undertaker in blue fire below Boot Hill"></td>
+    <td width="50%"><img src="docs/media/evo_mayor.jpg" alt="The Mayor of Saltwell coming apart in pale fire in front of his chapel"></td>
+  </tr>
+</table>
+
+### 🔧 And a lot of polish
+
+- **Tonics explain themselves.** The bottles are on the HUD with the key beside them, and the game tells you when you need one: press <kbd>T</kbd>.
+- **The original title theme is back** on the menu.
+- **Number Nine rides properly.** The flickering on the train and the landscape beside it is gone, and the ghost train on the frontier was rebuilt.
+- **Christmas decorations stay on the houses.** All of them.
+- **Seven new pieces of music**, new voices, and a proper credit roll.
+- **60 FPS on High at 1080p** on an RTX 3060 Ti is still the bar, and the new chapters clear it.
+
+## Also in the game
 
 ### 🚂 Chapter VII: Number Nine
 
@@ -78,14 +122,6 @@ From 15 December to 6 January, snow falls on Red Hollow. Find six keepsakes, han
   </tr>
 </table>
 
-### 🔧 And the first six chapters, rebuilt
-
-- **The dead, the bosses, Mara and the horse** have new models, clothes and animation.
-- **Main Street, its interiors, the mine and every site on the frontier** were rebuilt in Blender. Nothing is assembled from plain boxes any more.
-- **Fights are tense and deadly.** Two body shots or one to the head puts a husk down. Some run, some remember how to use a gun, cultists throw burning flasks, and every boss has moves for the distance as well as up close.
-- **Tonics and checkpoints.** Take a swallow of Wren's bitters when you can find the moment. If you fall, you pick up where you were.
-- **It runs better**: 60 FPS on High at 1080p was the target on an RTX 3060 Ti, and every chapter was measured against it.
-
 ---
 
 ## The story
@@ -103,8 +139,11 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | **V. The Choir** | The cultists are living people from Red Hollow. Slip past their lanterns, or don't. |
 | **VI. Sandoval's Confession** | The priest once wore the Choir's colours, and tonight they come for him. Light the arc lamps and hold the street. |
 | **VII. Number Nine** | The foundry is sixty miles east, and the only way there is a train that crashed three years ago. |
+| **VIII. The Foundry** | Shut down the works that cast the bells, and meet the man who owns them. |
+| **IX. Saltwell** | A town with every lamp lit, where nobody has been alive for eleven years. |
+| **X. The Great Bell** | Follow the pilgrims down. |
 
-## Seven bosses
+## Ten bosses
 
 <table>
   <tr>
@@ -118,7 +157,12 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
     <td align="center"><img src="docs/media/boss_precentor.jpg" alt="The Precentor in black and brass, boss of Chapter VI"><br><b>The Precentor</b><br><sub>Leads the hymn himself</sub></td>
   </tr>
   <tr>
-    <td colspan="3" align="center"><img src="docs/media/boss_conductor.jpg" alt="Ambrose Vail, the Conductor, boss of Chapter VII" width="66%"><br><b>The Conductor</b><br><sub>Never lost a passenger. They are all still aboard.</sub></td>
+    <td align="center"><img src="docs/media/boss_conductor.jpg" alt="Ambrose Vail, the Conductor, boss of Chapter VII"><br><b>The Conductor</b><br><sub>Never lost a passenger. They are all still aboard.</sub></td>
+    <td align="center"><img src="docs/media/boss_smelter.jpg" alt="The Smelter, boss of Chapter VIII"><br><b>The Smelter</b><br><sub>Went into the ladle and kept working</sub></td>
+    <td align="center"><img src="docs/media/boss_mayor.jpg" alt="Amos Pell, Mayor of Saltwell, boss of Chapter IX"><br><b>The Mayor</b><br><sub>Never lost an election</sub></td>
+  </tr>
+  <tr>
+    <td colspan="3" align="center"><img src="docs/media/boss_bellwright.jpg" alt="The Bellwright, boss of Chapter X, beneath the Great Bell" width="66%"><br><b>The Bellwright</b><br><sub>Cast the first one. Still at work.</sub></td>
   </tr>
 </table>
 
@@ -127,6 +171,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | | |
 |---|---|
 | 🔫 **A revolver that feels like one** | Six rounds in a Colt Single Action Army. Fan the hammer, load through the gate, and parry a boss if you read his wind-up. |
+| 👹 **Ten evolving bosses** | Three stages each. The closer they are to the end, the less there is left of the man and the more there is of the fire. |
 | 💀 **The risen dead** | Charred husks with smouldering burns and ember eyes, moving on motion-captured animation. They shamble, claw, stagger and drag themselves up out of the ground. |
 | 🕯️ **Living cultists** | In Chapter V, stay out of the lantern light, take them from behind, and stop whoever reaches for the alarm bell. |
 | 🗺️ **An open frontier** | A 1.6 km desert basin with mesas, washes and seven places to find, among them San Bartolo Mission, the Tolland mine head, Dry Creek Ranch and the hanging tree. |
@@ -136,7 +181,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | 🔧 **Wren's bench** | Spend cinder-silver on six upgrades for the Colt. |
 | 📜 **Things worth finding** | Survey pages, grave markers, fragments of the San Bartolo bell and cinder-silver, kept in a journal (<kbd>J</kbd>) with a hand-shaded map. |
 | 🎬 **Live cutscenes** | Every scene plays in the engine, in the real level, and every line is voiced. |
-| 🎻 **An original score** | Eighteen tracks, playable in the game and included as MP3s you can keep. |
+| 🎻 **An original score** | Twenty-five tracks, playable in the game and included as MP3s you can keep. |
 | 🎥 **A filmic image** | Volumetric fog, global illumination, reflections and a camera finish, scaled by presets from Low to Ultra. |
 | 📦 **Its own installer** | Drawn in the game's style, with a matching uninstaller. No administrator rights needed. |
 
@@ -163,7 +208,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 ## Download and play
 
-**The Ash Bell is free.** **Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-1.13.0-Setup.exe`). Our own setup app, not a Windows wizard: pick a folder or keep the default, choose shortcuts, and play. It installs per user with no administrator prompt, registers in Windows *Apps*, and brings its own uninstaller. The plain game folder is also available through the itch.io app.
+**The Ash Bell is free.** **Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-2.0.0-Setup.exe`). Our own setup app, not a Windows wizard: pick a folder or keep the default, choose shortcuts, and play. It installs per user with no administrator prompt, registers in Windows *Apps*, and brings its own uninstaller. The plain game folder is also available through the itch.io app.
 
 <p align="center">
   <img src="docs/media/installer_welcome.jpg" alt="The Ash Bell custom installer: welcome screen" width="32%">
@@ -195,7 +240,7 @@ Every boss telegraphs its attacks. A well-timed parry staggers them and deals he
    git clone https://github.com/BMKoscak/the-ash-bell.git
    ```
 3. Open `project.godot` in Godot and press <kbd>F5</kbd>, or export with the included **Windows Desktop** preset.
-4. To build the installer, export to `../ashbell_build/windows/` and run `bash tools/installer/custom/build.sh 1.13.0`. It compiles the setup app (C#, using the .NET Framework 4 compiler that ships with Windows), bakes in the art, fonts and theme, and appends the game as a payload.
+4. To build the installer, export to `../ashbell_build/windows/` and run `bash tools/installer/custom/build.sh 2.0.0`. It compiles the setup app (C#, using the .NET Framework 4 compiler that ships with Windows), bakes in the art, fonts and theme, and appends the game as a payload.
 
 <details>
 <summary><b>Project layout</b></summary>
@@ -220,7 +265,7 @@ godot --audio-driver Dummy --path . res://tools/capture_flow.tscn -- <out_dir>
 
 ## Music
 
-Eighteen tracks play from **Soundtrack** in the main menu, and ship as tagged MP3s in the `Soundtrack` folder next to the game (also a separate download on itch.io). New in 1.13: **Number Nine**, **Never Lost a Passenger** and **The Long Night**, plus new recordings of **Silent Night** and **Auld Lang Syne**. Most of the score was composed for the game with ElevenLabs Music.
+Twenty-five tracks play from **Soundtrack** in the main menu, and ship as tagged MP3s in the `Soundtrack` folder next to the game (also a separate download on itch.io). New in 2.0: **The Night Shift**, **Poured Hot**, **Saltwell Waltz**, **All Those in Favor**, **Under the Salt**, **The Bellwright** and **Last Morning**. Most of the score was composed for the game with ElevenLabs Music.
 
 The first six cues were composed for the game with Google Flow Music:
 
@@ -243,7 +288,8 @@ Made by **Blind Dragon Studios** in Godot 4.8.
 
 <details><summary><b>Is The Ash Bell free?</b></summary>Yes. Download it free on <a href="https://blind-dragon-studios.itch.io/the-ash-bell">itch.io</a>; you can pay what you want if you'd like to support the studio.</details>
 <details><summary><b>What kind of game is it?</b></summary>A story-driven, first-person weird-west horror shooter: a revolver, the risen dead, living cultists, a haunted train, boss fights, and an open desert basin to ride and explore between chapters.</details>
-<details><summary><b>How long is it?</b></summary>Seven chapters plus side jobs, bounties, collectibles and the desert spirits. More chapters are planned; see <a href="docs/STORY.md">the story plan</a>.</details>
+<details><summary><b>How long is it?</b></summary>Ten chapters, start to finish, plus side jobs, bounties, collectibles and the desert spirits. <a href="docs/STORY.md">The story page</a> covers the world and the chapters without telling you how it ends.</details>
+<details><summary><b>Is the story finished?</b></summary>Yes. Version 2.0 has all ten chapters and the ending.</details>
 <details><summary><b>Can I play the Christmas event after January?</b></summary>Yes. Set <i>The Long Night</i> to <i>Always</i> in Settings and the snow stays.</details>
 <details><summary><b>What engine is it made in?</b></summary>Godot 4.8, with the source in this repository.</details>
 

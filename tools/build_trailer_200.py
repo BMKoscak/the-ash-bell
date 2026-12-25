@@ -378,12 +378,13 @@ def chunk(job):
     return str(out)
 
 
-def picture():
+def picture(only=None):
     total = int(LENGTH * FPS)
     parts = 12
     jobs = [(n, total * n // parts, total * (n + 1) // parts) for n in range(parts)]
     with ProcessPoolExecutor(6) as ex:
-        files = list(ex.map(chunk, jobs))
+        list(ex.map(chunk, [j for j in jobs if only is None or j[0] in only]))
+    files = [str(WORK / f"part_{n:02d}.mp4") for n in range(parts)]
     (WORK / "list.txt").write_text("".join(f"file '{f}'\n" for f in files).replace("\\", "/"))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(WORK / "list.txt"), "-c", "copy", str(WORK / "picture.mp4")], check=True)
 
@@ -440,6 +441,8 @@ if __name__ == "__main__":
     if a and a[0] == "still":
         for t in a[1:]:
             Image.fromarray(frame({}, float(t))).save(WORK / f"still_{float(t):06.2f}.jpg", quality=88)
+    elif a and a[0] == "parts":        # redo some of the twelve pieces after a small change
+        picture({int(n) for n in a[1:]}); sound(); mux()
     elif a == ["sound"]:
         sound(); mux()
     else:
