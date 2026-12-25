@@ -93,9 +93,22 @@ func block(title: String, a: Vector3, b: Vector3, layer := 1, kind := "wood") ->
 
 # ------------------------------------------------------------------ cars
 
+static var _pane: ShaderMaterial
+
+## Gives every clear pane in a car the glass that shows its lamps from far off.
+static func light_windows(car: Node3D) -> void:
+	if _pane == null:
+		_pane = ShaderMaterial.new()
+		_pane.shader = load("res://shaders/lit_glass.gdshader")
+	for mi in car.find_children("*", "MeshInstance3D", true, false):
+		for i in (mi as MeshInstance3D).get_surface_override_material_count():
+			var m := (mi as MeshInstance3D).get_active_material(i)
+			if m and "clear" in m.resource_name.to_lower():
+				(mi as MeshInstance3D).set_surface_override_material(i, _pane)
+
 func _car(car: String, z: float) -> void:
 	var h: float = HALF[car]
-	_put(car, Vector3(0, 0, z))
+	light_windows(_put(car, Vector3(0, 0, z)))
 	_put("caboose_snow" if car == "caboose" else "coach_snow", Vector3(0, 0, z))
 	for s in [-1.0, 1.0]:
 		_truck(z + (h - 2.0) * s)
@@ -394,7 +407,7 @@ func _engine() -> void:
 	spill.light_volumetric_fog_energy = 0.0
 	spill.position = Vector3(0.9, 1.7, LOCO - 12.2)
 	add_child(spill)
-	_smoke = _plume(STACK, 130 if _q >= 2 else 70, 4.6, 3.0, Color(0.26, 0.25, 0.27), 0.6)
+	_smoke = _plume(STACK, 300 if _q >= 2 else 150, 4.6, 5.2, Color(0.34, 0.34, 0.37), 0.34)
 	for s in [-1.0, 1.0]:
 		_steam.append(_plume(Vector3(1.25 * s, -0.35, LOCO - 7.6), 18, 1.1, 0.35, Color(0.8, 0.84, 0.9), 0.32))
 	for z in [CARS.caboose, CARS.coach, CARS.mail, CARS.diner, FLATS[0], FLATS[1], FLATS[2], TENDER, LOCO - 4.0]:
@@ -430,6 +443,8 @@ static func _billow() -> StandardMaterial3D:
 	img.generate_mipmaps()
 	_billows = Vfx.smoke_material(Color(1, 1, 1, 1)).duplicate()
 	_billows.albedo_texture = ImageTexture.create_from_image(img)
+	_billows.backlight_enabled = true       # moonlight comes through it, or it is a black hole from behind
+	_billows.backlight = Color(0.55, 0.58, 0.66)
 	return _billows
 
 

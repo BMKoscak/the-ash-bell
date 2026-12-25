@@ -9,6 +9,8 @@ uniform float scale = 0.11;
 uniform vec4 tint : source_color = vec4(0.30, 0.28, 0.27, 1.0);
 uniform vec4 vein_color : source_color = vec4(1.0, 0.24, 0.05, 1.0);
 uniform float vein_energy = 1.6;
+uniform float lift = 0.0;              // salt instead of rock: how far towards white
+uniform vec2 door = vec2(0.0);         // half width and height of a way out to the south
 varying vec3 wpos;
 varying vec3 wnorm;
 void vertex() {
@@ -21,7 +23,11 @@ vec3 tri(sampler2D t, vec3 p, vec3 n) {
 	return texture(t, p.zy * scale).rgb * w.x + texture(t, p.xz * scale).rgb * w.y + texture(t, p.xy * scale).rgb * w.z;
 }
 void fragment() {
-	ALBEDO = tri(rock_albedo, wpos, wnorm) * tint.rgb;
+	if (door.x > 0.0 && wpos.z > 0.0 && pow(wpos.x / door.x, 2.0) + pow(max(wpos.y, 0.0) / door.y, 2.0) < 1.0) {
+		discard;
+	}
+	vec3 rock = tri(rock_albedo, wpos, wnorm);
+	ALBEDO = mix(rock, vec3(0.25 + 0.75 * dot(rock, vec3(0.33))), lift) * tint.rgb;
 	NORMAL_MAP = tri(rock_normal, wpos, wnorm);
 	ROUGHNESS = 0.82;
 	float v = tri(vein_noise, wpos * 0.6, wnorm).r;

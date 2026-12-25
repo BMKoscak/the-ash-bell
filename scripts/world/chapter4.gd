@@ -141,6 +141,12 @@ func _ash_everything() -> void:
 		if n.contains("glow") or n.contains("flame") or n.contains("window"):
 			continue
 		(mi as MeshInstance3D).material_overlay = ash
+	# The coach is the one thing with bright paint on it: a hundred years of ash has to win.
+	var thick := ash.duplicate() as ShaderMaterial
+	thick.set_shader_parameter("film", 2.2)
+	for coach in main.level_root.find_children("*stagecoach*", "Node3D", true, false):
+		for mi in coach.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_overlay = thick
 	# The Bell itself is long gone from here: only its frame stands at the chapel.
 	for n in main.level_root.find_children("*Ash Bell*", "", true, false):
 		if n is Node3D and not String(n.name).to_lower().contains("frame"):

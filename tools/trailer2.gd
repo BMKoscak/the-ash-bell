@@ -198,6 +198,54 @@ const S := {
 		"cam": [[0.0, Vector3(-170, 75, 210), Vector3(0, 4, 0), 48.0], [9.0, Vector3(-95, 42, 105), Vector3(0, 3, -10), 44.0]]},
 }
 
+## --- 2.0: the last three chapters, and every boss at the moment he stops being a man ---
+static func late_shots() -> Dictionary:
+	var out := {
+		"v8_yard": {"ch": 8, "len": 8.0, "husks": "freeze", "bait": Vector3(9, 0, 99),
+			"cam": [[0.0, Vector3(9.0, 3.2, 74.0), Vector3(-1.0, 6.0, 30.0), 52.0], [8.0, Vector3(4.0, 7.5, 60.0), Vector3(-1.0, 5.0, 20.0), 46.0]]},
+		"v8_hall": {"ch": 8, "len": 8.0, "husks": "freeze", "bait": Vector3(0, 0, 77),
+			"cam": [[0.0, Vector3(1.6, 0.7, 13.5), Vector3(0.0, 1.6, -21.0), 50.0], [8.0, Vector3(1.0, 1.5, 3.0), Vector3(0.0, 3.4, -21.0), 46.0]]},
+		"v8_smelter": {"ch": 8, "len": 8.0, "husks": "hide", "bait": Vector3(0, 0, 77), "boss_show": true, "boss_at": Vector3(-1.4, 0, 4.0), "boss_to": Vector3(2, 0, 14),
+			"cam": [[0.0, "bossf+1.1,0.8,4.4", "boss+0,1.7,0", 44.0], [8.0, "bossf+0.5,1.2,3.0", "boss+0,1.9,0", 40.0]],
+			"ev": [[0.0, "boss_walk", 1.6], [2.2, "anim", "taunt"]]},
+		"v9_street": {"ch": 9, "len": 9.0, "husks": "hide", "bait": Vector3(0.8, 0, 60), "keep_cast": true,
+			"cam": [[0.0, Vector3(-1.8, 1.5, 22.0), Vector3(0.6, 2.2, -30.0), 46.0], [9.0, Vector3(-0.8, 1.6, 12.0), Vector3(0.6, 2.4, -30.0), 40.0]]},
+		"v9_mayor": {"ch": 9, "len": 7.0, "husks": "hide", "bait": Vector3(0.8, 0, 60), "boss_show": true, "boss_at": Vector3(2.9, 0.4, -28.6), "boss_to": Vector3(2.0, 0, -10),
+			"cam": [[0.0, "bossf+0.9,1.5,3.0", "boss+0,1.5,0", 36.0], [7.0, "bossf+0.5,1.65,1.6", "boss+0,1.68,0", 30.0]],
+			"ev": [[0.0, "anim", "talk"], [2.6, "anim", "taunt"]]},
+		"v10_stair": {"ch": 10, "len": 8.0, "husks": "hide", "bait": Vector3(0.6, 6.0, 62.0),
+			"cam": [[0.0, Vector3(0.6, 7.5, 58.0), Vector3(-0.1, 6.8, 48.0), 50.0], [8.0, Vector3(0.1, 7.0, 51.5), Vector3(0, 3.6, 40.0), 46.0]]},
+		"v10_bell": {"ch": 10, "len": 9.0, "husks": "hide", "bait": Vector3(0.6, 6.0, 62.0),
+			"cam": [[0.0, Vector3(1.0, 1.5, 28.5), Vector3(0, 5.4, 0), 60.0], [9.0, Vector3(0.2, 3.4, 19.0), Vector3(0, 7.4, 0), 52.0]],
+			"ev": [[2.6, "toll"]]},
+		"v10_under": {"ch": 10, "len": 8.0, "husks": "hide", "bait": Vector3(0.6, 6.0, 62.0),
+			"cam": [[0.0, Vector3(2.6, 0.5, 4.6), Vector3(0, 9.0, 0), 66.0], [8.0, Vector3(1.4, 0.7, 3.2), Vector3(0, 9.6, 0), 60.0]],
+			"ev": [[2.2, "toll"]]},
+		"v10_boss": {"ch": 10, "len": 7.0, "husks": "hide", "bait": Vector3(0.6, 6.0, 62.0), "stage": "boss", "boss_show": true, "boss_at": Vector3(0, 0, 5.0), "boss_to": Vector3(0, 0, 8.4),
+			"cam": [[0.0, "bossf+1.2,0.6,6.5", "boss+0,2.4,0", 48.0], [7.0, "bossf+0.7,0.8,3.4", "boss+0,2.2,0", 44.0]],
+			"ev": [[0.0, "boss_walk", 4.0], [4.2, "anim", "taunt"]]},
+	}
+	for c in [[1, Vector3(0, 0, 2)], [2, Vector3(0, 0, -4)], [3, Vector3(0, 0, -8)], [4, Vector3(0, 0, -14)], [5, Vector3(0, 0, -16)], [6, Vector3(0, 0, -4)],
+			[7, Vector3(0, 0, -44)], [8, Vector3(-1.2, 0, 4)], [9, Vector3(0, 0, -8)], [10, Vector3(0, 0, 7)]]:
+		var ch: int = c[0]
+		var at: Vector3 = c[1]
+		var far := Vector3(0, 0, -31) if ch == 7 else Vector3(0.6, 6.0, 62.0) if ch == 10 else Vector3(0, 0, 77) if ch == 8 else Vector3(0, 0, 40) if ch == 2 else Vector3(0, 0, 60)
+		var run: Array = [[0.0, "n9_run"]] if ch == 7 else [[0.0, "ch6_lit"]] if ch == 6 else []
+		out["evo%d" % ch] = {"ch": ch, "len": 6.0, "husks": "hide", "bait": far, "stage": "boss", "boss_show": true, "boss_at": at, "boss_to": at + Vector3(0, 0, 9),
+			"cam": [[0.0, "bossf+1.5,0.7,5.2", "boss+0,1.6,0", 46.0], [6.0, "bossf+0.9,0.9,3.7", "boss+0,1.9,0", 44.0]],
+			"ev": run + [[0.6, "change", 3]]}
+		# And down the barrel, with the ground coming up.
+		out["fpb%d" % ch] = {"ch": ch, "len": 9.0, "husks": "hide", "fp": true, "bait": at + (Vector3(0.2, 0, 13) if ch == 7 else Vector3(0.8, 0, 9.0)), "stage": "boss", "aim_boss": true, "boss_show": true, "boss_at": at, "boss_to": at + Vector3(0, 0, 9),
+			"ev": run + [[0.1, "change", 2], [1.0, "fire"], [1.5, "fire"], [3.2, "move", 0], [4.0, "fire"], [4.4, "fire"], [4.8, "fan"], [6.0, "move", 1]]}
+	# Closer, and in their last form.
+	for ch in [9, 10]:
+		var f: Dictionary = out["fpb%d" % ch]
+		f.bait = f.boss_at + Vector3(0.6, 0, 6.6)
+		f.len = 7.0
+		f.ev = [[0.1, "change", 3], [2.9, "move", 0], [3.3, "fire"], [3.7, "fire"], [5.0, "move", 1], [5.4, "fan"]]
+	return out
+
+
 var shot: Dictionary
 var name_: String
 var t := 0.0
@@ -219,7 +267,7 @@ var _spirit: Dictionary = {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	name_ = OS.get_cmdline_user_args()[0]
-	shot = S[name_]
+	shot = S[name_] if S.has(name_) else late_shots()[name_]
 	Game.chapter_to_load = int(shot.ch)
 	Game.play_intro = false
 	Settings.data["quality"] = 3   # Ultra for the camera; never saved
@@ -276,6 +324,8 @@ func _setup(cs: Node) -> void:
 		boss.visible = true
 	if m.get("ch5") and not shot.get("watch", false):
 		m.ch5.stage = 3   # no reveal cutscene, no watchers raising alarms mid-shot
+	if m.get("late") and shot.has("stage"):
+		m.late.stage = shot.stage
 	var fp := bool(shot.get("fp", false))
 	var bait: Vector3 = shot.get("bait", Vector3(0, -50, 80))
 	if shot.has("spirit") and m.get("spirits"):
@@ -483,6 +533,14 @@ func _fire_event(ev: Array) -> void:
 				b.ring(0.8, 2.5)
 		"anim":
 			boss.call("play_anim", String(ev[2]), 1.0, true)
+		"change":
+			boss.fury.begin_change(int(ev[2]))
+		"move":
+			var ms: Array = boss.fury._kind[2][maxi(0, boss.fury.phase - 2)]
+			boss.state = ms[int(ev[2]) % ms.size()]
+			boss.timer = boss.fury.begin(boss.state)
+		"toll":
+			m.late._toll()
 		"boss_walk":
 			boss.set("scripted", true)
 			boss.call("play_anim", "walk", 0.9)

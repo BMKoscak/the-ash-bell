@@ -45,7 +45,7 @@ func _ready() -> void:
 	root.offset_left = 110
 	root.offset_right = -110
 	root.offset_top = 90
-	root.offset_bottom = -70
+	root.offset_bottom = -92
 	add_child(root)
 	root.add_child(UIKit.caps("Original score", 18, UIKit.BRASS, 8))
 	root.add_child(UIKit.title("Soundtrack", 52, UIKit.BONE, 6))
@@ -63,13 +63,14 @@ func _ready() -> void:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_stretch_ratio = 1.3
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	body.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 0)
 	scroll.add_child(list)
 	for i in _tracks.size():
-		var b := UIKit.menu_button("%02d   %s" % [i + 1, _tracks[i].title], 22)
+		var b := UIKit.menu_button("%02d   %s" % [i + 1, _tracks[i].title], 20)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_play.bind(i))
 		b.focus_entered.connect(_preview_note.bind(i))

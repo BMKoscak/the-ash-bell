@@ -50,6 +50,13 @@ const CHOIR_MUSIC_PATH := "res://audio/the_hollow_choir.mp3"
 const CONFESSION_MUSIC_PATH := "res://audio/sandovals_confession.mp3"
 const NUMBER_NINE_MUSIC_PATH := "res://audio/number_nine.ogg"
 const CONDUCTOR_MUSIC_PATH := "res://audio/never_lost_a_passenger.ogg"
+const FOUNDRY_MUSIC_PATH := "res://audio/foundry_theme.ogg"
+const SMELTER_MUSIC_PATH := "res://audio/smelter_boss.ogg"
+const SALTWELL_MUSIC_PATH := "res://audio/saltwell_waltz.ogg"
+const MAYOR_MUSIC_PATH := "res://audio/mayor_boss.ogg"
+const GREAT_BELL_MUSIC_PATH := "res://audio/great_bell_theme.ogg"
+const BELLWRIGHT_MUSIC_PATH := "res://audio/bellwright_boss.ogg"
+const LATE_MUSIC := {8: FOUNDRY_MUSIC_PATH, 9: SALTWELL_MUSIC_PATH, 10: GREAT_BELL_MUSIC_PATH}
 const TOWN_AMBIENCE_PATH := "res://audio/sfx/red_hollow_wind_loop.wav"
 const MINE_AMBIENCE_PATH := "res://audio/sfx/red_vein_mine_loop.wav"
 const GRAVE_RISE_SFX = preload("res://audio/sfx/grave_rise.wav")
@@ -166,6 +173,14 @@ func _ready() -> void:
 	elif chapter == 7:
 		Frontier.enabled = false
 		_setup_chapter7()
+	elif chapter >= 8:
+		Frontier.enabled = false
+		if chapter == 9:
+			_build_town()
+		_setup_late()
+	elif Game.epilogue:
+		_build_town()
+		Epilogue.dawn(self)
 	else:
 		_build_town()
 		NightTown.apply(self, world_environment.environment, sun_light, level_root)
@@ -174,20 +189,21 @@ func _ready() -> void:
 	# Enable subtle underground reverb in mine/cavern chapters only.
 	var sfx_bus := AudioServer.get_bus_index("SFX")
 	if sfx_bus >= 0 and AudioServer.get_bus_effect_count(sfx_bus) > 0:
-		AudioServer.set_bus_effect_enabled(sfx_bus, 0, chapter in [2, 4, 5])
+		AudioServer.set_bus_effect_enabled(sfx_bus, 0, chapter in [2, 4, 5, 8, 10])
 	var added := AutoCollide.apply(level_root, OS.has_environment("ASHBELL_LOG_COLLIDE"))
 	print("AutoCollide: %d prop boxes" % added)
 	Nav.bake(level_root)
 	FrontierScatter.lamp_shadows(self)
 	DrawBudget.apply(level_root)
-	_place_tonics()
+	if not Game.epilogue:
+		_place_tonics()
 	Vfx.prewarm()
 	if discovery != null:
 		preload("res://scripts/ui/journal_panel.gd").map_texture()
 	post_fx = PostFx.new()
 	post_fx.name = "PostFx"
 	add_child(post_fx)
-	post_fx.look("mine" if chapter == 2 or chapter == 4 or chapter == 5 else "night")
+	post_fx.look("mine" if chapter in [2, 4, 5] else "night")
 	post_fx.follow(player.camera)
 	_begin_chapter()
 
@@ -417,9 +433,12 @@ func _build_town() -> void:
 	level_root = Node3D.new()
 	level_root.name = "RedHollow"
 	add_child(level_root)
-	var snowing := Winter.on() and chapter in [1, 3, 6]
+	var snowing := Winter.on() and chapter in [1, 3, 6] and not Game.epilogue
 	Winter.settle(1.0 if snowing else 0.0)
-	if chapter == 4 or chapter == 5:
+	if chapter == 9:
+		# Saltwell: the same street again, on the salt. Nothing out there to ride to.
+		Realism.build_terrain(level_root, 230.0, 34.0)
+	elif chapter == 4 or chapter == 5:
 		# Cinder Rest: the same street a century older, under a cavern roof. No frontier above it.
 		Realism.build_terrain(level_root, 90.0, 34.0)
 	else:
@@ -449,7 +468,7 @@ func _build_town() -> void:
 		_build_street_surface_detail()
 
 	_build_frontier_town_assets()
-	if chapter != 4 and chapter != 5:
+	if not chapter in [4, 5, 9]:
 		_build_telegraph_line()
 	if chapter == 3 or chapter == 6:
 		_crypt_hatch_node = _build_crypt_hatch(Chapter3.CRYPT_POS)
@@ -463,10 +482,8 @@ func _build_town() -> void:
 		level_root.add_child(winter)
 		winter.setup(self, discovery.get("_glint_tex"))
 		player.set_snow(true)
-	_add_ambient_dust("Sunlit Dust", Color(0.82, 0.68, 0.51), Vector3(29.0, 3.5, 48.0), 110)
-	_add_drifting_dust_plume("Street dust devil · west", Vector3(-2.7, 0.92, 6.0), 1.05, 0.34, Vector3(0.84, 0.77, 0.67))
-	_add_drifting_dust_plume("Street dust devil · east", Vector3(5.5, 0.9, -23.0), 0.92, 0.27, Vector3(0.78, 0.72, 0.65))
-	_add_drifting_dust_plume("Street dust devil · outskirts", Vector3(-8.3, 0.75, 20.0), 1.25, 0.27, Vector3(0.89, 0.77, 0.61))
+	if chapter != 9:
+		_add_ambient_dust("Sunlit Dust", Color(0.82, 0.68, 0.51), Vector3(29.0, 3.5, 48.0), 110)
 
 func _build_frontier_town_assets() -> void:
 	# Red Hollow's storefronts, built in Blender (tools/blender/build_town.py): fronts on the
@@ -476,7 +493,7 @@ func _build_frontier_town_assets() -> void:
 	_place_storefront("sheriff", "SHERIFF  ·  JAIL", 1, 0.0, 9.0, 2.3, 9.0, 3.9)
 	_place_storefront("hotel", "GRAND HOTEL", 1, -18.5, 11.0, 2.3, 14.0, 7.2)
 	_place_storefront("livery", "LIVERY", -1, -17.5, 13.0, 0.0, 11.0, 3.9, -28.5)
-	_place_storefront("bank", "RED HOLLOW BANK", -1, -36.0, 10.0, 0.0, 9.0, 3.9, -27.0)
+	_place_storefront("bank", "SALTWELL BANK" if chapter == 9 else "RED HOLLOW BANK", -1, -36.0, 10.0, 0.0, 9.0, 3.9, -27.0)
 	_place_storefront("blacksmith", "SMITHY", 1, -22.5, 8.0, 0.0, 8.0, 3.9, 27.0)
 	_place_storefront("barber", "BARBER", 1, -37.0, 8.0, 1.6, 6.0, 3.9, 27.0)
 	if _town_kit:
@@ -846,6 +863,9 @@ const TONIC_SPOTS := {
 	4: [Vector3(-6.6, 0.0, -3.0), Vector3(6.4, 0.0, -20.0)],
 	5: [Vector3(6.4, 0.0, -8.0), Vector3(-6.4, 0.0, 6.0)],
 	6: [Vector3(-6.6, 0.0, -10.0), Vector3(6.6, 0.0, 2.0), Vector3(2.6, 0.0, -26.0)],
+	8: [Vector3(-15.5, 0.0, 44.0), Vector3(-9.8, 0.0, 19.0), Vector3(10.6, 0.0, -12.5)],
+	9: [Vector3(6.6, 0.0, 3.0), Vector3(-6.6, 0.0, -15.0), Vector3(3.5, 0.0, -28.0)],
+	10: [Vector3(1.5, 6.0, 55.2), Vector3(-13.5, 0.0, 15.0), Vector3(14.0, 0.0, -9.0)],
 	7: [Vector3(-1.2, 0.0, 61.6), Vector3(0.9, 0.0, 28.6), Vector3(-1.2, 0.0, -4.4), Vector3(1.2, 0.0, -21.4)],
 }
 
@@ -972,8 +992,6 @@ func _build_mine_level() -> void:
 	_build_mara_cage()
 	_build_ammo_caches()
 	_add_ambient_dust("Mine Dust", Color(0.78, 0.49, 0.28), Vector3(8.5, 3.0, 43.0), 90)
-	_add_drifting_dust_plume("Red Vein drifting grit · west", Vector3(-6.0, 0.9, -14.0), 0.90, 0.19, Vector3(0.72, 0.63, 0.54))
-	_add_drifting_dust_plume("Red Vein drifting grit · east", Vector3(5.6, 0.75, -32.0), 1.12, 0.18, Vector3(0.75, 0.58, 0.46))
 
 const MINE_KIT := preload("res://assets/models/mine/mine_kit.glb")
 const MINE_BLOCKOUT := ["Mine floor", "Mine left rock wall", "Mine right rock wall", "Mine roof", "Deep wall",
@@ -1450,6 +1468,8 @@ func _warm_the_dead() -> void:
 		await RenderingServer.frame_post_draw
 	if chapter == 7:
 		await ch7.warm()
+	elif late:
+		await late.warm()
 	elif (chapter == 3 or chapter == 6) and Frontier.enabled:
 		ghost_train = GhostTrain.new()
 		add_child(ghost_train)
@@ -1467,6 +1487,9 @@ func _begin_chapter() -> void:
 	await get_tree().process_frame
 	await _warm_the_dead()
 	await Game.lift_loader()
+	if Game.epilogue:
+		await Epilogue.run(self)
+		return
 	var handed_off := false
 	var intro_had_card := false
 	if Game.play_intro:
@@ -1486,6 +1509,8 @@ func _begin_chapter() -> void:
 				ch6.stage_intro(d)
 			elif intro == "number_nine_intro":
 				ch7.stage_intro(d)
+			elif late:
+				late.stage_intro(d)
 			else:
 				_stage_descent(d)
 			d.hand_off_to(player.camera, 2.0)
@@ -1528,6 +1553,10 @@ func _start_game(show_card := true) -> void:
 		_set_objective(ch7.objective_text(), false)
 		_set_music_track(NUMBER_NINE_MUSIC_PATH, TOWN_MUSIC_PATH)
 		_set_ambience_track(TOWN_AMBIENCE_PATH)
+	elif late:
+		_set_objective(late.objective_text(), false)
+		_set_music_track(LATE_MUSIC[chapter], TOWN_MUSIC_PATH)
+		_set_ambience_track(MINE_AMBIENCE_PATH if chapter == 10 else TOWN_AMBIENCE_PATH)
 	elif chapter == 4:
 		_set_objective(ch4.objective_text(), false)
 		_set_music_track(CINDER_REST_MUSIC_PATH, MINE_MUSIC_PATH)
@@ -1544,6 +1573,8 @@ func _start_game(show_card := true) -> void:
 	if resume:
 		Checkpoint.restore(self, cp)
 		_cp_stage = cp.stage
+	if late:
+		late.begin(resume)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -1753,6 +1784,8 @@ func _update_hud_compass() -> void:
 		wp = ch6.active_waypoint()
 	elif chapter == 7 and ch7:
 		wp = ch7.active_waypoint()
+	elif late:
+		wp = late.active_waypoint()
 	if winter and not bool(wp.active):
 		var w := winter.waypoint()
 		if not w.is_empty():
@@ -1806,6 +1839,10 @@ func _process(_delta: float) -> void:
 	if chapter == 7:
 		ch7.process(_delta)
 		_chapter7_prompt()
+		return
+	if late:
+		late.process(_delta)
+		_late_prompt()
 		return
 	var prompt := ""
 	var key := ""
@@ -2809,7 +2846,7 @@ func _update_pack_music(delta: float) -> void:
 			hunting += 1
 	if side_jobs:
 		hunting += side_jobs.live_hunting(player.global_position)
-	var explore := NUMBER_NINE_MUSIC_PATH if chapter == 7 else TOWN_MUSIC_PATH if chapter == 1 or chapter == 3 else (CONFESSION_MUSIC_PATH if chapter == 6 else (CINDER_REST_MUSIC_PATH if chapter == 4 or chapter == 5 else MINE_MUSIC_PATH))
+	var explore: String = LATE_MUSIC[chapter] if chapter >= 8 else NUMBER_NINE_MUSIC_PATH if chapter == 7 else TOWN_MUSIC_PATH if chapter == 1 or chapter == 3 else (CONFESSION_MUSIC_PATH if chapter == 6 else (CINDER_REST_MUSIC_PATH if chapter == 4 or chapter == 5 else MINE_MUSIC_PATH))
 	if hunting >= 2:
 		_pack_calm = 0.0
 		_set_music_track(HUSK_COMBAT_MUSIC_PATH, explore)
@@ -3262,6 +3299,8 @@ func _on_marshal_died() -> void:
 		ch6.precentor_down()
 	elif chapter == 7:
 		ch7.conductor_down()
+	elif late:
+		late.boss_down()
 	elif chapter == 3:
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_objective(ch3.objective_text())
@@ -3302,14 +3341,17 @@ func _on_player_died() -> void:
 	var death := PAUSE_SCRIPT.new()
 	death.mode = "death"
 	death.chapter = chapter
-	death.death_title = {1: "Dust takes the living", 2: "The mine claims you", 3: "The lamps go out", 4: "The Choir sings you down", 5: "Out of time", 6: "The hymn takes Red Hollow", 7: "Number Nine runs on"}.get(chapter, "")
+	death.death_title = {1: "Dust takes the living", 2: "The mine claims you", 3: "The lamps go out", 4: "The Choir sings you down", 5: "Out of time", 6: "The hymn takes Red Hollow", 7: "Number Nine runs on", 8: "The furnace takes what it is given", 9: "Saltwell keeps its guests", 10: "The Bell keeps you too"}.get(chapter, "")
 	death.death_text = {1: "The Cinder Marshal's shadow crosses your last view of Red Hollow. The Ash Bell keeps ringing.",
 		2: "The Bell-Wraith's lamp goes dark. Somewhere beyond the cage, Mara calls your name.",
 		3: "Up on Boot Hill a spade keeps working. In the telegraph office, fourteen people wait for a light that doesn't come.",
 		4: "Ash settles on your coat like it settled on everyone else in Cinder Rest. At the foot of the stair, Mara's lantern waits.",
 		5: "The hymn goes on without you. Somewhere in the dark, a fork of bell metal keeps the time.",
 		6: "The arc lamps hiss in the empty street. On the chapel steps, the Choir sings over their old brother.",
-		7: "The trestle at Coffin Creek lets go, as it does every night. In the telegraph office, Wren counts the cars going past the window."}.get(chapter, "")
+		7: "The trestle at Coffin Creek lets go, as it does every night. In the telegraph office, Wren counts the cars going past the window.",
+		8: "The blast roars up the stack, the way it has for every man who ever fell in. Outside the gate, Mara waits with the horse.",
+		9: "The lamps come on along Main Street. There is a new name in the hotel register, and the ink is still wet.",
+		10: "The note goes out through the salt and comes back again. Somewhere above, it is nearly midnight."}.get(chapter, "")
 	canvas.add_child(death)
 
 func _add_sign(text_value: String, pos: Vector3, font_size: int, color: Color) -> Label3D:
@@ -3758,6 +3800,74 @@ func _chapter7_prompt() -> void:
 	var cache_near := -1
 	for i in range(ammo_cache_positions.size()):
 		if not ammo_cache_taken[i] and player.global_position.distance_to(ammo_cache_positions[i]) < 2.0:
+			cache_near = i
+	if not spot.is_empty():
+		key = "E"
+		prompt = spot.text
+		if Input.is_action_just_pressed("interact"):
+			(spot.do as Callable).call()
+	elif cache_near >= 0:
+		key = "E"
+		prompt = "Take ammunition"
+		if Input.is_action_just_pressed("interact"):
+			_take_ammo(cache_near)
+	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
+		key = "Q"
+		prompt = "Pistol-whip his swing aside"
+	_discovery_prompt(key, prompt)
+
+
+# ------------------------------------------------------------------ Chapters VIII to X
+
+var late: LateChapter
+
+## The bosses of the last three chapters: archetype, node name, the name over his strength.
+const LATE_BOSS := {8: ["smelter", "THE SMELTER"], 9: ["mayor", "AMOS PELL, MAYOR OF SALTWELL"], 10: ["bellwright", "JOSIAH HARLAN, THE BELLWRIGHT"]}
+
+
+func _setup_late() -> void:
+	if marshal:
+		remove_child(marshal)
+		marshal.free()
+	current_boss_title = LATE_BOSS[chapter][1]
+	if chapter != 9:
+		level_root = Node3D.new()
+		level_root.name = "Level"
+		add_child(level_root)
+	late = {8: Chapter8, 9: Chapter9, 10: Chapter10}[chapter].new()
+	add_child(late)
+	late.setup(self)
+	marshal = ENEMY_SCRIPT.new()
+	marshal.name = LATE_BOSS[chapter][0].capitalize()
+	marshal.set("archetype", LATE_BOSS[chapter][0])
+	add_child(marshal)
+	marshal.setup(player)
+	marshal.died.connect(_on_marshal_died)
+	marshal.bled.connect(_on_boss_bled)
+	marshal.summon_requested.connect(late.summoned)
+	marshal.set_active(false)
+	marshal.visible = false
+	marshal.process_mode = Node.PROCESS_MODE_PAUSABLE
+	boss_revealed = true
+	late.place_boss(marshal)
+
+
+## Lays the cartridge boxes for a chapter that sets its own.
+func set_caches(points: Array) -> void:
+	ammo_cache_positions.assign(points)
+	ammo_cache_taken.clear()
+	for _i in points.size():
+		ammo_cache_taken.append(false)
+	_build_ammo_caches()
+
+
+func _late_prompt() -> void:
+	var key := ""
+	var prompt := ""
+	var spot := late.spot(player.global_position)
+	var cache_near := -1
+	for i in range(ammo_cache_positions.size()):
+		if not ammo_cache_taken[i] and player.global_position.distance_to(ammo_cache_positions[i]) < 2.2:
 			cache_near = i
 	if not spot.is_empty():
 		key = "E"

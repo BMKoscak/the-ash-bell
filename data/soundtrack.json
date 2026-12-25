@@ -81,7 +81,7 @@
   "title": "The Long Night",
   "file": "res://audio/the_long_night.ogg",
   "ost": "14 - The Long Night.mp3",
-  "note": "Christmas in Red Hollow. Title screen in winter."
+  "note": "Christmas in Red Hollow."
  },
  {
   "title": "Silent Night",
@@ -106,5 +106,47 @@
   "file": "res://audio/never_lost_a_passenger.ogg",
   "ost": "18 - Never Lost a Passenger.mp3",
   "note": "Ambrose Vail, on the open cars."
+ },
+ {
+  "title": "The Night Shift",
+  "file": "res://audio/foundry_theme.ogg",
+  "ost": "19 - The Night Shift.mp3",
+  "note": "Tolland Bell Works, still pouring."
+ },
+ {
+  "title": "Poured Hot",
+  "file": "res://audio/smelter_boss.ogg",
+  "ost": "20 - Poured Hot.mp3",
+  "note": "Boss: the Smelter, and the ladle on its back."
+ },
+ {
+  "title": "Saltwell Waltz",
+  "file": "res://audio/saltwell_waltz.ogg",
+  "ost": "21 - Saltwell Waltz.mp3",
+  "note": "A town where nobody has died in nine years."
+ },
+ {
+  "title": "All Those in Favor",
+  "file": "res://audio/mayor_boss.ogg",
+  "ost": "22 - All Those in Favor.mp3",
+  "note": "Boss: Amos Pell, mayor by a show of hands."
+ },
+ {
+  "title": "Under the Salt",
+  "file": "res://audio/great_bell_theme.ogg",
+  "ost": "23 - Under the Salt.mp3",
+  "note": "New Year's Eve, going down."
+ },
+ {
+  "title": "The Bellwright",
+  "file": "res://audio/bellwright_boss.ogg",
+  "ost": "24 - The Bellwright.mp3",
+  "note": "Boss: Josiah Harlan, who hung the first bell."
+ },
+ {
+  "title": "Last Morning",
+  "file": "res://audio/last_morning.ogg",
+  "ost": "25 - Last Morning.mp3",
+  "note": "New Year's Day."
  }
 ]

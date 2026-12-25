@@ -146,11 +146,16 @@ func _night() -> void:
 	_moon.shadow_enabled = true
 	_moon.directional_shadow_max_distance = 70.0
 	_moon.light_volumetric_fog_energy = 0.5
-	_env.sdfgi_enabled = false      # the world moves; a baked bounce would smear along behind it
+	# The world moves; a baked bounce would smear along behind it, on Ultra too.
+	_env.sdfgi_enabled = false
+	_env.set_meta("wants_sdfgi", false)
 	_env.adjustment_enabled = true
 	_env.adjustment_saturation = 0.86
 	_env.volumetric_fog_albedo = Color(0.58, 0.62, 0.72)
-	_env.volumetric_fog_density = 0.006
+	_env.volumetric_fog_density = 0.0035
+	# Haze has to lie on the sky as well, or everything far off stands white against black.
+	_env.fog_sky_affect = 0.75
+	_env.volumetric_fog_sky_affect = 1.0
 	var ca := main.world_environment.camera_attributes as CameraAttributesPractical
 	if ca:
 		ca.auto_exposure_scale = 0.24
@@ -165,7 +170,7 @@ func _light(dark: float, dawn: float) -> void:
 	_env.background_energy_multiplier = lerpf(0.10, 0.62, dawn) * (1.0 - 0.9 * dark)
 	_env.ambient_light_energy = lerpf(0.20, 0.42, dawn) * (1.0 - 0.86 * dark)
 	_env.tonemap_exposure = lerpf(1.2, 1.05, dawn)
-	_env.fog_light_color = Color(0.07, 0.09, 0.15).lerp(Color(0.62, 0.42, 0.34), dawn)
+	_env.fog_light_color = Color(0.042, 0.056, 0.098).lerp(Color(0.62, 0.42, 0.34), dawn)
 	_env.fog_density = lerpf(0.0058, 0.0032, dawn)
 	_env.fog_sun_scatter = 0.25 * dawn
 	if _env.sky and _env.sky.sky_material is PanoramaSkyMaterial:
@@ -1217,7 +1222,8 @@ func _finish() -> void:
 		return
 	main._end_play()
 	main.game_won = true
-	Game.save_progress(7, true)
+	Game.checkpoint = {}
+	Game.save_progress(8)
 	await Game.fade_to(1.0, 0.9)
 	if Game.has_cutscene("number_nine_end"):
 		var d: CineDirector = main._cine_start("number_nine_end")
@@ -1226,7 +1232,7 @@ func _finish() -> void:
 		await Game.fade_to(1.0, 1.2)
 		main._cine_finish()
 	Game.busy = false
-	Game.goto_main_menu()
+	Game.start_chapter(8, true)
 
 
 # ------------------------------------------------------------------ cutscenes

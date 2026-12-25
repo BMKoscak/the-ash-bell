@@ -9,7 +9,7 @@ uniform sampler2D normal_r : hint_normal, repeat_enable, filter_linear_mipmap_an
 uniform sampler2D macro_noise : repeat_enable, filter_linear_mipmap;
 uniform float scroll = 0.0;
 uniform float snow : hint_range(0.0, 1.0) = 1.0;
-uniform vec3 snow_shade : source_color = vec3(0.60, 0.68, 0.80);
+uniform vec3 snow_shade : source_color = vec3(0.75, 0.80, 0.88);
 uniform vec3 snow_light : source_color = vec3(0.86, 0.90, 0.95);
 varying vec3 wpos;
 varying vec3 wn;
@@ -25,16 +25,22 @@ void fragment() {
 	float cliff = smoothstep(0.16, 0.42, slope);
 	vec2 p = wpos.xz;
 	// Rock faces take their pattern from the side, or it would smear down them.
-	vec2 side = abs(wn.x) > abs(wn.z) ? wpos.zy : wpos.xy;
+	float flank = smoothstep(-0.2, 0.2, abs(wn.x) - abs(wn.z));
 	vec2 uv = p / 2.5;
-	vec2 uvr = mix(p, side, step(0.5, cliff)) / 5.0;
+	vec2 uvr = p / 5.0;
+	// Every projection is read whole and then mixed: switching from one to another pixel by pixel tears.
+	float steep = smoothstep(0.35, 0.65, cliff);
+	vec3 rock = mix(texture(albedo_r, uvr).rgb, mix(texture(albedo_r, wpos.xy / 5.0).rgb, texture(albedo_r, wpos.zy / 5.0).rgb, flank), steep);
+	vec3 rock_n = mix(texture(normal_r, uvr).rgb, mix(texture(normal_r, wpos.xy / 5.0).rgb, texture(normal_r, wpos.zy / 5.0).rgb, flank), steep);
 	float n1 = texture(macro_noise, p * 0.006).r;
 	float n2 = texture(macro_noise, p * 0.021 + 0.4).r;
 	float n3 = texture(macro_noise, p * vec2(0.09, 0.03) + 0.2).r;
-	vec3 col = mix(texture(albedo_a, uv).rgb, texture(albedo_r, uvr).rgb, max(cliff, smoothstep(0.55, 0.75, n1) * 0.7));
-	vec3 nrm = mix(texture(normal_a, uv).rgb, texture(normal_r, uvr).rgb, cliff);
+	vec3 col = mix(texture(albedo_a, uv).rgb, rock, max(cliff, smoothstep(0.55, 0.75, n1) * 0.7));
+	vec3 nrm = mix(texture(normal_a, uv).rgb, rock_n, cliff);
 	float grit = dot(col, vec3(0.333));
 	float lying = smoothstep(0.30, 0.52, n2 * 0.45 + n3 * 0.40 + snow * 0.38 - slope * 1.15 - grit * 0.25) * snow * 0.96;
+	// Blown thin where the ballast begins, so the bed has no ruled edge.
+	lying *= smoothstep(2.7, 5.2, abs(wpos.x) + (n3 - 0.5) * 3.0 + (grit - 0.35) * 1.6);
 	vec3 white = mix(snow_shade, snow_light, smoothstep(0.25, 0.75, n3));
 	ALBEDO = mix(col * mix(1.0, 0.7, snow), white, lying);
 	NORMAL_MAP = mix(nrm, vec3(0.5 + (n3 - 0.5) * 0.25, 0.5 + (n2 - 0.5) * 0.2, 1.0), lying * 0.8);

@@ -55,7 +55,7 @@ func advance(d: float) -> void:
 	if d == 0.0:
 		return
 	travelled += d
-	_mat.set_shader_parameter("scroll", travelled)
+	_mat.set_shader_parameter("scroll", fmod(travelled, 5000.0))   # a whole number of every pattern
 	for s in _live:
 		s.node.position.z += d
 	for r in _riders.duplicate():
@@ -162,7 +162,8 @@ func _open_ground(x: float, z: float, seed_off: float) -> float:
 	var mid := pow(cos(clampf(z / LEN, -0.5, 0.5) * PI), 0.6)
 	var roll := _noise.get_noise_2d(x + seed_off * 311.0, z + seed_off * 97.0) * 4.2 * away * mid
 	var far := smoothstep(55.0, 150.0, ax) * (13.0 + 9.0 * _noise.get_noise_2d(x * 1.3, 900.0))
-	return BED + roll + far + 0.35 * smoothstep(3.0, 9.0, ax)
+	var bank := 0.30 * _noise.get_noise_2d(x * 9.0 + seed_off * 53.0, z * 7.0) * smoothstep(2.2, 3.4, ax) * smoothstep(9.0, 4.5, ax) * mid
+	return BED + roll + far + bank + 0.35 * smoothstep(3.0, 9.0, ax)
 
 
 func height(kind: String, x: float, z: float, seed_off: float) -> float:
@@ -240,7 +241,7 @@ func _ground(kind: String, so: float) -> ArrayMesh:
 		if v > 0.0:
 			xs.push_front(-v)
 	var fine := kind != "plain"
-	var nz := 60 if fine else 30
+	var nz := 80 if fine else 60
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0)

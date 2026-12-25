@@ -32,6 +32,7 @@ var _hit_kill := false
 var _hit_head := false
 var _cp_left := 0.0
 var _tonics := 1
+var _drank := false              # he has found the bottle once; no need to spell it out again
 var _drinking := 0.0
 var _hurt_flash := 0.0
 var _t := 0.0
@@ -52,6 +53,17 @@ var _objective_flash := 0.0
 var _title_card: VBoxContainer
 var _card_t := -1.0
 var _crosshair_alpha := 1.0
+
+
+## The last scene keeps nothing on the screen but what she says.
+var only_words := false:
+	set(v):
+		if v == only_words:
+			return
+		only_words = v
+		for c in get_children():
+			if c is CanvasItem and c != _message:
+				c.visible = not v
 
 
 func _ready() -> void:
@@ -125,7 +137,9 @@ func _ready() -> void:
 	_prompt_row.add_child(_prompt_text)
 	_prompt_row.modulate.a = 0.0
 
-	_message = UIKit.shadowed(UIKit.label("", 28, UIKit.PARCHMENT, UIKit.SERIF_ITALIC), 0.95)
+	_message = UIKit.shadowed(UIKit.label("", 27, Color(0.97, 0.94, 0.88), UIKit.BODY_MEDIUM), 0.6)
+	_message.add_theme_color_override("font_outline_color", Color(0.03, 0.025, 0.02, 0.92))
+	_message.add_theme_constant_override("outline_size", 9)      # white salt, snow and fire all go behind this
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.anchor_left = 0.2
@@ -200,6 +214,8 @@ func set_reloading(value: bool) -> void:
 
 func set_boss(visible_value: bool, name_text: String = "", value: float = 0.0, maximum: float = 1.0) -> void:
 	if visible_value and not _boss_visible:
+		_phase = 1
+		_phase_tint = Color(0.70, 0.16, 0.08)
 		_boss_ghost = value
 	_boss_visible = visible_value
 	if name_text != "":
@@ -207,6 +223,36 @@ func set_boss(visible_value: bool, name_text: String = "", value: float = 0.0, m
 		_boss_label.text = name_text
 	_boss_value = value
 	_boss_max = maxf(maximum, 1.0)
+
+
+var _phase_tint := Color(0.70, 0.16, 0.08)
+var _phase := 1
+var _phase_title: Label
+
+## A boss has changed: his bar takes the colour of what he has become and its name crosses the screen.
+func boss_phase(phase: int, title: String, tint: Color) -> void:
+	_phase = phase
+	_phase_tint = tint
+	_boss_ghost = _boss_value
+	if _phase_title == null:
+		_phase_title = UIKit.shadowed(UIKit.title("", 58, UIKit.BONE, 14), 0.95)
+		_phase_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_phase_title.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_phase_title.anchor_bottom = 0.0
+		_phase_title.anchor_top = 0.0
+		_phase_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_phase_title)
+	_phase_title.text = title
+	_phase_title.offset_top = size.y * 0.235
+	_phase_title.offset_bottom = size.y * 0.235 + 80.0
+	_phase_title.pivot_offset = Vector2(size.x * 0.5, 40.0)
+	_phase_title.modulate = Color(UIKit.BONE.lerp(tint, 0.35), 0.0)
+	_phase_title.scale = Vector2.ONE * 1.35
+	var tw := create_tween()
+	tw.tween_property(_phase_title, "modulate:a", 1.0, 0.18)
+	tw.parallel().tween_property(_phase_title, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.7)
+	tw.tween_property(_phase_title, "modulate:a", 0.0, 0.7)
 
 
 func set_prompt(key: String, text: String) -> void:
@@ -234,6 +280,8 @@ func show_checkpoint() -> void:
 
 
 func set_tonics(count: int, drinking: float) -> void:
+	if count < _tonics:
+		_drank = true
 	_tonics = count
 	_drinking = drinking
 
@@ -318,6 +366,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if only_words:
+		return
 	var s := size
 	var c := s * 0.5
 	# Crosshair: fades out smoothly during ADS so iron sights stay crisp.
@@ -358,15 +408,23 @@ func _draw() -> void:
 	draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + hw + 15, hy + 10), str(int(ceil(_health))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0, 0, 0, 0.85))
 	draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + hw + 14, hy + 8), str(int(ceil(_health))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(UIKit.BONE, 0.95))
 	# Tonics: one small bottle each, and a ring while Eli drinks.
+	var hurt := _tonics > 0 and frac < 0.7 and _drinking <= 0.0
+	var tk := Vector2(hx + hw + 74.0, hy - 11.0)
+	_keycap(tk, "T", 0.95 if hurt else (0.7 if _tonics > 0 else 0.3), 0.5 + 0.5 * sin(_t * 5.0) if hurt else 0.0)
 	for i in 3:
-		var tp := Vector2(hx + hw + 78.0 + i * 24.0, hy - 14.0)
-		var tc := Color(UIKit.BRASS, 0.95) if i < _tonics else Color(1, 1, 1, 0.2)
-		draw_rect(Rect2(tp.x + 4, tp.y - 6, 6, 8), tc, i < _tonics, -1.0 if i < _tonics else 1.2)
-		draw_rect(Rect2(tp.x, tp.y + 2, 14, 20), tc, i < _tonics, -1.0 if i < _tonics else 1.2)
+		_bottle(Vector2(tk.x + 40.0 + i * 24.0, tk.y - 2.0), i < _tonics)
+	draw_string(UIKit.CONDENSED_BOLD, Vector2(tk.x, tk.y - 12.0), "TONIC", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(UIKit.PARCHMENT, 0.75 if _tonics > 0 else 0.35))
 	if _drinking > 0.0:
 		draw_arc(c, 34.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - _drinking), 40, UIKit.BRASS, 4.0, true)
-	elif _tonics > 0 and frac < 0.5:
-		draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + hw + 78.0, hy - 28.0), "T  ·  DRINK", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(UIKit.BRASS, 0.7 + 0.3 * sin(_t * 5.0)))
+		draw_string(UIKit.CONDENSED_BOLD, Vector2(c.x - 100.0, c.y + 62.0), "DRINKING", HORIZONTAL_ALIGNMENT_CENTER, 200, 16, Color(UIKit.BRASS, 0.9))
+	elif hurt and (frac < 0.4 or not _drank):
+		# Said out loud in the middle of the screen until he has done it once, and whenever it is urgent.
+		var pa := 0.8 + 0.2 * sin(_t * 5.0)
+		var ty := s.y + (52.0 if _prompt_text.text != "" else 0.0)      # below whatever E would do
+		draw_rect(Rect2(c.x - 100.0, ty - 336.0, 204.0, 44.0), Color(0.03, 0.025, 0.02, 0.62 * pa))
+		_keycap(Vector2(c.x - 92.0, ty - 328.0), "T", pa, 0.6)
+		draw_string(UIKit.CONDENSED_BOLD, Vector2(c.x - 53.0, ty - 307.0), "DRINK A TONIC", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0, 0, 0, 0.7 * pa))
+		draw_string(UIKit.CONDENSED_BOLD, Vector2(c.x - 54.0, ty - 308.0), "DRINK A TONIC", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(UIKit.BONE, pa))
 	# Stamina bar: fades in only while sprinting/quickstepping or recovering.
 	if _stamina_alpha > 0.02:
 		var sf := clampf(_stamina / _stamina_max, 0.0, 1.0)
@@ -438,10 +496,40 @@ func _draw() -> void:
 		var bg := _boss_ghost / _boss_max
 		draw_rect(Rect2(bx, by, bw, 8), Color(0, 0, 0, 0.55 * a))
 		draw_rect(Rect2(bx, by, bw * bg, 8), Color(0.95, 0.80, 0.55, 0.6 * a))
-		draw_rect(Rect2(bx, by, bw * bf, 8), Color(0.70, 0.16, 0.08, a))
-		draw_rect(Rect2(bx, by, bw * bf, 2), Color(1.0, 0.45, 0.25, 0.7 * a))
+		if _phase > 1:      # the bar itself burns once he has changed
+			var heat := (0.16 if _phase == 2 else 0.30) * (0.75 + 0.25 * sin(_t * 7.0))
+			for g in 4:
+				draw_rect(Rect2(bx, by, bw * bf, 8).grow(2.0 + g * 3.0), Color(_phase_tint, heat * (1.0 - g * 0.25) * a))
+		draw_rect(Rect2(bx, by, bw * bf, 8), Color(_phase_tint * (0.8 if _phase > 1 else 1.0), a))
+		draw_rect(Rect2(bx, by, bw * bf, 2), Color(_phase_tint.lerp(Color(1.0, 0.8, 0.6), 0.5), 0.7 * a))
+		for third in [0.33, 0.66]:      # where he changes
+			draw_rect(Rect2(bx + bw * third - 1.0, by - 3, 2, 14), Color(UIKit.BRASS, 0.9 * a))
 		draw_rect(Rect2(bx - 1, by - 1, bw + 2, 10), Color(UIKit.BRASS, 0.5 * a), false, 1.0)
 		for side in [-1.0, 1.0]:
 			var ex: float = c.x + side * (bw * 0.5 + 12.0)
 			var pts := PackedVector2Array([Vector2(ex, by - 2), Vector2(ex + side * 8, by + 4), Vector2(ex, by + 10), Vector2(ex - side * 8, by + 4)])
 			draw_colored_polygon(pts, Color(UIKit.BRASS, 0.85 * a))
+
+
+## A key as it looks on the keyboard, so nobody has to guess what the letter means.
+func _keycap(at: Vector2, letter: String, alpha: float, glow: float) -> void:
+	var r := Rect2(at, Vector2(28, 28))
+	if glow > 0.0:
+		draw_rect(r.grow(3.0 + glow * 2.0), Color(UIKit.BRASS, 0.35 * glow))
+	draw_rect(r, Color(0.06, 0.05, 0.045, 0.8 * alpha))
+	draw_rect(r, Color(UIKit.BRASS, alpha), false, 1.6)
+	draw_string(UIKit.CONDENSED_BOLD, at + Vector2(0, 21), letter, HORIZONTAL_ALIGNMENT_CENTER, 28, 20, Color(UIKit.BONE, alpha))
+
+
+## Wren's bitters: shoulders, neck, cork and a paper label.
+func _bottle(at: Vector2, full: bool) -> void:
+	var pts := PackedVector2Array([Vector2(5, 0), Vector2(11, 0), Vector2(11, 8), Vector2(15, 13), Vector2(15, 31), Vector2(1, 31), Vector2(1, 13), Vector2(5, 8)])
+	for i in pts.size():
+		pts[i] += at
+	if full:
+		draw_colored_polygon(pts, Color(0.62, 0.30, 0.10, 0.95))
+		draw_rect(Rect2(at + Vector2(1, 17), Vector2(14, 8)), Color(0.90, 0.82, 0.64, 0.95))
+		draw_rect(Rect2(at + Vector2(5.5, -4), Vector2(5, 4)), Color(0.72, 0.55, 0.36, 0.95))
+		draw_line(at + Vector2(3.5, 14), at + Vector2(3.5, 29), Color(1, 0.8, 0.5, 0.55), 1.2)
+	pts.append(pts[0])
+	draw_polyline(pts, Color(UIKit.BRASS, 0.85) if full else Color(1, 1, 1, 0.22), 1.3, true)

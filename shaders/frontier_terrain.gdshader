@@ -130,10 +130,11 @@ void fragment() {
 	if (snow > 0.001) {
 		// Thin on trodden ground, deep in the hollows, none on the steep; pebbles poke through.
 		float grit = dot(col, vec3(0.333)) * 1.5;
-		lying = n2 * 0.55 + n3 * 0.45 + snow * 0.42 - street * 0.13 - road * 0.10 - rut * 0.20 - slope * 1.7 - cliff * 0.12 - grit * 0.16;
+		lying = n2 * 0.55 + n3 * 0.45 + snow * 0.42 - street * 0.13 - road * 0.10 - rut * 0.05 - slope * 1.7 - cliff * 0.12 - grit * 0.16;
 		lying = smoothstep(0.42, 0.62, lying) * 0.94;
 		vec3 sn = mix(vec3(0.60, 0.68, 0.80), vec3(0.86, 0.90, 0.95), smoothstep(0.3, 0.7, n3));
 		col = mix(col * mix(1.0, 0.72, snow), sn, lying);   // wet dirt reads darker beside it
+		col = mix(col, vec3(0.60, 0.61, 0.65) * (0.85 + 0.3 * n3), rut * lying * (0.15 + 0.45 * smoothstep(0.35, 0.65, n2)));   // packed grey under the wheels
 		nrm = mix(nrm, vec3(0.5, 0.5, 1.0), lying * 0.62);
 		rgh = mix(rgh, 0.62, lying);
 	}

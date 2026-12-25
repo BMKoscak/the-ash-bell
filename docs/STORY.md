@@ -1,10 +1,9 @@
-# The Ash Bell: story bible and chapter plan
+# The Ash Bell: the story so far
 
-Target: about 30 hours for a full playthrough. Roughly 20 hours of main story across 14
-chapters, plus about 10 hours of side jobs, bounties, exploration and secrets.
-
-Chapters I through VI are built and playable. Everything below them is the plan they get
-built from.
+Ten chapters, all of them built and playable since version 2.0. This page covers the world, the
+people in it and what each chapter is about. **It contains spoilers for Chapters I to VII. It does
+not tell you how the story ends**, and neither do the README, the store page or the trailer. The
+last scene is better met in the game.
 
 ---
 
@@ -30,7 +29,7 @@ rung again, somewhere deep in the rock.
   still digs. Bosses are the ones who held on hardest.
 - **Ash and three knocks.** The dead turn to ash when a bell they serve is silenced. Three
   knocks is the Harlan family signal and the game's recurring motif: Eli's revolver can
-  fan three shots, the ending of each act lands on three tolls.
+  fan three shots, and the big moments land on three tolls.
 - **The revolver.** Eli's Colt was their father's. Its cylinder is cinder silver, which is
   why it hurts the dead. Late in the game it starts to hum when a bell is near.
 
@@ -50,35 +49,35 @@ rung again, somewhere deep in the rock.
   the Bell's metal, not its power. That makes him more dangerous than the cult.
 - **Wren Okafor.** Telegraph operator and Red Hollow's last working engineer. She builds
   Eli's gear upgrades and keeps the town's lights on.
-- **The Bellwright.** The cult's leader, never seen without a mask cast from a
-  bell. The final reveal: the founder of the town that was here first, still alive in the
-  way only the Bell allows.
+- **The Bellwright (boss, Ch. X).** The man who cast the first bell. The Choir speaks of him
+  as if he were still at work.
 - **The Hollow Choir.** The cult: townsfolk who chose to serve the Bell rather than
   fear it. Living human enemies who fight alongside the dead from Act II on.
 
 ## Structure
 
-Four acts. Each act ends with a bell silenced and a new one heard.
+| Act | Chapters | Where |
+|-----|----------|-------|
+| I. Red Hollow | 1-3 | The town, the chapel, the Tolland mine |
+| II. The Town Beneath | 4-6 | The buried town of Cinder Rest |
+| III. The Line | 7-9 | Tolland's railroad, his bell works, the salt town at the end of it |
+| IV. The Great Bell | 10 | Under the salt |
 
-| Act | Chapters | Hours (main) | Where |
-|-----|----------|--------------|-------|
-| I. Red Hollow | 1–3 | ~4 | The town, the chapel, the Tolland mine |
-| II. The Town Beneath | 4–6 | ~5 | The buried town of Cinder Rest |
-| III. The Line | 7–11 | ~7 | Tolland's railroad, the desert, three bell towns |
-| IV. The Founding | 12–14 | ~4 | The salt flats, the Bellwright's foundry, the Great Bell |
+Acts I to III take place over about a fortnight either side of Christmas 1891. Act IV is New
+Year's Eve.
 
 ---
 
 ## Act I: Red Hollow
 
-**1. The Ash Bell** *(built)*. Eli rides into Red Hollow at dusk. The dead are in the
+**1. The Ash Bell**. Eli rides into Red Hollow at dusk. The dead are in the
 street. The Cinder Marshal guards the chapel. Boot Hill rises. Eli rings the chapel
 bell himself, and the dead fold to ash. Three knocks answer from below.
 
-**2. The Red Vein** *(built)*. Down the Tolland mine. The Foreman. Mara in the lift cage.
+**2. The Red Vein**. Down the Tolland mine. The Foreman. Mara in the lift cage.
 She has a cinder-silver token with the Mark: "It's under the town that was here first."
 
-**3. Lights in Red Hollow** *(built)*. The hub opens. The town is half dead, half
+**3. Lights in Red Hollow**. The hub opens. The town is half dead, half
 barricaded. Wren gets the telegraph and the arc lamps working; Eli clears the streets at
 night so the survivors can come out. Father Sandoval refuses to open the chapel crypt.
 Side jobs unlock here: bounties posted at the sheriff's office, Wren's upgrade bench,
@@ -88,23 +87,23 @@ he could not bear to burn them.
 
 ## Act II: The Town Beneath
 
-**4. Cinder Rest** *(built)*. Under the crypt: a whole town, buried whole, streets and
+**4. Cinder Rest**. Under the crypt: a whole town, buried whole, streets and
 houses intact, preserved in ash. It looks like Red Hollow. It is older than Red Hollow.
 Mara maps it; Eli clears it. The first living cultists of the Hollow Choir appear.
 
-**5. The Choir** *(built)*. The cult's chapel in Cinder Rest is still in use. Fresh
+**5. The Choir**. The cult's chapel in Cinder Rest is still in use. Fresh
 candles. Fresh hymnals. Somebody in Red Hollow comes down here to pray. A stealth-heavy
 chapter: the Choir is human and can be avoided, or talked past, or shot.
 *Boss: The Cantor,* who conducts the dead with a tuning fork made from bell metal.
 
-**6. Sandoval's Confession** *(built)*. Back up top. Sandoval admits he was a Choir
+**6. Sandoval's Confession**. Back up top. Sandoval admits he was a Choir
 member, and that Red Hollow was built on purpose, on top of Cinder Rest, to keep the
 Bell buried. Twenty years of lying to protect the town. The Choir comes for him. A
 siege of the town hub at night, bigger than Boot Hill.
 
 ## Act III: The Line
 
-**7. Number Nine** *(built)*. Christmas Eve 1888: the trestle at Coffin Creek washes out.
+**7. Number Nine**. Christmas Eve 1888: the trestle at Coffin Creek washes out.
 Silas Tolland, with three bell castings aboard the eastbound night train, stands behind the
 telegraph key with a hand on Wren's shoulder until Wren sends two words: "Line clear."
 Conductor Ambrose Vail has the order to hold in his hand. He looks at his watch. He has never
@@ -119,64 +118,31 @@ Then the brake, and three shots at the engine bell. The train stops with its pil
 drop; the sun comes up; the last ticket is Vail's own. The freight bill: three castings, for
 three towers. Smoke in the east.
 
-**8. The Foundry** *(~1.5 h)*. The works that cast the bells, relit by Tolland's men, and a
-map of the three towers his railroad was laid to reach.
-*Boss: The Smelter,* a giant fused to a crucible of molten cinder silver.
-The foundry bell tolls three times as Tolland's men haul its metal out.
+**8. The Foundry.** The Tolland Bell Works, sixty miles east. The smoke Eli saw from the train is
+real: the works are lit and the night shift is pouring, though every man on it died in August.
+Eli shuts the blast valves and climbs to the office, where Silas Tolland is waiting with a
+ledger, a telephone and a better explanation than anyone expected of him.
+*Boss: The Smelter,* who went into the ladle and kept working.
 
-**9. Saltwell** *(~1.5 h)*. The first bell town along the line. Saltwell rang its bell
-on purpose: the whole town chose to rise. A town of the dead that still keeps shop
-hours. Eli has to be careful: not everyone here is hostile.
-*Boss: The Mayor of Saltwell.*
+**9. Saltwell.** The town at the end of the line. Every lamp is lit, the shops keep hours and the
+people are kind. They held a vote, eleven years ago, and it was unanimous. Eli has to ask his way
+through a town that would like him to stay. Not everybody here is an enemy.
+*Boss: The Mayor of Saltwell,* who has never lost an election.
 
-**10. The Stampede** *(~1.5 h)*. Open desert between towns, on horseback. The dead
-cattle of a whole ranch, risen. Mara is taken by the Choir. Tolland offers Eli a deal:
-the Bell's location in exchange for the revolver's cylinder.
+**10. The Great Bell.** New Year's Eve. The pilgrims go down a stair cut in the salt, and at the
+bottom hangs the bell that all the others answer to. When it tolls, get behind a stone.
+*Boss: The Bellwright.*
 
-**11. The Burning Tower** *(~1.5 h)*. The third tower, in Fort Ashby, a cavalry fort
-gone quiet. Eli's old unit is here, risen in formation. Eli sets the tower on fire to
-stop the bell ringing. *Boss: Captain Rourke,* Eli's old commanding officer.
-Act end: Tolland betrays both sides; the Great Bell's foundry is somewhere under the
-salt flats, and he has just told the Bellwright where Eli is.
-
-## Act IV: The Founding
-
-**12. The Salt Flats** *(~1.5 h)*. A white desert at night, flat to every horizon. The
-Bellwright's pilgrims walk across it carrying lanterns, thousands of them. Rescue Mara.
-
-**13. The Bellwright** *(~1.5 h)*. The founding town, the first one, intact, alive,
-inhabited by the people who built Cinder Rest. The Bellwright unmasks: Josiah Harlan,
-the Harlan family's great-grandfather. Three knocks was his signal before it was
-theirs.
-
-**14. The Great Bell** *(~1 h)*. The bell under everything. Mara reads its rock, Eli
-holds the line, and the revolver's cinder-silver cylinder is the last thing that can
-crack it. Final fight in the bell itself as it swings.
-*Ending:* Eli fires the sixth chamber. The Great Bell cracks. Across the territory,
-every risen thing folds to ash at once, including Eli's father's revolver.
-Post-credits: three knocks, somewhere in the dark.
+What happens after that is not written down here.
 
 ---
 
-## Side content (~10 h)
+## Around the edges
 
-- **Bounties (12).** Named risen outlaws on the sheriff's board, each with a short
-  story and a unique fight. Rewards are cinder-silver rounds and grip upgrades.
-- **Wren's bench.** Revolver upgrades: faster loading gate, heavier frame, cinder
-  rounds, engraved cylinder (each engraving tells part of the Harlan history).
-- **The Ledger.** 40 collectible pages from Cinder Rest's town ledger. Together they
-  tell how the first town chose the Bell.
-- **Graves of Red Hollow.** Every named headstone on Boot Hill has a short story; some
-  lead to hidden caches.
-- **Night hunts.** After Chapter 3, Red Hollow's streets repopulate with the dead at
-  night, at rising difficulty, for players who just want to shoot.
-
-## Production notes
-
-- Every chapter reuses the systems already built: in-engine cutscenes with voiced
-  lines, the hero revolver, husk and boss AI, sieges, the night look.
-- New systems by act: the hub and side jobs (Act I), human enemies and stealth (Act II),
-  horses and the train (Act III), the swinging-bell arena (Act IV).
-- Voice: Eli, Mara and both bosses are cast. Sandoval, Tolland, Wren and the Bellwright
-  still need voices.
-- Realistic pace: one chapter at this quality per two to four weeks of work.
+- **Bounties and side jobs.** Named risen outlaws, and people in the valley who need something
+  done after dark.
+- **Wren's bench.** Six upgrades for the Colt, paid for in cinder silver.
+- **The desert spirits.** An ash fox, a bell owl, a lantern wolf and a cinder stag. Each knows a
+  piece of the valley's history.
+- **Survey pages, grave markers and bell fragments,** kept in Eli's journal.
+- **The Long Night.** The Christmas and New Year event on Main Street.

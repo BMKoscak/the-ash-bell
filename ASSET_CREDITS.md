@@ -124,6 +124,13 @@ All Sketchfab models below are licensed **CC BY 4.0** (https://creativecommons.o
 - `scripts/world/number_nine.gd`, `rail_country.gd`, `ghost_train.gd`, `chapter7.gd` and `shaders/rail_ground.gdshader`: written for this game.
 - "Number Nine" and "Never Lost a Passenger", the voices of Ambrose Vail, Daniel Wren and the passengers, and the train, whistle, bell, telephone, telegraph and ticket punch sounds were generated with ElevenLabs for this game.
 
+## Chapters VIII to X (Blind Dragon Studios)
+- `assets/models/foundry/foundry.glb`: Tolland Bell Works, inside and out, its furnaces, ladles, moulds, gantries and bells, built by `tools/blender/build_foundry.py` from Poly Haven CC0 textures.
+- `assets/models/salt/salt.glb`: Saltwell's salt works and arch, the cut passage and stair, salt columns and crystals, the Great Bell, its frame, rope and clapper, built by `tools/blender/build_salt.py` from Poly Haven CC0 textures.
+- `assets/models/actors/`: the Smelter, Mayor Pell, the Bellwright, Tolland, the clerk, the townsfolk and the conductor are dressed and re-modelled in Blender by `tools/blender/build_characters.py` on the credited Sketchfab bodies above ("old man in coat" by Kasit Studio, CC BY 4.0, and the miner body).
+- `scripts/world/late_chapter.gd`, `chapter8.gd`, `chapter9.gd`, `chapter10.gd`, `epilogue.gd`, `boss_fury.gd` and the shaders `boss_aura`, `strike_mark`, `molten` and `hot_metal`: written for this game.
+- The seven new music tracks, the new voices and the foundry, salt and bell sounds were generated with ElevenLabs for this game.
+
 ## Built in-house (Blender, 2026)
 - `assets/models/cinder/siege_props.glb`: Wren's carbon arc lamp, the oak switch box with its brass knife switch, wagon-bed barricades and spoked wheels, built by `tools/blender/build_siege_props.py` from Poly Haven CC0 textures.
 - `assets/models/cinder/cinder_props.glb`: lift cage and lever, workbench, stone stair, oak beam, candle clusters, town sign, broken bell mould, lectern, open book, fork case, tuning fork, cloth-simulated coat, crypt collar, door and steps, miner's hat and the Choir roll, built by `tools/blender/build_cinder_props.py` from Poly Haven CC0 textures.

@@ -211,7 +211,7 @@ func _long_night(world: Node3D) -> void:
 	put.call("presents", Vector3(-7.6, 0, -6.4), 0.5)
 	var ring: Node3D = put.call("wreath", Vector3(0.0, 0.50, 1.02), 0.0, Vector3.ONE * 0.85)
 	ring.rotation.x = -0.16
-	put.call("garland", Vector3(0, 3.02, 0.36), 0.0, Vector3(1.05, 0.7, 1.0))
+	put.call("garland", Vector3(0, 3.0, 0.30), 0.0, Vector3(0.82, 0.7, 1.0))
 	put.call("snowman", Vector3(-5.9, 0, -3.6), 0.35, Vector3.ONE * 0.95)
 	put.call("drift_b", Vector3(-4.6, 0, -1.2), PI, Vector3(1.4, 0.6, 0.8))
 	put.call("drift_b", Vector3(1.3, 0, -0.5), 2.4, Vector3(0.7, 0.5, 0.7))

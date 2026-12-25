@@ -83,9 +83,11 @@ void fragment() {
 
 	if (snow > 0.001) {
 		float grit = dot(col, vec3(0.333)) * 1.5;
-		float lying = n2 * 0.55 + n3 * 0.45 + snow * 0.42 - street * 0.10 - rut * 0.20 - slope * 1.7 - grit * 0.16;
+		float lying = n2 * 0.55 + n3 * 0.45 + snow * 0.42 - street * 0.10 - rut * 0.05 - slope * 1.7 - grit * 0.16;
 		lying = smoothstep(0.42, 0.62, lying) * 0.94;
 		col = mix(col * mix(1.0, 0.72, snow), mix(vec3(0.60, 0.68, 0.80), vec3(0.86, 0.90, 0.95), smoothstep(0.3, 0.7, n3)), lying);
+		// Wheels pack snow into grey slush; they do not cut a clean brown plank out of it.
+		col = mix(col, vec3(0.60, 0.61, 0.65) * (0.85 + 0.3 * n3), rut * lying * (0.15 + 0.45 * smoothstep(0.35, 0.65, n2)));
 		nrm = mix(nrm, vec3(0.5, 0.5, 1.0), lying * 0.62);
 		rgh = mix(rgh, 0.62, lying);
 	}

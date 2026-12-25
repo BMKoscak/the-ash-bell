@@ -313,14 +313,8 @@ static func dress_mine(root: Node3D, seed_value: int = 1892) -> void:
 				for mi in c.find_children("*", "MeshInstance3D", true, false):
 					(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			z -= rng.randf_range(6.0, 9.0)
-	# Roof slabs.
-	for i in 12:
-		var r := place(rock, _pick(rng, ROCKS), Vector3(rng.randf_range(-9.0, 9.0), rng.randf_range(9.2, 10.0), 24.0 - i * 6.6 + rng.randf_range(-2.0, 2.0)), rng.randf_range(-PI, PI), rng.randf_range(2.2, 3.4), false, false)
-		if r:
-			r.rotation.x = PI
-			_darken(r, tint)
-			for mi in r.find_children("*", "MeshInstance3D", true, false):
-				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 72:
+		rng.randf()      # the old roof slabs drew from here; the log roof hides them now, and the rubble stays put
 	# Rubble along the floor edges.
 	for i in 46:
 		var side := -1.0 if i % 2 == 0 else 1.0

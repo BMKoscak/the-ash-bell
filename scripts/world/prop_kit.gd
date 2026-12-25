@@ -12,6 +12,9 @@ const SIEGE := "res://assets/models/cinder/siege_props.glb"
 const COMBAT := "res://assets/models/frontier/combat_props.glb"
 ## Number Nine, its cars and its railway (tools/blender/build_train.py).
 const TRAIN := "res://assets/models/train/number_nine.glb"
+## Tolland Bell Works (tools/blender/build_foundry.py).
+const SALT := "res://assets/models/salt/salt.glb"
+const FOUNDRY := "res://assets/models/foundry/foundry.glb"
 const GOTHIC := "res://assets/models/sk/sites/southern_gothic_western_prop_kit.glb"
 static var _kits := {}
 static var _gothic_cache := {}

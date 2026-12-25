@@ -2,6 +2,8 @@ extends Control
 ## Chapter loading screen: art, chapter name, a line of story or a tip, a thin progress rule.
 
 const TIPS := [
+	"Hurt? Press T to drink a tonic. It heals 45, takes a moment, and a blow will knock it out of your hand.",
+	"Tonics are the small brown bottles. You can carry three: check the shelves in the saloon and the store.",
 	"Every boss telegraphs its strike. Pistol-whip (Q) the moment the swing begins and it staggers.",
 	"Hold right mouse to aim down the iron sights. Press F to fan the hammer: all six, fast and wild.",
 	"Six rounds in the cylinder. Firing interrupts a reload if something gets too close.",
@@ -32,7 +34,7 @@ func _ready() -> void:
 	var art_path: String = info.get("art", "")
 	if ResourceLoader.exists(art_path):
 		_art.texture = load(art_path)
-	elif ResourceLoader.exists("res://assets/ui/the_ash_bell_title_art.jpg"):
+	elif art_path != "none" and ResourceLoader.exists("res://assets/ui/the_ash_bell_title_art.jpg"):
 		_art.texture = load("res://assets/ui/the_ash_bell_title_art.jpg")
 	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED

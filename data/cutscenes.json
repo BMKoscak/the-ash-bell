@@ -993,5 +993,445 @@
       "kicker": "End of Chapter VII",
       "title": "The line is clear"
     }
+  },
+  "foundry_intro": {
+    "music": "res://audio/foundry_theme.ogg",
+    "shots": [],
+    "live": true,
+    "length": 28.0,
+    "lines": [
+      {
+        "at": 1.0,
+        "for": 6.96,
+        "who": "Eli",
+        "vo": "f8_intro_1",
+        "text": "Snow all night. And when I looked back this morning, there was one set of tracks."
+      },
+      {
+        "at": 8.2,
+        "for": 2.4,
+        "who": "Mara",
+        "vo": "f8_intro_2",
+        "text": "Wind must've taken mine."
+      },
+      {
+        "at": 11.8,
+        "for": 6.56,
+        "who": "Eli",
+        "vo": "f8_intro_3",
+        "text": "They're pouring in there. Three bells for three towers, and somebody's still paying him."
+      },
+      {
+        "at": 19.8,
+        "for": 7.66,
+        "who": "Mara",
+        "vo": "f8_mara_horse",
+        "text": "Go on. I'll hold the horse. Easy... easy, boy. He never used to do that."
+      }
+    ],
+    "card": {
+      "at": 13.0,
+      "for": 5.0,
+      "kicker": "Chapter VIII",
+      "title": "The Foundry"
+    }
+  },
+  "foundry_office": {
+    "shots": [],
+    "live": true,
+    "length": 54.7,
+    "lines": [
+      {
+        "at": 1.0,
+        "for": 5.26,
+        "who": "Tolland",
+        "vo": "tol_c1",
+        "text": "Forty-three. I had it looked up. I pay a pension on thirty-one of them."
+      },
+      {
+        "at": 6.5,
+        "for": 2.57,
+        "who": "Eli",
+        "vo": "f8_c2",
+        "text": "You had your hand on her shoulder."
+      },
+      {
+        "at": 9.3,
+        "for": 5.86,
+        "who": "Tolland",
+        "vo": "tol_c3",
+        "text": "The castings had to be here by morning. He was most particular about morning."
+      },
+      {
+        "at": 15.4,
+        "for": 3.66,
+        "who": "Eli",
+        "vo": "f8_c4",
+        "text": "She's on the wire, Tolland. Tell her."
+      },
+      {
+        "at": 19.5,
+        "for": 9.26,
+        "who": "Tolland",
+        "vo": "tol_c5",
+        "text": "Miss Wren. The line was not clear. I knew it, and you did not choose it. It was never yours to carry."
+      },
+      {
+        "at": 29.1,
+        "for": 4.56,
+        "who": "Wren",
+        "vo": "wren_c6",
+        "text": "Thank you. Now you can go to hell."
+      },
+      {
+        "at": 34.3,
+        "for": 5.86,
+        "who": "Tolland",
+        "vo": "tol_c7",
+        "text": "There is one more order on the books. I never asked him what he meant to put in it."
+      },
+      {
+        "at": 44.5,
+        "for": 5.76,
+        "who": "The Smelter",
+        "vo": "smelter_reveal",
+        "text": "Is it hot enough? It is never hot enough!"
+      }
+    ]
+  },
+  "foundry_end": {
+    "music": "res://audio/saltwell_waltz.ogg",
+    "shots": [],
+    "live": true,
+    "length": 38.0,
+    "lines": [
+      {
+        "at": 1.2,
+        "for": 12.26,
+        "who": "Eli",
+        "vo": "f8_e1",
+        "text": "\"Saltwell. One bell. Paid in full.\" And one more, after it. \"The Great Bell. To be recast. No charge. Family.\""
+      },
+      {
+        "at": 14.0,
+        "for": 2.59,
+        "who": "Mara",
+        "vo": "f8_e2",
+        "text": "Eli. Look at the name."
+      },
+      {
+        "at": 17.0,
+        "for": 2.06,
+        "who": "Eli",
+        "vo": "f8_e3",
+        "text": "J. Harlan."
+      },
+      {
+        "at": 23.9,
+        "for": 3.22,
+        "who": "Eli",
+        "vo": "f8_e4",
+        "text": "Mara, don't! That's only just been poured."
+      },
+      {
+        "at": 28.2,
+        "for": 3.86,
+        "who": "Mara",
+        "vo": "f8_e5",
+        "text": "I didn't touch it. I didn't touch it."
+      }
+    ],
+    "card": {
+      "at": 33.6,
+      "for": 3.6,
+      "kicker": "End of Chapter VIII",
+      "title": "No charge. Family."
+    }
+  },
+  "saltwell_intro": {
+    "music": "res://audio/saltwell_waltz.ogg",
+    "shots": [],
+    "live": true,
+    "length": 28.0,
+    "lines": [
+      {
+        "at": 1.0,
+        "for": 5.46,
+        "who": "Eli",
+        "vo": "s9_i1",
+        "text": "Lamps lit. Shutters painted. Somebody's baking bread."
+      },
+      {
+        "at": 7.4,
+        "for": 6.36,
+        "who": "Mara",
+        "vo": "s9_i2",
+        "text": "It's Red Hollow. Eli, it's the same street. The same chapel."
+      },
+      {
+        "at": 23.4,
+        "for": 3.66,
+        "who": "Eli",
+        "vo": "s9_i3",
+        "text": "And everybody in it's been dead eleven years."
+      }
+    ],
+    "card": {
+      "at": 15.2,
+      "for": 5.2,
+      "kicker": "Chapter IX",
+      "title": "Saltwell"
+    }
+  },
+  "saltwell_mayor": {
+    "shots": [],
+    "live": true,
+    "length": 46.0,
+    "lines": [
+      {
+        "at": 4.6,
+        "for": 8.56,
+        "who": "Mayor Pell",
+        "vo": "may_1",
+        "text": "Welcome to Saltwell, Mister Harlan. Amos Pell. Mayor, eleven years running. There's been no call for another election."
+      },
+      {
+        "at": 13.4,
+        "for": 10.16,
+        "who": "Mayor Pell",
+        "vo": "may_2",
+        "text": "The fever took nineteen children in a week. And a gentleman in a grey coat offered us a bell. We put it to a vote. Two hundred and six ayes."
+      },
+      {
+        "at": 22.0,
+        "for": 8.56,
+        "who": "Mayor Pell",
+        "vo": "may_3",
+        "text": "Nobody here is cold. Nobody is sick. Nobody leaves. Look at your sister. When did you last see her rest?"
+      },
+      {
+        "at": 30.4,
+        "for": 6.46,
+        "who": "Mara",
+        "vo": "s9_m4",
+        "text": "It's quiet, Eli. I'm not tired here. I didn't know how tired I was."
+      },
+      {
+        "at": 37.2,
+        "for": 2.59,
+        "who": "Eli",
+        "vo": "s9_e5",
+        "text": "Get up, Mara. We're going."
+      },
+      {
+        "at": 40.6,
+        "for": 3.66,
+        "who": "Mayor Pell",
+        "vo": "may_6",
+        "text": "All those in favor of Mister Harlan staying?"
+      }
+    ]
+  },
+  "saltwell_end": {
+    "music": "res://audio/saltwell_waltz.ogg",
+    "shots": [],
+    "live": true,
+    "length": 44.6,
+    "lines": [
+      {
+        "at": 1.0,
+        "for": 4.66,
+        "who": "The storekeeper",
+        "vo": "s9_keep_2",
+        "text": "Well. I believe I'll close up early."
+      },
+      {
+        "at": 17.8,
+        "for": 1.42,
+        "who": "Eli",
+        "vo": "s9_x1",
+        "text": "You're shaking."
+      },
+      {
+        "at": 19.4,
+        "for": 1.55,
+        "who": "Mara",
+        "vo": "s9_x2",
+        "text": "It's the cold."
+      },
+      {
+        "at": 21.6,
+        "for": 7.36,
+        "who": "Mara",
+        "vo": "s9_x3",
+        "text": "Eli? When we were little, and I'd had a bad dream. What was it you used to do?"
+      },
+      {
+        "at": 29.2,
+        "for": 4.96,
+        "who": "Eli",
+        "vo": "s9_x4",
+        "text": "Knock on the wall. Three times. So you'd know I was there."
+      },
+      {
+        "at": 34.6,
+        "for": 3.76,
+        "who": "Mara",
+        "vo": "s9_x5",
+        "text": "That's right. That's right."
+      }
+    ],
+    "card": {
+      "at": 40.6,
+      "for": 3.6,
+      "kicker": "End of Chapter IX",
+      "title": "Three times, so you'd know"
+    }
+  },
+  "great_bell_intro": {
+    "music": "res://audio/great_bell_theme.ogg",
+    "shots": [],
+    "live": true,
+    "length": 24.6,
+    "lines": [
+      {
+        "at": 1.0,
+        "for": 5.16,
+        "who": "Eli",
+        "vo": "b10_i1",
+        "text": "Last night of the year. And they're all walking the same way."
+      },
+      {
+        "at": 6.7,
+        "for": 3.96,
+        "who": "Mara",
+        "vo": "b10_i2",
+        "text": "They're not angry. They're just... called."
+      },
+      {
+        "at": 19.0,
+        "for": 5.46,
+        "who": "Mara",
+        "vo": "b10_i4",
+        "text": "Stay close to me tonight. That's all."
+      }
+    ],
+    "card": {
+      "at": 12.2,
+      "for": 5.4,
+      "kicker": "Chapter X",
+      "title": "The Great Bell"
+    }
+  },
+  "great_bell_truth": {
+    "shots": [],
+    "live": true,
+    "length": 69.4,
+    "lines": [
+      {
+        "at": 0.8,
+        "for": 7.36,
+        "who": "The Bellwright",
+        "vo": "bw_1",
+        "text": "Josiah Harlan. Your grandfather's father. You have Ruth's eyes, the both of you."
+      },
+      {
+        "at": 8.3,
+        "for": 10.96,
+        "who": "The Bellwright",
+        "vo": "bw_2",
+        "text": "The fever took her in the autumn of seventeen seventy-one. I had the metal, and I had the grief, and I was a very good founder of bells."
+      },
+      {
+        "at": 19.5,
+        "for": 8.56,
+        "who": "The Bellwright",
+        "vo": "bw_3",
+        "text": "It rang, and she sat up. And she asked me to let her go. I said, tomorrow."
+      },
+      {
+        "at": 28.4,
+        "for": 5.96,
+        "who": "The Bellwright",
+        "vo": "bw_4",
+        "text": "Every town I built her is the same street, so she would know her way home."
+      },
+      {
+        "at": 34.4,
+        "for": 3.76,
+        "who": "Eli",
+        "vo": "b10_e5",
+        "text": "My sister walked into that mine because of you."
+      },
+      {
+        "at": 38.4,
+        "for": 11.06,
+        "who": "The Bellwright",
+        "vo": "bw_6",
+        "text": "She did. And it came down on her, the ninth of October. She was gone before the dust had settled. I heard her. So I rang."
+      },
+      {
+        "at": 49.8,
+        "for": 1.66,
+        "who": "Eli",
+        "vo": "b10_e7",
+        "text": "That's a lie."
+      },
+      {
+        "at": 52.2,
+        "for": 2.46,
+        "who": "Mara",
+        "vo": "b10_m8",
+        "text": "No. It isn't."
+      },
+      {
+        "at": 54.8,
+        "for": 7.16,
+        "who": "Mara",
+        "vo": "b10_m9",
+        "text": "I don't eat, Eli. There's no breath on the air when I talk. The horse knew before I did."
+      },
+      {
+        "at": 62.0,
+        "for": 6.96,
+        "who": "The Bellwright",
+        "vo": "bw_11",
+        "text": "That cylinder. Where did you... Put it down, child. Please. I'll not lose her twice."
+      }
+    ]
+  },
+  "great_bell_offer": {
+    "shots": [],
+    "live": true,
+    "length": 21.0,
+    "lines": [
+      {
+        "at": 0.9,
+        "for": 5.26,
+        "who": "The Bellwright",
+        "vo": "bw_o1",
+        "text": "It's yours now. The rope. Someone has to keep it swinging."
+      },
+      {
+        "at": 6.3,
+        "for": 8.26,
+        "who": "The Bellwright",
+        "vo": "bw_o2",
+        "text": "It isn't hard. You just don't stop. And she walks out of here on your arm, and she never gets a day older."
+      },
+      {
+        "at": 14.9,
+        "for": 5.66,
+        "who": "The Bellwright",
+        "vo": "bw_o3",
+        "text": "Look at her. Go on. Now tell me I was wrong."
+      }
+    ]
+  },
+  "last_morning": {
+    "shots": [],
+    "live": true,
+    "length": 37.0,
+    "lines": []
   }
 }

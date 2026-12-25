@@ -15,7 +15,6 @@ const SLEIGH := Vector3(6.6, 0.0, 22.5)
 const GIFT := Vector3(4.4, 0.0, -9.4)
 const CAROL := "res://audio/silent_night.ogg"
 const AULD := "res://audio/auld_lang_syne.ogg"
-const MENU_THEME := "res://audio/the_long_night.ogg"
 const KEEP_REACH := 2.4
 
 ## id: [what it is, where the note says it is, the line it carries]
@@ -282,15 +281,16 @@ func _dress_porches() -> void:
 		var x := side * (8.1 + 0.10)
 		for k in n:
 			var z: float = b[2] - w * 0.5 + 0.1 + step * (k + 0.5)
-			_prop("garland", Vector3(x, 3.36, z), yaw, Vector3(step * 0.5, 1.0, 1.0))
+			_prop("garland", Vector3(x, 3.46, z), yaw, Vector3(step * 0.5, 1.0, 1.0))
 		var m := int(w / 2.0)
 		for k in m:
 			var z: float = b[2] - w * 0.5 + (k + 0.5) * w / m
-			_prop("icicles", Vector3(side * 7.93, 3.44 if not b[4] else 3.40, z), yaw + (PI if k % 2 else 0.0), Vector3(w / m * 0.5, randf_range(0.7, 1.1), 1.0))
+			# Hung from the lip itself: the awning's falling edge, or the balcony deck's.
+			_prop("icicles", Vector3(side * (8.09 if b[4] else 7.88), 3.74 if b[4] else 3.60, z), yaw + (PI if k % 2 else 0.0), Vector3(w / m * 0.5, randf_range(0.7, 1.1), 1.0))
 		# Wreath on the wall beside the way in.
 		var wall_x := side * (8.1 + 2.3 - 0.05)
 		for dz in [-1.75, 1.75]:
-			_prop("wreath", Vector3(wall_x, 2.15, b[2] + dz + (0.72 * side if b[0] == "sheriff" else 0.0)), yaw, Vector3.ONE * 0.9)
+			_prop("wreath", Vector3(wall_x, 2.15, b[2] + dz + (-0.72 if b[0] == "sheriff" else 0.0)), yaw, Vector3.ONE * 0.9)
 	_prop("wreath", Vector3(0.0, 3.3, -32.45), 0.0, Vector3.ONE * 1.7)
 	for d in [["drift_a", Vector3(-19.0, 0, 7.15), 0.0], ["drift_a", Vector3(-13.6, 0, -7.1), 0.0], ["drift_b", Vector3(-17.2, 0, -7.1), 0.0],
 			["drift_a", Vector3(-13.0, 0, -24.1), 0.0], ["drift_a", Vector3(14.4, 0, -11.4), PI], ["drift_b", Vector3(13.6, 0, 4.6), PI],

@@ -8,7 +8,7 @@ def img(src, name, w, fmt="JPEG", q=88):
     h = round(im.height * w / im.width)
     im.resize((w, h), Image.LANCZOS).save(os.path.join(out, name), fmt, **({"quality": q} if fmt == "JPEG" else {}))
 img("docs/media/hero.jpg", "hero.jpg", 1600)
-for i in range(1, 8):
+for i in range(1, 11):
     img("assets/ui/chapter_%d.jpg" % i, "chapter_%d.jpg" % i, 1600)
 img("assets/brand/the_ash_bell_logo.png", "logo.png", 900, "PNG")
 img("assets/brand/icon_1024.png", "icon.png", 64, "PNG")

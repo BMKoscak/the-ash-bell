@@ -51,7 +51,7 @@ func _ready() -> void:
 			_grain_overlay.visible = bool(Settings.get_value("film_grain")) and OS.has_environment("ASHBELL_STILL_MENU"))
 	_music = AudioStreamPlayer.new()
 	_music.bus = "Music"
-	var theme_path: String = Winter.MENU_THEME if Winter.on() else MENU_MUSIC
+	var theme_path: String = MENU_MUSIC
 	if ResourceLoader.exists(theme_path):
 		var orig = load(theme_path)
 		var stream = orig.duplicate() if orig is AudioStreamWAV else orig
@@ -290,8 +290,8 @@ func _build_chapters() -> void:
 	scroll.follow_focus = true
 	col.add_child(scroll)
 	_chapter_grid = GridContainer.new()
-	_chapter_grid.columns = 4
-	_chapter_grid.add_theme_constant_override("h_separation", 24)
+	_chapter_grid.columns = 5
+	_chapter_grid.add_theme_constant_override("h_separation", 18)
 	_chapter_grid.add_theme_constant_override("v_separation", 22)
 	_chapter_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_chapter_grid)
@@ -310,7 +310,7 @@ func _chapter_card(ch: Dictionary) -> Button:
 	var locked: bool = ch.id > Game.unlocked_chapter and not Game.completed
 	var b := Button.new()
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(360, 366)
+	b.custom_minimum_size = Vector2(320, 384)
 	b.clip_contents = true
 	b.focus_mode = Control.FOCUS_ALL
 	b.disabled = locked
@@ -356,11 +356,15 @@ func _chapter_card(ch: Dictionary) -> Button:
 	info.add_theme_constant_override("separation", 3)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_child(info)
-	info.add_child(UIKit.caps(ch.name + ("   ·   locked" if locked else ("   ·   " + str(ch.get("place", "")))), 13, UIKit.BRASS if not locked else UIKit.DIM, 3))
-	info.add_child(UIKit.title(ch.title, 25, UIKit.BONE if not locked else UIKit.DIM, 3))
+	info.add_child(UIKit.caps(ch.name + ("   ·   locked" if locked else ""), 13, UIKit.BRASS if not locked else UIKit.DIM, 3))
+	info.add_child(UIKit.title(ch.title, 21, UIKit.BONE if not locked else UIKit.DIM, 3))
+	if not locked:
+		var where := UIKit.label(str(ch.get("place", "")), 14, Color(UIKit.BONE, 0.62))
+		where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		info.add_child(where)
 	var bl := UIKit.label(ch.blurb if not locked else "Reach this chapter in the story to replay it.", 15, UIKit.MUTED)
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bl.max_lines_visible = 4
+	bl.max_lines_visible = 5
 	bl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	info.add_child(bl)
 	b.mouse_entered.connect(func(): if not b.disabled: b.grab_focus())
@@ -392,41 +396,7 @@ func _build_credits() -> void:
 	_credits_scroll.offset_left = -400
 	_credits_scroll.offset_right = 400
 	_credits.add_child(_credits_scroll)
-	var lines := [
-		["title", "THE ASH BELL"],
-		["gap"],
-		["head", "A Blind Dragon Studios game"],
-		["gap"],
-		["role", "Game direction"], ["name", "Blind Dragon Studios"],
-		["role", "Score"], ["name", "Original cues composed with Google Flow Music and ElevenLabs Music"],
-		["role", "Voices"], ["name", "Performed with ElevenLabs voices"],
-		["role", "Sound design"], ["name", "ElevenLabs sound effects"],
-		["role", "The Ash Bell"], ["name", "\"Bell near Udzo Monastery\" by Nik (CC BY 4.0)"],
-		["role", "Cinematics & key art"], ["name", "Generated with Google Flow"],
-		["role", "Boss, revolver and prop modelling"], ["name", "Blender"],
-		["role", "Western town kit"], ["name", "\"Wild West Town\" by vinish (CC BY 4.0)"],
-		["role", "Characters and stagecoach"], ["name", "CC0 western assets"],
-		["role", "Character animation"], ["name", "Universal Animation Library 1 & 2 by Quaternius (CC0)"],
-		["role", "Textures, lantern, barrels, boulders, shrubs"], ["name", "Poly Haven (CC0)"],
-		["role", "Typefaces"], ["name", "Cinzel · Barlow · Cormorant (SIL Open Font License)"],
-		["role", "Engine"], ["name", "Godot Engine 4.8"],
-		["gap"],
-		["head", "Full asset credits ship in ASSET_CREDITS.md"],
-		["gap"], ["gap"],
-		["title2", "Thank you for playing."],
-	]
-	for l in lines:
-		var lab: Label
-		match l[0]:
-			"title": lab = UIKit.title(l[1], 60, UIKit.BONE, 10)
-			"title2": lab = UIKit.label(l[1], 30, UIKit.PARCHMENT, UIKit.SERIF_ITALIC)
-			"head": lab = UIKit.label(l[1], 24, UIKit.PARCHMENT, UIKit.SERIF_ITALIC)
-			"role": lab = UIKit.caps(l[1], 15, UIKit.BRASS, 5)
-			"name": lab = UIKit.label(l[1], 22, UIKit.BONE, UIKit.BODY_MEDIUM)
-			"gap":
-				lab = UIKit.label(" ", 30)
-		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_credits_scroll.add_child(lab)
+	CreditsRoll.fill(_credits_scroll, CreditsRoll.LINES)
 	var foot := UIKit.hint_bar([["Esc", "Back"]])
 	foot.anchor_top = 1.0
 	foot.anchor_bottom = 1.0

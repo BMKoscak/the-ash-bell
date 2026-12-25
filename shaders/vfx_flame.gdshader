@@ -10,6 +10,8 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform float intensity = 2.6;
 uniform float lick = 0.32;
 uniform float soft_dist = 0.35;
+uniform float near_clear = 0.0;      // metres in front of the eye kept free of this flame
+uniform vec4 tint : source_color = vec4(1.0, 0.36, 0.05, 0.0);   // alpha 1: burns in this colour
 
 varying float v_age;
 varying float v_seed;
@@ -47,9 +49,13 @@ void fragment() {
 	float frag_z = -VERTEX.z;
 	float depth_fade = clamp((scene_z - frag_z) / soft_dist, 0.0, 1.0);
 	heat = clamp(heat * life * depth_fade, 0.0, 1.0);
+	heat *= near_clear > 0.0 ? smoothstep(near_clear * 0.45, near_clear, frag_z) : 1.0;
 	vec3 deep = vec3(0.55, 0.06, 0.01);
 	vec3 mid = vec3(1.0, 0.36, 0.05);
 	vec3 hot = vec3(1.0, 0.78, 0.42);
+	deep = mix(deep, tint.rgb * 0.4, tint.a);
+	mid = mix(mid, tint.rgb, tint.a);
+	hot = mix(hot, mix(tint.rgb, vec3(1.0, 0.95, 0.86), 0.6), tint.a);
 	vec3 col = mix(deep, mid, smoothstep(0.12, 0.45, heat));
 	col = mix(col, hot, smoothstep(0.5, 0.85, heat));
 	ALBEDO = col * intensity * smoothstep(0.06, 0.3, heat);

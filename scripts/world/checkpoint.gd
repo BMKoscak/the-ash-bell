@@ -50,6 +50,8 @@ static func stage(m: Node) -> String:
 				"boss": return "boss" if m.marshal.active else "-"
 				"engine": return "engine"
 				"last": return "last"
+		8, 9, 10:
+			return m.late.checkpoint()
 	return "-"
 
 
@@ -63,6 +65,7 @@ static func snapshot(m: Node, name: String) -> Dictionary:
 		5: d["done"] = m.ch5.taken.duplicate()
 		6: d["feeder"] = m.ch6.feeder_thrown; d["lit"] = Array(m.ch6.lit); d["ward"] = m.ch6.sandoval.health
 		7: d["done"] = m.ch7.punched.duplicate()
+		8, 9, 10: d["done"] = m.late.done_list()
 	return d
 
 
@@ -200,6 +203,9 @@ static func restore(m: Node, d: Dictionary) -> void:
 		7:
 			m.ch7.resume("diner" if st.begins_with("diner") else st, d.done)
 			m._set_objective(m.ch7.objective_text(), false)
+		8, 9, 10:
+			m.late.resume(st, d.done)
+			m._set_objective(m.late.objective_text(), false)
 
 
 static func _wake_boss(m: Node, music := "") -> void:

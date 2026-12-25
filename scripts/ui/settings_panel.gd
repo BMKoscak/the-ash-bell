@@ -293,7 +293,7 @@ func _controls_page(holder: Control) -> Control:
 	var binds := [
 		["Move / Steer horse", "W A S D"], ["Look / Aim", "Mouse"], ["Fire", "Left mouse"], ["Aim down the sights", "Right mouse (hold)"],
 		["Sprint / Horse gallop", "Shift (hold)"], ["Quickstep dodge", "Ctrl / Alt"], ["Jump / Horse jump", "Space"],
-		["Fan the hammer", "F"], ["Pistol-whip parry", "Q"], ["Reload", "R"], ["Inspect revolver", "V"],
+		["Fan the hammer", "F"], ["Pistol-whip parry", "Q"], ["Reload", "R"], ["Drink a tonic (heals 45)", "T"], ["Inspect revolver", "V"],
 		["Interact / Mount horse", "E"], ["Whistle for horse", "H"], ["Journal & Map", "J"], ["Pause", "Esc"],
 	]
 	for b in binds:

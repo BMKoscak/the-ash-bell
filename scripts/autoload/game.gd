@@ -72,6 +72,33 @@ const CHAPTERS := [
 		"art": "res://assets/ui/chapter_7.jpg",
 		"intro": "number_nine_intro",
 	},
+	{
+		"id": 8,
+		"name": "Chapter VIII",
+		"title": "The Foundry",
+		"place": "Tolland Bell Works  ·  December",
+		"blurb": "Smoke in the east, and one set of tracks in the snow. Somebody is still paying Tolland to pour bells, and the men on his night shift have been dead since August.",
+		"art": "res://assets/ui/chapter_8.jpg",
+		"intro": "foundry_intro",
+	},
+	{
+		"id": 9,
+		"name": "Chapter IX",
+		"title": "Saltwell",
+		"place": "Saltwell  ·  The day before New Year's Eve",
+		"blurb": "A town with every lamp lit and nobody asking questions. The street runs the same way as Red Hollow's. The people are kind. They have been dead eleven years.",
+		"art": "res://assets/ui/chapter_9.jpg",
+		"intro": "saltwell_intro",
+	},
+	{
+		"id": 10,
+		"name": "Chapter X",
+		"title": "The Great Bell",
+		"place": "Under the salt  ·  New Year's Eve",
+		"blurb": "Every bell on the line answers to one, and it hangs under the salt. The man who built it has been waiting to meet his family.",
+		"art": "res://assets/ui/chapter_10.jpg",
+		"intro": "great_bell_intro",
+	},
 ]
 
 ## Chapter the gameplay scene should build when it loads.
@@ -171,12 +198,23 @@ func restart_chapter() -> void:
 
 
 func start_chapter(n: int, with_intro: bool = true) -> void:
+	epilogue = false
 	chapter_to_load = n
 	play_intro = with_intro
 	if with_intro or int(checkpoint.get("chapter", 0)) != n:
 		checkpoint = {}
 	save_progress(n)
 	change_scene(GAMEPLAY, chapter_info(n))
+
+
+## Red Hollow, the morning after: the first chapter's street with nobody left in it.
+var epilogue := false
+
+func start_epilogue() -> void:
+	epilogue = true
+	chapter_to_load = 1
+	play_intro = false
+	change_scene(GAMEPLAY, {"name": "1892", "title": "New Year's Day", "place": "Red Hollow", "blurb": "", "art": "none"}, 0.1)
 
 
 func retry_chapter() -> void:
@@ -188,6 +226,7 @@ func retry_chapter() -> void:
 
 
 func goto_main_menu() -> void:
+	epilogue = false
 	change_scene(MAIN_MENU, {}, 0.8)
 
 
@@ -207,6 +246,18 @@ func hit_stop(seconds: float) -> void:
 	Engine.time_scale = 0.06
 	await get_tree().create_timer(seconds, true, false, true).timeout
 	Engine.time_scale = 1.0
+
+
+## Longer than a hit stop: time drags for `seconds` of real time around something enormous.
+var _slow_id := 0
+
+func slow_motion(rate: float, seconds: float) -> void:
+	_slow_id += 1
+	var id := _slow_id
+	Engine.time_scale = rate
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	if id == _slow_id:
+		Engine.time_scale = 1.0
 
 
 func fade_to(alpha: float, seconds: float) -> void:

@@ -453,7 +453,7 @@ namespace AshBellSetup
             hero = App.ResImage("hero.jpg");
             logo = App.ResImage("logo.png");
             icon = App.ResImage("icon.png");
-            for (int i = 1; i <= 7; i++) { Image s = App.ResImage("chapter_" + i + ".jpg"); if (s != null) slides.Add(s); }
+            for (int i = 1; i <= 10; i++) { Image s = App.ResImage("chapter_" + i + ".jpg"); if (s != null) slides.Add(s); }
             job.Target = uninstall ? uninstallDir : Installer.DefaultDir();
             page = uninstall ? Page.ConfirmUninstall : Page.Welcome;
             if (!uninstall) ThreadPool.QueueUserWorkItem(delegate { required = Installer.RequiredBytes(); });
@@ -649,8 +649,8 @@ namespace AshBellSetup
                 lg.InterpolationColors = cb;
                 g.FillRectangle(lg, 0, 0, W, H);
             }
-            using (LinearGradientBrush lg = new LinearGradientBrush(new RectangleF(0, H * 0.55f, W, H * 0.45f + 1), Color.FromArgb(0, Ink), Color.FromArgb(230, Ink), 90f))
-                g.FillRectangle(lg, 0, H * 0.55f, W, H * 0.45f + 1);
+            using (LinearGradientBrush lg = new LinearGradientBrush(new RectangleF(0, H * 0.55f, W, H * 0.45f + 1), Color.FromArgb(0, Ink), Color.FromArgb(230, Ink), 90f)) { lg.WrapMode = WrapMode.TileFlipXY;
+                g.FillRectangle(lg, 0, H * 0.55f + 1, W, H * 0.45f + 1); }
         }
 
         void DrawKenBurns(Graphics g, Image img, float f, float alpha)
@@ -721,7 +721,7 @@ namespace AshBellSetup
             DrawLogo(g, 56, 70, 360);
             float y = 300;
             Txt(g, "RED HOLLOW, 1891", barlowCond, 11f, FontStyle.Regular, Brass, 60, y, 4f);
-            Wrap(g, "The chapel bell rang from beneath the earth, and the dead came back into the street. Seven chapters of an occult western, one revolver, and a night train that never stopped running.", barlow, 12f, Bone, new RectangleF(60, y + 26, 400, 80));
+            Wrap(g, "The chapel bell rang from beneath the earth, and the dead came back into the street. Ten chapters of an occult western, one revolver, and one bell under all the others.", barlow, 12f, Bone, new RectangleF(60, y + 26, 400, 80));
             string where = Shorten(job.Target, 52);
             Txt(g, "Installs to  " + where, barlow, 9.5f, FontStyle.Regular, Dim, 60, y + 118, 0f);
             Txt(g, "Needs " + Gb(required) + " of space  ·  " + Gb(FreeSpace(job.Target)) + " free", barlow, 9.5f, FontStyle.Regular, Dim, 60, y + 138, 0f);

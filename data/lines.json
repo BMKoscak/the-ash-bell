@@ -1,0 +1,362 @@
+{
+ "f8_intro_1": {
+  "who": "Eli",
+  "text": "Snow all night. And when I looked back this morning, there was one set of tracks."
+ },
+ "f8_intro_2": {
+  "who": "Mara",
+  "text": "Wind must've taken mine."
+ },
+ "f8_intro_3": {
+  "who": "Eli",
+  "text": "They're pouring in there. Three bells for three towers, and somebody's still paying him."
+ },
+ "tol_tube_1": {
+  "who": "Tolland",
+  "text": "That will be Mister Harlan. Wipe your feet. This is a place of business."
+ },
+ "f8_mara_horse": {
+  "who": "Mara",
+  "text": "Go on. I'll hold the horse. Easy... easy, boy. He never used to do that."
+ },
+ "tol_tube_2": {
+  "who": "Tolland",
+  "text": "What does a man like you earn in a year? I will double it for every mile you ride west."
+ },
+ "f8_eli_valves": {
+  "who": "Eli",
+  "text": "Three blast valves feed that furnace. Shut the wind off, and she dies."
+ },
+ "tol_valve_1": {
+  "who": "Tolland",
+  "text": "Do you know what it costs to let a furnace go cold, Mister Harlan? No. You wouldn't."
+ },
+ "tol_valve_2": {
+  "who": "Tolland",
+  "text": "That man you just shot was my best moulder. He never missed a shift. He has been dead since August."
+ },
+ "tol_valve_3": {
+  "who": "Tolland",
+  "text": "Very well. Come up. Mind the stairs. They were built by the lowest bidder."
+ },
+ "tol_c1": {
+  "who": "Tolland",
+  "text": "Forty-three. I had it looked up. I pay a pension on thirty-one of them."
+ },
+ "f8_c2": {
+  "who": "Eli",
+  "text": "You had your hand on her shoulder."
+ },
+ "tol_c3": {
+  "who": "Tolland",
+  "text": "The castings had to be here by morning. He was most particular about morning."
+ },
+ "f8_c4": {
+  "who": "Eli",
+  "text": "She's on the wire, Tolland. Tell her."
+ },
+ "tol_c5": {
+  "who": "Tolland",
+  "text": "Miss Wren. The line was not clear. I knew it, and you did not choose it. It was never yours to carry."
+ },
+ "wren_c6": {
+  "who": "Wren",
+  "text": "Thank you. Now you can go to hell."
+ },
+ "tol_c7": {
+  "who": "Tolland",
+  "text": "There is one more order on the books. I never asked him what he meant to put in it."
+ },
+ "smelter_reveal": {
+  "who": "The Smelter",
+  "text": "Is it hot enough? It is never hot enough!"
+ },
+ "smelter_taunt_0": {
+  "who": "The Smelter",
+  "text": "More coke! More wind! More men!"
+ },
+ "smelter_taunt_1": {
+  "who": "The Smelter",
+  "text": "Every bell wants a body in it."
+ },
+ "smelter_taunt_2": {
+  "who": "The Smelter",
+  "text": "I will pour you thin!"
+ },
+ "smelter_summon": {
+  "who": "The Smelter",
+  "text": "Crew! Back to work!"
+ },
+ "smelter_death": {
+  "who": "The Smelter",
+  "text": "It's cold. When did it get so cold?"
+ },
+ "f8_quench": {
+  "who": "Eli",
+  "text": "Water. Put water on that, and he'll set like a bad casting."
+ },
+ "f8_e1": {
+  "who": "Eli",
+  "text": "\"Saltwell. One bell. Paid in full.\" And one more, after it. \"The Great Bell. To be recast. No charge. Family.\""
+ },
+ "f8_e2": {
+  "who": "Mara",
+  "text": "Eli. Look at the name."
+ },
+ "f8_e3": {
+  "who": "Eli",
+  "text": "J. Harlan."
+ },
+ "f8_e4": {
+  "who": "Eli",
+  "text": "Mara, don't! That's only just been poured."
+ },
+ "f8_e5": {
+  "who": "Mara",
+  "text": "I didn't touch it. I didn't touch it."
+ },
+ "s9_i1": {
+  "who": "Eli",
+  "text": "Lamps lit. Shutters painted. Somebody's baking bread."
+ },
+ "s9_i2": {
+  "who": "Mara",
+  "text": "It's Red Hollow. Eli, it's the same street. The same chapel."
+ },
+ "s9_i3": {
+  "who": "Eli",
+  "text": "And everybody in it's been dead eleven years."
+ },
+ "s9_keep_1": {
+  "who": "The storekeeper",
+  "text": "Evening! Come in, come in. We close at six. We always close at six. What can I get you? Nobody ever takes anything."
+ },
+ "s9_clerk_1": {
+  "who": "The clerk",
+  "text": "Room's made up for Miss Harlan. Same as always. She only has to sign if she feels like it."
+ },
+ "s9_eli_book": {
+  "who": "Eli",
+  "text": "\"M. Harlan. Red Hollow. The ninth of October.\" That's the day the mine came down. She was never here."
+ },
+ "s9_mara_book": {
+  "who": "Mara",
+  "text": "Somebody's idea of a joke."
+ },
+ "s9_girl_1": {
+  "who": "A girl",
+  "text": "We all voted, mister. It was the fever. Pa held my hand up for me, I was so poorly. I'm never poorly now."
+ },
+ "may_six": {
+  "who": "Mayor Pell",
+  "text": "Six o'clock, neighbors! Closing time!"
+ },
+ "may_1": {
+  "who": "Mayor Pell",
+  "text": "Welcome to Saltwell, Mister Harlan. Amos Pell. Mayor, eleven years running. There's been no call for another election."
+ },
+ "may_2": {
+  "who": "Mayor Pell",
+  "text": "The fever took nineteen children in a week. And a gentleman in a grey coat offered us a bell. We put it to a vote. Two hundred and six ayes."
+ },
+ "may_3": {
+  "who": "Mayor Pell",
+  "text": "Nobody here is cold. Nobody is sick. Nobody leaves. Look at your sister. When did you last see her rest?"
+ },
+ "s9_m4": {
+  "who": "Mara",
+  "text": "It's quiet, Eli. I'm not tired here. I didn't know how tired I was."
+ },
+ "s9_e5": {
+  "who": "Eli",
+  "text": "Get up, Mara. We're going."
+ },
+ "may_6": {
+  "who": "Mayor Pell",
+  "text": "All those in favor of Mister Harlan staying?"
+ },
+ "may_taunt_0": {
+  "who": "Mayor Pell",
+  "text": "The ayes have it!"
+ },
+ "may_taunt_1": {
+  "who": "Mayor Pell",
+  "text": "You are out of order, sir!"
+ },
+ "may_taunt_2": {
+  "who": "Mayor Pell",
+  "text": "This is a peaceful town!"
+ },
+ "may_summon": {
+  "who": "Mayor Pell",
+  "text": "Neighbors! A little help!"
+ },
+ "may_death": {
+  "who": "Mayor Pell",
+  "text": "Motion... to adjourn."
+ },
+ "s9_bell": {
+  "who": "Eli",
+  "text": "Cinder silver. Same as the engine. Three rounds."
+ },
+ "s9_keep_2": {
+  "who": "The storekeeper",
+  "text": "Well. I believe I'll close up early."
+ },
+ "s9_x1": {
+  "who": "Eli",
+  "text": "You're shaking."
+ },
+ "s9_x2": {
+  "who": "Mara",
+  "text": "It's the cold."
+ },
+ "s9_x3": {
+  "who": "Mara",
+  "text": "Eli? When we were little, and I'd had a bad dream. What was it you used to do?"
+ },
+ "s9_x4": {
+  "who": "Eli",
+  "text": "Knock on the wall. Three times. So you'd know I was there."
+ },
+ "s9_x5": {
+  "who": "Mara",
+  "text": "That's right. That's right."
+ },
+ "b10_i1": {
+  "who": "Eli",
+  "text": "Last night of the year. And they're all walking the same way."
+ },
+ "b10_i2": {
+  "who": "Mara",
+  "text": "They're not angry. They're just... called."
+ },
+ "b10_i4": {
+  "who": "Mara",
+  "text": "Stay close to me tonight. That's all."
+ },
+ "b10_toll": {
+  "who": "Mara",
+  "text": "When it swings, get behind the stone! Don't let it ring through you!"
+ },
+ "b10_pil": {
+  "who": "A pilgrim",
+  "text": "Don't mind us, son. We're only tired."
+ },
+ "bw_far_1": {
+  "who": "The Bellwright",
+  "text": "Mind the steps, child. They were cut for smaller feet."
+ },
+ "bw_far_2": {
+  "who": "The Bellwright",
+  "text": "I heard three knocks. I always hoped it would be family."
+ },
+ "bw_1": {
+  "who": "The Bellwright",
+  "text": "Josiah Harlan. Your grandfather's father. You have Ruth's eyes, the both of you."
+ },
+ "bw_2": {
+  "who": "The Bellwright",
+  "text": "The fever took her in the autumn of seventeen seventy-one. I had the metal, and I had the grief, and I was a very good founder of bells."
+ },
+ "bw_3": {
+  "who": "The Bellwright",
+  "text": "It rang, and she sat up. And she asked me to let her go. I said, tomorrow."
+ },
+ "bw_4": {
+  "who": "The Bellwright",
+  "text": "Every town I built her is the same street, so she would know her way home."
+ },
+ "b10_e5": {
+  "who": "Eli",
+  "text": "My sister walked into that mine because of you."
+ },
+ "bw_6": {
+  "who": "The Bellwright",
+  "text": "She did. And it came down on her, the ninth of October. She was gone before the dust had settled. I heard her. So I rang."
+ },
+ "b10_e7": {
+  "who": "Eli",
+  "text": "That's a lie."
+ },
+ "b10_m8": {
+  "who": "Mara",
+  "text": "No. It isn't."
+ },
+ "b10_m9": {
+  "who": "Mara",
+  "text": "I don't eat, Eli. There's no breath on the air when I talk. The horse knew before I did."
+ },
+ "bw_11": {
+  "who": "The Bellwright",
+  "text": "That cylinder. Where did you... Put it down, child. Please. I'll not lose her twice."
+ },
+ "bw_taunt_0": {
+  "who": "The Bellwright",
+  "text": "I only ever wanted one more day!"
+ },
+ "bw_taunt_1": {
+  "who": "The Bellwright",
+  "text": "You would do the same. You will!"
+ },
+ "bw_taunt_2": {
+  "who": "The Bellwright",
+  "text": "Listen to it! Listen!"
+ },
+ "bw_summon": {
+  "who": "The Bellwright",
+  "text": "Up, now. Up. Once more."
+ },
+ "bw_death": {
+  "who": "The Bellwright",
+  "text": "Tomorrow. I said... tomorrow."
+ },
+ "bw_o1": {
+  "who": "The Bellwright",
+  "text": "It's yours now. The rope. Someone has to keep it swinging."
+ },
+ "bw_o2": {
+  "who": "The Bellwright",
+  "text": "It isn't hard. You just don't stop. And she walks out of here on your arm, and she never gets a day older."
+ },
+ "bw_o3": {
+  "who": "The Bellwright",
+  "text": "Look at her. Go on. Now tell me I was wrong."
+ },
+ "b10_f1": {
+  "who": "Mara",
+  "text": "Hey. Look at me. Not at him."
+ },
+ "b10_f2": {
+  "who": "Mara",
+  "text": "I was so tired, Eli. And I stayed up, because you'd come all that way."
+ },
+ "b10_f3": {
+  "who": "Mara",
+  "text": "You found me. You did that. Now I need you to do the other thing."
+ },
+ "b10_f4": {
+  "who": "Mara",
+  "text": "It can't be me. It has to be somebody warm."
+ },
+ "b10_f5": {
+  "who": "Mara",
+  "text": "There. Now you'll know where I am."
+ },
+ "b10_f6": {
+  "who": "Mara",
+  "text": "Take your time. You always were slow getting up."
+ },
+ "b10_f7": {
+  "who": "Mara",
+  "text": "It's all right. It doesn't hurt. I promise."
+ },
+ "b10_f8": {
+  "who": "Mara",
+  "text": "Eli. Please."
+ },
+ "b10_f9": {
+  "who": "Mara",
+  "text": "Oh. Listen to that. It's quiet."
+ }
+}

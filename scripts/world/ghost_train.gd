@@ -8,12 +8,13 @@ const FIRST := 75.0
 const AGAIN := 330.0
 const RUN := 420.0               # how far it goes before it fades
 const SPEED := 24.0
+const FADE := 40000.0
 const NEAR := 58.0               # how far from the player its line passes, at least
 const CONSIST := [["locomotive", 0.0], ["tender", 3.9], ["flatcar", 13.6], ["diner", 32.0], ["mail", 50.6], ["coach", 69.2], ["caboose", 84.3]]
 
 var main: Node
 var _cars: Array[Node3D] = []
-var _fades: Array[GeometryInstance3D] = []
+var _fades: Array[BaseMaterial3D] = []
 var _lights: Array = []
 var _next := FIRST
 var _from := Vector2.ZERO
@@ -34,7 +35,7 @@ func setup(m: Node) -> void:
 		var n := Node3D.new()
 		n.set_meta("back", c[1])
 		add_child(n)
-		PropKit.place(n, c[0], Vector3.ZERO, 0.0, PropKit.TRAIN)
+		NumberNine.light_windows(PropKit.place(n, c[0], Vector3.ZERO, 0.0, PropKit.TRAIN))
 		if c[0] in ["diner", "mail", "coach", "caboose"]:
 			_light(n, Vector3(0, 1.9, 0), Color(1.0, 0.62, 0.3), 16.0, 14.0)
 		_cars.append(n)
@@ -60,8 +61,21 @@ void fragment() {
 }
 """
 	_pale = pale
+	# It comes and goes grain by grain. True transparency would show the seats through the walls and
+	# draw the far side of a car over the near one.
+	var own := {}
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		for i in (mi as MeshInstance3D).get_surface_override_material_count():
+			var src := (mi as MeshInstance3D).get_active_material(i) as BaseMaterial3D
+			if src == null:
+				continue
+			if not own.has(src):
+				var d := src.duplicate() as BaseMaterial3D
+				d.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+				own[src] = d
+				_fades.append(d)
+			(mi as MeshInstance3D).set_surface_override_material(i, own[src])
 	for g in find_children("*", "GeometryInstance3D", true, false):
-		_fades.append(g)
 		g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		g.visibility_range_end = 0.0
@@ -69,7 +83,7 @@ void fragment() {
 	var puffer := NumberNine.new()
 	_cars[0].add_child(puffer)
 	puffer.set_process(false)
-	_smoke = puffer._plume(NumberNine.STACK - Vector3(0, 0, NumberNine.LOCO), 110, 6.0, 4.4, Color(0.42, 0.50, 0.62), 0.5)
+	_smoke = puffer._plume(NumberNine.STACK - Vector3(0, 0, NumberNine.LOCO), 220, 6.0, 5.6, Color(0.42, 0.50, 0.62), 0.32)
 	_smoke.local_coords = false
 	_smoke.preprocess = 0.0
 	_smoke.emitting = false
@@ -105,8 +119,10 @@ func _process(delta: float) -> void:
 		return
 	_gone += SPEED * delta
 	var seen := smoothstep(0.0, 60.0, _gone) * smoothstep(RUN + 90.0, RUN, _gone)
-	for g in _fades:
-		g.transparency = clampf(1.0 - seen * 0.9, 0.0, 1.0)
+	# The engine's distance fade, stretched so wide that the whole train sits at one step of it.
+	for d in _fades:
+		d.distance_fade_min_distance = -FADE * seen
+		d.distance_fade_max_distance = FADE * (1.0 - seen) + 0.01
 	_pale.set_shader_parameter("seen", seen)
 	_smoke.emitting = seen > 0.3
 	for l in _lights:

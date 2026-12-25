@@ -222,7 +222,25 @@ def lathe(name, prof, mat, seg=48, squash=1.0):
     return o
 
 
+def gather():
+    """Joins the strands, links and buttons that share a name, a parent and a material: every loose piece is a draw call a frame."""
+    sets = {}
+    for o in [o for o in bpy.data.objects if o.type == "MESH"]:
+        key = (o.name.split(".")[0], o.parent.name if o.parent else "", o.parent_bone, tuple(m.name if m else "" for m in o.data.materials))
+        sets.setdefault(key, []).append(o)
+    for same in sets.values():
+        if len(same) > 1:
+            bpy.ops.object.select_all(action="DESELECT")
+            for o in same:
+                if o.data.users > 1:
+                    o.data = o.data.copy()
+                o.select_set(True)
+            bpy.context.view_layer.objects.active = same[0]
+            bpy.ops.object.join()
+
+
 def export(name):
+    gather()
     for i in bpy.data.images:
         if max(i.size) > 2048:
             i.scale(2048, 2048)
@@ -464,6 +482,419 @@ def conductor():
         f = sheet("Shoulder frost", sh, 14, 10, frost)
         attach(f, arm, bone(arm, ("LeftShoulder" if s > 0 else "RightShoulder")))
     export("conductor")
+
+
+def opaque():
+    """The bodies come flagged as see-through; nobody here is."""
+    for m in bpy.data.materials:
+        b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if m.node_tree else None
+        if b:
+            for l in list(b.inputs["Alpha"].links):
+                m.node_tree.links.remove(l)
+            b.inputs["Alpha"].default_value = 1.0
+        m.surface_render_method = "DITHERED"
+
+
+def molten_mat():
+    m = flat("molten", (.9, .35, .06), .6)
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Emission Color"].default_value = (1.0, .36, .06, 1)
+    b.inputs["Emission Strength"].default_value = 6.0
+    return m
+
+
+def smelter():
+    """Tolland's best moulder, cast into his own furnace: a crucible for a back, slag for a skin."""
+    reset()
+    o, h = one_mesh(bring(SK + "zombie_miner.glb"), "Smelter")
+    arm = skeleton(MINER, h)
+    skin(o, arm, h)
+    B = "mixamorig:"
+    iron = flat("crucible_iron", (.045, .040, .038), .62, .75)
+    slag = flat("slag_crust", (.035, .030, .030), .92, .1)
+    hide = flat("moulder_apron", (.055, .032, .020), .85)
+    molt = molten_mat()
+    from mathutils import noise as N
+
+    def put(ob, at, rot=None, sc=1.0):
+        ob.data.transform(Matrix.Translation(Vector(at) * h) @ (rot or Matrix.Identity(4)) @ Matrix.Scale(h * sc, 4))
+        return ob
+
+    def crust(name, r, stretch, seed, mat=slag, rough=.36):
+        """A lump of slag: a ball pushed about until nothing round is left of it."""
+        def f(u, v):
+            a, b = u * math.tau, (v - .5) * math.pi
+            d = Vector((math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b)))
+            k = r * (1 + rough * N.noise(d * 1.7 + Vector((seed, 0, 0))) + rough * .6 * abs(N.noise(d * 4.1 + Vector((0, seed, 0)))) + (rough * .35 * N.noise(d * 9 + Vector((seed, seed, 0))) if mat is slag else 0))
+            return tuple(d[i] * k * stretch[i] for i in range(3))
+        return sheet(name, f, 40, 26, mat)
+    RX = lambda d: Matrix.Rotation(math.radians(d), 4, "X")
+    RY = lambda d: Matrix.Rotation(math.radians(d), 4, "Y")
+    # The crucible on his back, tipped, brimming, strapped with bar iron.
+    tip = RX(-14)
+    pot = [lathe("Crucible", [(0, 0), (.075, .002), (.105, .02), (.150, .20), (.158, .205), (.160, .225), (.146, .228), (.134, .205), (.128, .15)], iron, 36),
+           lathe("Melt", [(.137, .200), (.06, .204), (0, .205)], molt, 36)]
+    pot += [lathe("Hoop", [(r, z - .008), (r + .006, z), (r, z + .008)], iron, 36) for r, z in ((.118, .06), (.136, .13))]
+    for i in range(5):
+        a = -2.4 + i * 1.15
+        pot.append(sheet("Spill", lambda u, v, a=a, i=i: ((.161 + .004 * math.sin(v * 9 + i) - .045 * v) * math.cos(a + (u - .5) * (.22 - .12 * v)), (.161 + .004 * math.sin(v * 9 + i) - .045 * v) * math.sin(a + (u - .5) * (.22 - .12 * v)), .222 - (.10 + .03 * (i % 3)) * v), 5, 10, molt))
+    for q in pot:
+        rigid(put(q, (0, .155, .625), tip), arm, B + "Spine2")
+    # Furnace door let into the chest, and the fire behind it.
+    grate = [sheet("Fire", lambda u, v: ((u - .5) * .105, .012 * math.sin(u * math.pi), (v - .5) * .11), 8, 8, molt)]
+    for k in range(5):
+        grate.append(lathe("Bar", [(.0045, -.058), (.0045, .058)], iron, 8))
+        grate[-1].data.transform(Matrix.Translation(((k - 2) * .024, -.006, 0)))
+    for z in (-.060, .060):
+        grate.append(lathe("Rail", [(.010, -.068), (.010, .068)], iron, 10))
+        grate[-1].data.transform(Matrix.Translation((0, -.004, z)) @ RY(90))
+    for x in (-.064, .064):
+        grate.append(lathe("Stile", [(.010, -.068), (.010, .068)], iron, 10))
+        grate[-1].data.transform(Matrix.Translation((x, -.004, 0)))
+    for q in grate:
+        rigid(put(q, (0, -.072, .665), RX(6)), arm, B + "Spine2")
+    # Slag over the shoulders, down the back and along the left arm; the right fist is one great casting.
+    J = MINER
+    for i, (x, y, z, r, st, bn) in enumerate(((.125, .035, .775, .062, (1.2, 1.1, .75), "LeftShoulder"), (-.13, .03, .78, .075, (1.2, 1.1, .85), "RightShoulder"),
+            (.185, .045, .69, .046, (.95, .95, 1.35), "LeftArm"), (-.185, .045, .69, .055, (.95, .95, 1.35), "RightArm"), (-.24, .05, .52, .052, (.9, .9, 1.5), "RightForeArm"),
+            (.245, .05, .51, .036, (.9, .9, 1.4), "LeftForeArm"), (0, .075, .56, .075, (1.35, .7, .9), "Spine"), (.115, .0, .30, .045, (.9, 1, 1.2), "LeftLeg"), (-.115, .0, .30, .045, (.9, 1, 1.2), "RightLeg"))):
+        rigid(put(crust("Slag", r, st, i * 3.7 + 1), (x, y, z)), arm, B + bn)
+        rigid(put(crust("Slag fire", r * .93, st, i * 3.7 + 1, molt, .20), (x, y, z)), arm, B + bn)
+    maul = [crust("Maul", .088, (1.0, 1.0, 1.25), 44.0), crust("Maul fire", .082, (1.0, 1.0, 1.25), 44.0, molt, .15),
+            lathe("Maul rim", [(.088, -.085), (.104, -.08), (.106, -.045), (.092, -.035)], iron, 28), lathe("Maul rim", [(.082, .045), (.094, .05), (.094, .07), (.080, .075)], iron, 28)]
+    for q in maul:
+        rigid(put(q, (-.275, .04, .37), RY(6)), arm, B + "RightHand")
+    # A moulder's visor riveted over what is left of the face: one slot, and light in it.
+    hv = [v.co / h for v in o.data.vertices if v.co.z > .895 * h and abs(v.co.x) < .12 * h and v.co.y < .08 * h]
+    cx, wide = (min(v.x for v in hv) + max(v.x for v in hv)) / 2, (max(v.x for v in hv) - min(v.x for v in hv)) / 2
+    fy, by = min(v.y for v in hv), max(v.y for v in hv)
+    print("HEAD", cx, wide, fy, by)
+    deep = (by - fy) * .62
+    vis = [sheet("Visor", lambda u, v: ((wide + .008) * math.sin((u - .5) * 3.1), -(deep + .012) * math.cos((u - .5) * 3.1) - .010 * math.sin(v * math.pi), (v - .5) * .125), 26, 14, iron)]
+    cut(vis[0], lambda c: not (abs(c.z - .012) < .008 and abs(c.x) < .045))
+    solid(vis[0], .006)
+    vis.append(sheet("Slot", lambda u, v: ((wide - .002) * math.sin((u - .5) * 2.4), -(deep + .006) * math.cos((u - .5) * 2.4), .012 + (v - .5) * .022), 14, 2, molt))
+    for q in vis:
+        rigid(put(q, (cx, fy + deep, .905), RX(4)), arm, B + "Head")
+    # Leather apron, burnt through at the hem.
+    ap = sheet("Apron", lambda u, v: ((u - .5) * (.20 + .05 * v), -.085 - .020 * math.cos((u - .5) * 3) - .018 * v + .006 * math.sin(u * 21) * v, .60 - (.30 + .03 * math.sin(u * 17)) * v), 26, 22, hide)
+    solid(ap, .004)
+    put(ap, (0, 0, 0))
+    for g in ("Hips", "LeftUpLeg", "RightUpLeg"):
+        ap.vertex_groups.new(name=B + g)
+    for v in ap.data.vertices:
+        d = max(0.0, min(1.0, (.50 - v.co.z / h) / .2)) * .6
+        l = max(0.0, min(1.0, .5 + v.co.x / h / .2))
+        for g, w in (("Hips", 1 - d), ("LeftUpLeg", d * l), ("RightUpLeg", d * (1 - l))):
+            ap.vertex_groups[B + g].add([v.index], w, "REPLACE")
+    bind(ap, arm)
+    export("smelter")
+
+
+def suit_skirt(arm, name, mat, a_deg, z0, z1, r0, r1, thick=.014, shorten=.05):
+    """Coat skirts carried by the hips and thighs, as the Conductor's are."""
+    def f(u, v):
+        a = (u - .5) * math.radians(a_deg)
+        r = 1 + .05 * v * math.sin(u * 41) + .028 * v * math.sin(u * 17 + 1)
+        return ((r0[0] + r1 * v) * r * math.sin(a), .01 + (r0[1] + r1 * v) * r * math.cos(a), z0 - (z0 - z1 - shorten * abs(u - .5)) * v)
+    c = sheet(name, f, 80, 26, mat)
+    solid(c, thick)
+    hips, left, right = (bone(arm, n) for n in ("Hips", "LeftUpLeg", "RightUpLeg"))
+    for g in (hips, left, right):
+        c.vertex_groups.new(name=g)
+    for v in c.data.vertices:
+        d = max(0.0, min(1.0, (1.62 - v.co.z) / .8)) * .62
+        l = max(0.0, min(1.0, .5 + v.co.x / .36))
+        for g, w in ((hips, 1 - d), (left, d * l), (right, d * (1 - l))):
+            c.vertex_groups[g].add([v.index], w, "REPLACE")
+    bind(c, arm)
+    c.matrix_parent_inverse = arm.matrix_world.inverted()
+
+
+def caster(objs):
+    """A ray onto the clothes from in front or above: (x, z) -> the nearest point of cloth."""
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+
+    def front(x, z):
+        best = None
+        for o in objs:
+            e, inv = o.evaluated_get(dg), o.matrix_world.inverted()
+            hit, loc, _n, _i = e.ray_cast(inv @ Vector((x, -3, z)), (inv.to_3x3() @ Vector((0, 1, 0))).normalized())
+            if hit:
+                w = o.matrix_world @ loc
+                if best is None or w.y < best.y:
+                    best = w
+        return best or Vector((x, -.25, z))
+    return front
+
+
+def hair(name, mat, fn, n, seg=7):
+    """Locks of hair: n strips, each fn(k, t) -> (centre, half width vector)."""
+    out = []
+    for k in range(n):
+        o = sheet(name, lambda u, v, k=k: tuple(fn(k, v)[0] + fn(k, v)[1] * (u - .5) * 2 + Vector((0, -.004 * math.sin(u * math.pi), 0))), 3, seg, mat)
+        solid(o, .003)
+        out.append(o)
+    return out
+
+
+def mayor():
+    """Amos Pell, mayor of Saltwell: morning coat, tall hat, the sash and the medal."""
+    reset()
+    arm, ms = keep_rig(SK + "sandoval.glb")
+    for n in ("Object_7", "Object_8", "Object_11", "Object_13"):
+        bpy.data.objects.remove(ms[n])
+    opaque()
+    cut_world(ms["Object_6"], lambda c: c.z < 2.845)
+    head, chest = bone(arm, "Head"), bone(arm, "Spine2")
+    dove = flat("dove_wool", (.21, .20, .19), .9)
+    felt = flat("salt_felt", (.30, .285, .26), .7)
+    ribbon = flat("sash_silk", (.30, .035, .030), .42)
+    gold = flat("medal_gold", (.72, .50, .20), .32, 1.0)
+    white = flat("salt_linen", (.74, .71, .66), .8)
+    for n in ("Object_10", "Object_12"):
+        ms[n].data.materials.clear()
+        ms[n].data.materials.append(dove)
+    tilt = Matrix.Translation((0, .015, 2.835)) @ Matrix.Rotation(math.radians(-5), 4, "X")
+    hat = [lathe("Top hat", [(.305, .040), (.298, .010), (.25, -.004), (.185, 0), (.180, .012), (.176, .10), (.172, .20), (.180, .29), (.190, .325), (.184, .335), (0, .340)], felt, 56, .9),
+           lathe("Hat ribbon", [(.183, .010), (.186, .016), (.181, .075), (.177, .08)], ribbon, 56, .9)]
+    solid(hat[0], .008)
+    for o in hat:
+        o.data.transform(tilt)
+        attach(o, arm, head)
+    face = caster([ms["Object_6"]])
+    white_hair = flat("white_hair", (.60, .58, .54), .75)
+
+    def chop(k, t):
+        """Mutton chops: brushed down the cheek and out past the jaw, the chin shaved."""
+        s, i = (1 if k % 2 else -1), k // 2
+        row, x = i // 9, .52 + .44 * (i % 9) / 8
+        z = 2.615 + .150 * x ** 1.7 + .022 * row
+        p = face(s * x * .128, z)
+        y = -.125 * math.sqrt(1 - (x * .93) ** 2) + .035
+        c = Vector((s * (x * .130 + .030 * t + .004 * math.sin(i * 2.4 + t * 5)), min(p.y, y) if p.y > -.24 else y, z)) + Vector((0, -.010 - .02 * math.sin(t * 2.2), -.105 * t * (1.1 - .3 * abs(x - .75))))
+        return c, Vector((.0115 * (1 - .6 * t), 0, 0))
+    for o in hair("Whiskers", white_hair, chop, 54):
+        attach(o, arm, head)
+    col = sheet("Wing collar", lambda u, v: ((.140 + .02 * v) * math.sin((u - .5) * 5.4), .068 + (.125 + .02 * v) * math.cos((u - .5) * 5.4), 2.49 + .13 * v), 30, 5, white)
+    solid(col, .008)
+    attach(col, arm, chest)
+    suit_skirt(arm, "Morning coat", dove, 262, 1.76, .92, (.296, .264), .13, shorten=.35)
+    front = caster([ms["Object_10"], ms["Object_12"]])
+    pts = [(-.21 + .42 * t, 2.36 - .60 * t) for t in [i / 26 for i in range(27)]]
+    sash = sheet("Sash", lambda u, v: tuple(front(pts[round(u * 26)][0] + (v - .5) * .055, pts[round(u * 26)][1] + (v - .5) * .085) + Vector((0, -.014, 0))), 26, 5, ribbon)
+    solid(sash, .006)
+    for g in (chest, bone(arm, "Spine1")):
+        sash.vertex_groups.new(name=g)
+    for v in sash.data.vertices:
+        k = max(0.0, min(1.0, (v.co.z - 1.85) / .3))
+        sash.vertex_groups[chest].add([v.index], k, "REPLACE")
+        sash.vertex_groups[bone(arm, "Spine1")].add([v.index], 1 - k, "REPLACE")
+    bind(sash, arm)
+    sash.matrix_parent_inverse = arm.matrix_world.inverted()
+    p = front(.13, 2.17)
+    for prof in ([(0, 0), (.045, 0), (.050, .006), (.044, .012), (.036, .010), (0, .014)], [(.052, .002), (.058, .006), (.052, .010)]):
+        m = lathe("Medal", prof, gold, 32)
+        m.data.transform(Matrix.Translation(p + Vector((0, -.004, 0))) @ Matrix.Rotation(math.radians(90), 4, "X"))
+        attach(m, arm, chest)
+    export("mayor")
+
+
+def bellwright():
+    """Josiah Harlan, bell founder, a hundred and twenty years late: a grey coat, white hair, a tricorne."""
+    reset()
+    arm, ms = keep_rig(SK + "sandoval.glb")
+    for n in ("Object_7", "Object_8", "Object_11", "Object_13"):
+        bpy.data.objects.remove(ms[n])
+    opaque()
+    cut_world(ms["Object_6"], lambda c: c.z < 2.83)
+    head, neck, chest = bone(arm, "Head"), bone(arm, "Neck"), bone(arm, "Spine2")
+    grey = flat("grey_broadcloth", (.050, .053, .062), .93)
+    lining = flat("coat_lining", (.085, .075, .062), .9)
+    felt = flat("tricorne_felt", (.050, .050, .054), .85)
+    lace = flat("tarnished_lace", (.34, .31, .25), .5, .7)
+    white = flat("white_hair", (.62, .61, .58), .75)
+    metal = flat("cinder_silver", (.62, .60, .64), .28, 1.0)
+    for n in ("Object_10", "Object_12"):
+        ms[n].data.materials.clear()
+        ms[n].data.materials.append(grey)
+    # Tricorne: a round brim turned up on three sides.
+    def brim(u, v):
+        a = u * math.tau
+        k = .5 + .5 * math.cos(3 * (a - math.pi / 2 - math.pi))        # 1 at the three points
+        r = .172 + v * (.075 + .125 * k)
+        return (r * math.cos(a) * .93, r * math.sin(a), .004 + (1 - k) * .115 * v ** .8 + .018 * k * v)
+    hat = [sheet("Brim", brim, 72, 7, felt), lathe("Crown", [(.176, -.012), (.176, .02), (.170, .085), (.145, .125), (.08, .142), (0, .145)], felt, 48, .93)]
+    hat.append(sheet("Lace", lambda u, v: tuple(Vector(brim(u, .93 + .07 * v)) + Vector((0, 0, .004))), 72, 1, lace))
+    for o in (hat[0], hat[2]):
+        solid(o, .007)
+    tilt = Matrix.Translation((0, .02, 2.815)) @ Matrix.Rotation(math.radians(-6), 4, "X")
+    for o in hat:
+        o.data.transform(tilt)
+        attach(o, arm, head)
+    # Long white hair behind the ears, and a founder's beard down to the third button.
+    face = caster([ms["Object_6"]])
+    rnd = __import__("random").Random(1771)
+    jit = [[rnd.uniform(-1, 1) for _ in range(4)] for _ in range(260)]
+
+    def lock(k, t):
+        j = jit[k]
+        a = math.radians(-20 + 220 * (k + .5) / 46 + j[0] * 3)      # round the back of the head, ear to ear
+        r = .165 + .030 * t + .012 * j[1] * t + .010 * math.sin(t * 6 + j[2] * 3)
+        c = Vector((math.cos(a) * r * .92, .055 + math.sin(a) * r, 2.80 - (.44 + .07 * j[3]) * t))
+        return c, Vector((-math.sin(a), math.cos(a), 0)) * (.017 * (1 - .55 * t))
+    for o in hair("Hair", white, lock, 46):
+        attach(o, arm, head)
+
+    def jaw(x, row):
+        """A point along the jaw, ear (-1) to ear (1), row 0 at its lower edge."""
+        z = 2.632 + .125 * abs(x) ** 1.6 + .020 * row
+        p = face(x * .125, z)
+        y = -.125 * math.sqrt(max(0, 1 - (x * .93) ** 2)) + .035          # where cloth or neck is hit instead of him
+        return Vector((x * .128, min(p.y, y) if p.y > -.24 else y, z))
+
+    def whisker(k, t):
+        j = jit[60 + k]
+        row, x = k // 28, ((k % 28) + .5) / 28 * 2 - 1
+        p = jaw(x, row)
+        fall = (.40 + .05 * j[0]) * (1 - .62 * abs(x) ** 1.2) * (.82 + .06 * row)
+        c = p + Vector((-x * .070 * t + .007 * math.sin(t * 7 + j[1] * 3), -.010 - .012 * row * (1 - t) - .055 * math.sin(t * 1.9) * (1 - .6 * abs(x)), -fall * t))
+        return c, Vector((.0125 * (1 - .72 * t), 0, 0))
+    for o in hair("Beard", white, whisker, 112, 9):
+        attach(o, arm, head)
+
+    def tash(k, t):
+        s = 1 if k % 2 else -1
+        j = jit[200 + k]
+        i = k // 2
+        p = face(s * .012, 2.708)
+        return Vector((s * (.008 + .062 * t), p.y - .010 + .050 * t * t - .003 * (i % 3), p.z + .010 - .0045 * i - .050 * t ** 1.6 + .003 * j[0])), Vector((0, .002, .0070 * (1 - .6 * t)))
+    for o in hair("Moustache", white, tash, 12, 6):
+        attach(o, arm, head)
+    # The coat: caped at the shoulder, skirts to the boot.
+    col = sheet("Coat collar", lambda u, v: ((.155 + .07 * v) * math.sin((u - .5) * 5.2), .075 + (.14 + .06 * v) * math.cos((u - .5) * 5.2), 2.48 + .17 * v - .06 * abs(u - .5) * 2), 34, 6, grey)
+    solid(col, .014)
+    attach(col, arm, chest)
+
+    def cape(u, v):
+        a = (u - .5) * math.radians(318)
+        r = 1 + .035 * v * math.sin(u * 44) + .02 * v * math.sin(u * 15)
+        return ((.17 + .245 * min(1, v * 1.9) ** .7 + .03 * v) * r * math.sin(a), .035 + (.15 + .125 * min(1, v * 1.9) ** .7 + .05 * v) * r * math.cos(a), 2.485 - .075 * v - .44 * max(0, v - .22) * (1 - .10 * math.cos(a)))
+    cp = sheet("Cape", cape, 84, 18, grey)
+    solid(cp, .012)
+    la, ra = bone(arm, "LeftArm"), bone(arm, "RightArm")
+    for g in (chest, la, ra):
+        cp.vertex_groups.new(name=g)
+    for v in cp.data.vertices:
+        d = max(0.0, min(1.0, (abs(v.co.x) - .20) / .20)) * .55 * max(0.0, min(1.0, (2.42 - v.co.z) / .2))
+        cp.vertex_groups[chest].add([v.index], 1 - d, "REPLACE")
+        cp.vertex_groups[la if v.co.x > 0 else ra].add([v.index], d, "REPLACE")
+    bind(cp, arm)
+    cp.matrix_parent_inverse = arm.matrix_world.inverted()
+    suit_skirt(arm, "Greatcoat", grey, 330, 1.80, .42, (.302, .272), .23, .018)
+    front = caster([ms["Object_10"], ms["Object_12"]])
+    for k in range(7):
+        p = front(-.075, 1.86 + k * .085)
+        b = lathe("Button", [(0, 0), (.020, 0), (.020, .006), (.010, .012), (0, .013)], metal, 16)
+        b.data.transform(Matrix.Translation(p + Vector((0, .003, 0))) @ Matrix.Rotation(math.radians(90), 4, "X"))
+        attach(b, arm, chest if k > 2 else bone(arm, "Spine1"))
+    export("bellwright")
+
+
+def gent(name, coat, trouser, hat, hat_rgb, hair_rgb, beard, skirt=True, chain=False):
+    """A man of 1880 on the black-suited body: his own cloth, his own hat, his own whiskers."""
+    reset()
+    arm, ms = keep_rig(SK + "sandoval.glb")
+    for n in ("Object_7", "Object_8", "Object_11", "Object_13"):
+        bpy.data.objects.remove(ms[n])
+    opaque()
+    cut_world(ms["Object_6"], lambda c: c.z < (2.845 if hat != "none" else 9))
+    head, chest = bone(arm, "Head"), bone(arm, "Spine2")
+    cm, tm, hm = flat(name + "_coat", coat, .92), flat(name + "_trouser", trouser, .92), flat(name + "_hat", hat_rgb, .8)
+    hr, linen, gold = flat(name + "_hair", hair_rgb, .72), flat("salt_linen", (.62, .59, .53), .85), flat("watch_gold", (.72, .50, .20), .32, 1.0)
+    for n, m in (("Object_10", tm), ("Object_12", cm)):
+        ms[n].data.materials.clear()
+        ms[n].data.materials.append(m)
+    tilt = Matrix.Translation((0, .015, 2.862 if hat == "shade" else 2.815)) @ Matrix.Rotation(math.radians(-5), 4, "X")
+    P = {"bowler": [(.262, .030), (.258, .012), (.215, -.002), (.186, 0), (.183, .02), (.180, .085), (.160, .145), (.115, .185), (.06, .203), (0, .208)],
+         "slouch": [(.330, -.02), (.322, -.010), (.255, .006), (.186, 0), (.182, .012), (.176, .08), (.170, .135), (.135, .160), (.07, .150), (0, .142)],
+         "cap": [(.190, -.010), (.196, .02), (.232, .055), (.222, .085), (.12, .108), (0, .112)], "shade": [(.176, -.012), (.180, -.008), (.180, .022), (.176, .026)]}
+    if hat != "none":
+        o = [lathe("Hat", P[hat], hm, 52, .93)]
+        solid(o[0], .008)
+        if hat in ("cap", "shade"):
+            o.append(sheet("Peak", lambda u, v: ((.182 + .115 * v * max(0, math.cos((u - .5) * 2.75)) ** .6) * math.sin((u - .5) * 2.3) * .92, -(.182 + .115 * v * max(0, math.cos((u - .5) * 2.75)) ** .6) * math.cos((u - .5) * 2.3), .004 - .035 * v), 26, 6, hm))
+            solid(o[-1], .005)
+        elif hat != "none":
+            o.append(lathe("Hat band", [(.186, .006), (.189, .012), (.185, .045), (.182, .05)], flat("hat_band", tuple(k * .3 for k in hat_rgb), .7), 52, .93))
+        for q in o:
+            q.data.transform(tilt)
+            attach(q, arm, head)
+    face = caster([ms["Object_6"]])
+    rnd = __import__("random").Random(sum(map(ord, name)))
+    jit = [[rnd.uniform(-1, 1) for _ in range(4)] for _ in range(260)]
+
+    def crop(k, t):
+        """Hair cut at the collar, brushed back from the ears; over the crown too when he wears no hat."""
+        j, i, row = jit[k], k % 34, k // 34
+        a = math.radians(-22 + 224 * (i + .5) / 34 + j[0] * 3)
+        r = (.156 - .035 * row) + .006 * math.sin(t * 3)
+        top = 2.795 + .052 * row
+        return Vector((math.cos(a) * r * .95, .050 + math.sin(a) * r, top - (.17 + .02 * j[3]) * t)), Vector((-math.sin(a), math.cos(a), 0)) * (.019 * (1 - .35 * t))
+    for o in hair("Hair", hr, crop, 34 * (1 if hat != "none" else 2)):
+        attach(o, arm, head)
+    if hat in ("none", "shade"):
+        cr = lathe("Crown hair", [(.158, 2.775), (.160, 2.80), (.146, 2.845), (.110, 2.878), (.055, 2.892), (0, 2.895)], hr, 40, .92)
+        cr.data.transform(Matrix.Translation((0, .058, 0)))
+        attach(cr, arm, head)
+
+    def tash(k, t):
+        """Bristles combed down and out from under the nose, in two layers, ragged along the bottom."""
+        s, i, j = (1 if k % 2 else -1), (k // 2) % 12, jit[200 + k]
+        q, over = i / 11, k // 24
+        x = s * (.0025 + .044 * q + .013 * t * (q + .25))
+        z = 2.717 - .010 * q * q - (.036 - .006 * over + .005 * j[0]) * t
+        p = face(x, z)
+        p.y = max(p.y, -.262)            # a stray hit in front of him once gave a man a foot of moustache
+        return Vector((x, p.y - .004 - (.011 + .003 * over) * math.sin(math.pi * min(1, .18 + t * .72)), z)), Vector((.0056 * (1 - .6 * t), 0, 0))
+    if beard in ("walrus", "full"):
+        for o in hair("Moustache", hr, tash, 48, 6):
+            attach(o, arm, head)
+
+    def side(k, t):
+        s, i, j = (1 if k % 2 else -1), k // 2, jit[60 + k]
+        lo = 0.0 if beard == "full" else .50
+        row, x = i // 13, lo + (.96 - lo) * (i % 13) / 12
+        z = 2.632 + .125 * x ** 1.6 + .020 * row
+        p = face(s * x * .126, z)
+        y = -.125 * math.sqrt(1 - (x * .93) ** 2) + .035
+        fall = .11 if beard == "full" else .06
+        skin = max(min(p.y, y), -.232 * math.sqrt(1 - (x * .97) ** 2) - .004)      # never further out than a jaw goes
+        return Vector((s * (x * .122 + .008 * t), skin, z)) + Vector((0, -.010 - .016 * math.sin(t * 2.2), -fall * t * (1.1 - .4 * x) + .004 * j[0])), Vector((.0125 * (1 - .55 * t), 0, 0))
+    if beard in ("full", "chops"):
+        for o in hair("Beard", hr, side, 78):
+            attach(o, arm, head)
+    if beard != "full":
+        col = sheet("Collar", lambda u, v: ((.140 + .02 * v) * math.sin((u - .5) * 5.4), .068 + (.125 + .02 * v) * math.cos((u - .5) * 5.4), 2.49 + .10 * v), 30, 5, linen)
+        solid(col, .008)
+        attach(col, arm, chest)
+    if skirt:
+        suit_skirt(arm, "Coat skirts", cm, 290, 1.76, 1.06, (.296, .264), .10, shorten=.12)
+    if chain:
+        front = caster([ms["Object_10"], ms["Object_12"]])
+        pts = [front(-.12 + .24 * t, 1.95 - .06 * math.sin(t * math.pi)) + Vector((0, -.012, 0)) for t in [i / 22 for i in range(23)]]
+        for i, p in enumerate(pts):
+            l = lathe("Link", [(.004, -.007), (.010, 0), (.004, .007)], gold, 8)
+            l.data.transform(Matrix.Translation(p) @ Matrix.Rotation((i % 2) * 1.57, 4, "Y"))
+            attach(l, arm, bone(arm, "Spine1"))
+    export(name)
+
+
+def tolland(): gent("tolland", (.060, .032, .022), (.045, .040, .036), "bowler", (.028, .020, .016), (.055, .035, .022), "walrus", True, True)
+def clerk(): gent("clerk", (.17, .15, .12), (.10, .095, .09), "shade", (.05, .16, .09), (.20, .12, .06), "walrus", False, True)
+def townsman(): gent("townsman", (.13, .16, .19), (.16, .13, .10), "bowler", (.12, .10, .085), (.30, .27, .23), "chops")
+def farmer(): gent("farmer", (.19, .13, .08), (.10, .115, .14), "slouch", (.22, .17, .11), (.24, .15, .08), "full", False)
 
 
 def outlaw():

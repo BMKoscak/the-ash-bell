@@ -3,7 +3,7 @@ extends Node
 ## in play. Run after changing a character or a move list:  bash tools/bake_anims.sh
 func _ready() -> void:
 	var E := load("res://scripts/enemy.gd")
-	for spec in [["marshal"], ["foreman"], ["undertaker"], ["choir"], ["deacon"], ["cantor"], ["precentor"],
+	for spec in [["marshal"], ["foreman"], ["undertaker"], ["choir"], ["deacon"], ["cantor"], ["precentor"], ["conductor"], ["smelter"], ["mayor"], ["bellwright"],
 			["husk", E.MINER], ["husk", E.DROVER], ["husk", E.OUTLAW]]:
 		var e = E.new()
 		e.set("archetype", spec[0])
@@ -18,10 +18,22 @@ func _ready() -> void:
 	_one("Idle", mara, "idle")
 	for k in {"idle": "Idle_Talking", "hit": "Hit_Chest", "death": "Death01", "pray": "Idle_Torch"}.values():
 		_one(k, "sandoval.glb", k)
+	var u2 := "res://assets/anim/ual2.glb"
+	for who in ["tolland", "clerk", "townsman", "farmer"]:
+		var f := "res://assets/models/actors/%s.glb" % who
+		for a in ["Idle", "Idle_Talking", "Walk_Formal"]:
+			_one(a, f, a)
+		_one("Idle_FoldArms", f, "fold", u2)
+		_one("Idle_Lantern", f, "lantern", u2)
+	_one("Sitting_Idle", "res://assets/models/actors/farmer.glb", "sit")
+	for a in ["Idle", "Idle_Talking", "Fixing_Kneeling"]:
+		_one(a, "res://assets/models/actors/bellwright.glb", a)
+	for a in ["Interact", "Walk_Formal", "Fixing_Kneeling"]:
+		_one(a, mara, a)
 	print("BAKED ", DirAccess.get_files_at(OS.get_environment("ASHBELL_BAKE")).size())
 	get_tree().quit()
 
-func _one(anim: String, file: String, as_name: String) -> void:
+func _one(anim: String, file: String, as_name: String, donor := "res://assets/anim/ual1.glb") -> void:
 	var m := ActorRig.load_character(file, 1.7)
-	ActorRig.retarget_cached("res://assets/anim/ual1.glb", anim, m, file, as_name)
+	ActorRig.retarget_cached(donor, anim, m, file, as_name)
 	m.free()

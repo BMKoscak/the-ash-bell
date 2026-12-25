@@ -9,12 +9,13 @@ signal cord_pulled
 
 const GRAVITY := 22.0
 ## Tuned for few bullets: a body shot does 34, a head shot three times that on the dead.
-const MAX_HP := {"husk": 68, "choir": 68, "marshal": 540, "foreman": 660, "undertaker": 700, "deacon": 680, "cantor": 760, "precentor": 840, "conductor": 860}
-const DAMAGE := {"husk": 16, "choir": 20, "marshal": 28, "foreman": 32, "undertaker": 32, "deacon": 30, "cantor": 28, "precentor": 30, "conductor": 25}
+const MAX_HP := {"husk": 68, "choir": 68, "marshal": 540, "foreman": 660, "undertaker": 700, "deacon": 680, "cantor": 760, "precentor": 840, "conductor": 860, "smelter": 900, "mayor": 900, "bellwright": 1100}
+const DAMAGE := {"husk": 16, "choir": 20, "marshal": 28, "foreman": 32, "undertaker": 32, "deacon": 30, "cantor": 28, "precentor": 30, "conductor": 25, "smelter": 34, "mayor": 27, "bellwright": 28}
 ## What each kind can do from a distance, and the pause between tries.
 const SPECIALS := {"marshal": ["aim", "aim", "sidestep"], "foreman": ["slam", "charge"], "undertaker": ["throw", "charge"],
 	"deacon": ["slam", "throw"], "cantor": ["sidestep"], "precentor": ["throw", "charge", "slam"],
-	"conductor": ["throw", "cord", "charge", "throw"]}
+	"conductor": ["throw", "cord", "charge", "throw"], "smelter": ["slam", "throw", "charge", "slam"], "mayor": ["sidestep", "throw", "charge"],
+	"bellwright": ["throw", "sidestep", "slam", "throw"]}
 const BOSS_POISE := 105.0
 const COCK_SFX = preload("res://audio/sfx/colt_hammer_cock.wav")
 const SHOT_SFX = preload("res://audio/sfx/enemy_shot.ogg")
@@ -51,8 +52,11 @@ const TAUNTS := {"marshal": ["res://audio/vo/marshal_taunt_0.ogg", "res://audio/
 	"deacon": ["res://audio/vo/deacon_taunt_0.ogg", "res://audio/vo/deacon_taunt_1.ogg"],
 	"cantor": ["res://audio/vo/cantor_taunt_0.ogg", "res://audio/vo/cantor_taunt_1.ogg"],
 	"precentor": ["res://audio/vo/precentor_taunt_0.ogg", "res://audio/vo/precentor_taunt_1.ogg"],
-	"conductor": ["res://audio/vo/vail_taunt_0.ogg", "res://audio/vo/vail_taunt_1.ogg", "res://audio/vo/vail_taunt_2.ogg", "res://audio/vo/vail_taunt_3.ogg"]}
-const DEATH_LINES := {"conductor": "res://audio/vo/vail_death.ogg", "precentor": "res://audio/vo/precentor_death.ogg", "cantor": "res://audio/vo/cantor_death.ogg", "deacon": "res://audio/vo/deacon_death.ogg", "marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg", "undertaker": "res://audio/vo/undertaker_death.ogg"}
+	"conductor": ["res://audio/vo/vail_taunt_0.ogg", "res://audio/vo/vail_taunt_1.ogg", "res://audio/vo/vail_taunt_2.ogg", "res://audio/vo/vail_taunt_3.ogg"],
+	"smelter": ["res://audio/vo/smelter_taunt_0.ogg", "res://audio/vo/smelter_taunt_1.ogg", "res://audio/vo/smelter_taunt_2.ogg"],
+	"mayor": ["res://audio/vo/may_taunt_0.ogg", "res://audio/vo/may_taunt_1.ogg", "res://audio/vo/may_taunt_2.ogg"],
+	"bellwright": ["res://audio/vo/bw_taunt_0.ogg", "res://audio/vo/bw_taunt_1.ogg", "res://audio/vo/bw_taunt_2.ogg"]}
+const DEATH_LINES := {"smelter": "res://audio/vo/smelter_death.ogg", "mayor": "res://audio/vo/may_death.ogg", "bellwright": "res://audio/vo/bw_death.ogg", "conductor": "res://audio/vo/vail_death.ogg", "precentor": "res://audio/vo/precentor_death.ogg", "cantor": "res://audio/vo/cantor_death.ogg", "deacon": "res://audio/vo/deacon_death.ogg", "marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg", "undertaker": "res://audio/vo/undertaker_death.ogg"}
 ## Health fractions at which the Undertaker calls the dead up out of Boot Hill.
 var _summons_left := [0.66, 0.33]
 var _step_dist := 0.0
@@ -62,6 +66,9 @@ var max_health := 120
 ## Husks: "" shambler, "runner", "gunhand". Choir: "" knife, "thrower".
 var variant := ""
 var _poise := 0.0
+## Share of a bullet that gets through. The Smelter wears a crust until somebody puts water on it.
+var armor := 1.0
+var fury: BossFury        # bosses only: what he turns into as he is worn down
 var _slow := 1.0
 var _special_cd := 3.5
 var _specials: Array = []
@@ -201,6 +208,16 @@ func _ready() -> void:
 		approach_speed = 2.15
 		windup_duration = 0.84
 		_summons_left = [0.66, 0.33]
+	if archetype == "smelter":
+		# Tolland's best moulder, dead since August: slow, enormous, and full of the last pour.
+		approach_speed = 1.75
+		windup_duration = 1.0
+	if archetype == "mayor":
+		approach_speed = 2.45
+		windup_duration = 0.8
+	if archetype == "bellwright":
+		approach_speed = 2.0
+		windup_duration = 0.85
 	health = MAX_HP.get(archetype, health)
 	attack_damage = DAMAGE.get(archetype, attack_damage)
 	_specials = SPECIALS.get(archetype, []).duplicate()
@@ -242,6 +259,7 @@ func _ready() -> void:
 	add_child(pivot)
 	_build_marshal()
 	_create_attack_telegraph()
+	fury = BossFury.attach(self)
 
 func setup(target: CharacterBody3D) -> void:
 	player = target
@@ -261,7 +279,7 @@ func _physics_process(delta: float) -> void:
 	_special_cd = maxf(0.0, _special_cd - delta)
 
 	timer = maxf(0.0, timer - delta)
-	if state == "summon":
+	if state == "summon" or state == "evolve":
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if timer <= 0.0:
@@ -292,7 +310,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 		if timer <= 0.0:
 			state = "approach"
-	elif state in ["aim", "throw", "slam", "charge", "sidestep", "cord"]:
+	elif state in ["aim", "throw", "slam", "charge", "sidestep", "cord"] or state in BossFury.MOVES:
 		_run_special(delta, distance)
 	else:
 		pivot.rotation.x = 0.0
@@ -368,11 +386,22 @@ func _begin_special(distance: float) -> bool:
 	if _specials.is_empty() or not ("dash_timer" in player):
 		return false
 	var pick: String = _specials[_rng.randi() % _specials.size()]
-	var reach: Array = {"aim": [5.0, 34.0], "throw": [6.0, 22.0], "slam": [0.0, 8.0], "charge": [6.0, 16.0], "sidestep": [3.0, 30.0], "cord": [3.0, 40.0]}[pick]
+	# Half of what a changed boss does from a distance is something he could not do before.
+	if fury and fury.phase > 1 and _rng.randf() < 0.55:
+		var fresh := fury.moves().filter(func(mv: String) -> bool: return distance >= BossFury.REACH[mv][0] and distance <= BossFury.REACH[mv][1])
+		if not fresh.is_empty():
+			pick = fresh[_rng.randi() % fresh.size()]
+	var reach: Array = BossFury.REACH[pick] if pick in BossFury.MOVES else {"aim": [5.0, 34.0], "throw": [6.0, 22.0], "slam": [0.0, 8.0], "charge": [6.0, 16.0], "sidestep": [3.0, 30.0], "cord": [3.0, 40.0]}[pick]
 	if distance < reach[0] or distance > reach[1] or (not pick in ["sidestep", "cord"] and not _can_see(player.global_position + Vector3(0, 1.3, 0))):
 		_special_cd = 0.5
 		return false
 	state = pick
+	if pick in BossFury.MOVES:
+		timer = fury.begin(pick)
+		_play_anim("summon" if anim_names.has("summon") else "attack", 1.0, true)
+		if pick != "blink":
+			_play_boss_sound(BOSS_WINDUP_SFX, 0.8, 0.95)
+		return true
 	var hurt := float(health) / float(max_health) < 0.5
 	match pick:
 		"aim":
@@ -406,7 +435,7 @@ func _begin_special(distance: float) -> bool:
 func _end_special(pause_min: float, pause_max: float, rest := 0.5) -> void:
 	state = "recover"
 	timer = rest
-	_special_cd = _rng.randf_range(pause_min, pause_max) * (0.7 if float(health) / float(max_health) < 0.5 else 1.0)
+	_special_cd = _rng.randf_range(pause_min, pause_max) * ([1.0, 1.0, 0.74, 0.52][fury.phase] if fury else 1.0)
 	if _aim_line:
 		_aim_line.visible = false
 
@@ -443,6 +472,10 @@ func _run_special(delta: float, distance: float) -> void:
 		return
 	velocity.x = 0.0
 	velocity.z = 0.0
+	if state in BossFury.MOVES:
+		if timer <= 0.0:
+			_end_special(2.0 if state == "blink" else 3.5, 3.0 if state == "blink" else 6.0, 0.15 if state == "blink" else 0.6)
+		return
 	if state == "aim":
 		# The line tracks him until the last quarter second, then holds: move and it misses.
 		if timer > 0.28:
@@ -587,24 +620,37 @@ func _countered() -> void:
 	timer = 1.9
 	pivot.rotation.x = 0.0
 	pivot.rotation.z = 0.24
+	var before := health
 	health -= 42
 	_play_boss_sound(BOSS_IMPACT_SFX, 0.88, 0.96)
 	if player.has_method("play_parry_success"):
 		player.play_parry_success()
+	if _worn_down(before):
+		return
 	_flash_hurt()
 	if health <= 0:
 		_die()
 
+## Held where he stands for a while, whatever he was doing: water on hot metal, a bell in the skull.
+func stun(seconds: float) -> void:
+	if dead or (fury and fury.changing()):
+		return
+	_end_special(3.0, 5.0)
+	state = "stunned"
+	timer = seconds
+	pivot.rotation = Vector3(0.0, 0.0, 0.10)
+
+
 func take_damage(amount: int, zone := "body") -> void:
-	if dead:
+	if dead or (fury and fury.changing()):
 		return
 	var before := health
+	if armor != 1.0:
+		amount = maxi(1, int(amount * armor))
 	health -= amount
 	var boss := archetype != "husk" and archetype != "choir"
-	if boss and health > 0:
-		for third in [0.66, 0.33]:
-			if before > max_health * third and health <= max_health * third:
-				bled.emit(global_position)
+	if _worn_down(before):
+		return
 	_poise += amount * (1.4 if zone == "head" else 1.0)
 	var staggered := not boss or _poise >= BOSS_POISE
 	if archetype == "husk":
@@ -629,12 +675,41 @@ func take_damage(amount: int, zone := "body") -> void:
 		state = "summon"
 		timer = 2.4
 		_play_anim("summon", 0.8, true)
-		var line := "res://audio/vo/%s_summon.ogg" % archetype
+		var line := "res://audio/vo/%s_summon.ogg" % {"mayor": "may", "bellwright": "bw"}.get(archetype, archetype)
 		if ResourceLoader.exists(line):
 			_say(load(line), true, 1.0)
 		else:
 			_play_boss_sound(BOSS_WINDUP_SFX, 0.7, 0.8)
 		summon_requested.emit(3 if _summons_left.size() == 1 else 4)
+
+## True when this blow took a boss across a third: no blow carries him past a change.
+func _worn_down(before: int) -> bool:
+	if fury == null or fury.phase >= 3:
+		return false
+	var line := int(max_health * [0.66, 0.33][fury.phase - 1])
+	if health > line:
+		return false
+	health = mini(before, maxi(health, line - 1))
+	bled.emit(global_position)
+	_evolve()
+	return true
+
+
+## Two thirds down, then one: he takes no harm while the fire goes in, and comes out of it worse.
+func _evolve() -> void:
+	_flash_hurt()
+	_poise = 0.0
+	if _aim_line:
+		_aim_line.visible = false
+	pivot.rotation = Vector3.ZERO
+	fury.begin_change(fury.phase + 1)
+	state = "evolve"
+	timer = BossFury.CHANGE_TIME
+	_special_cd = 0.6
+	approach_speed *= 1.16
+	windup_duration *= 0.88
+	attack_damage += 2
+	_play_anim("summon" if anim_names.has("summon") else "taunt", 0.55, true)
 
 func _flash_hurt() -> void:
 	if character_meshes.is_empty():
@@ -778,6 +853,8 @@ func _die() -> void:
 		pivot.position.y = 0.48
 		if anim:
 			anim.pause()
+	if fury:
+		fury.finish()
 	died.emit()
 	if archetype == "choir":
 		var tw := create_tween()
@@ -844,6 +921,12 @@ func _build_marshal() -> void:
 	if archetype == "conductor":
 		_build_conductor()
 		return
+	if archetype == "smelter":
+		_build_smelter()
+		return
+	if archetype == "mayor" or archetype == "bellwright":
+		_build_gentleman()
+		return
 	if archetype == "choir" or archetype == "deacon" or archetype == "cantor" or archetype == "precentor":
 		_build_choir(archetype != "choir")
 		return
@@ -905,6 +988,43 @@ func _build_conductor() -> void:
 		club.basis = (Basis(Vector3.UP, deg_to_rad(-90.0)) * Basis(Vector3.RIGHT, deg_to_rad(80.0))).scaled_local(club.scale)
 	_signal_lamp(m)
 	_add_eyes(m, file, Color(0.72, 0.88, 1.0))
+	_play_anim("idle")
+
+
+## The Smelter: a crucible on his back, a furnace door in his chest, and the slag set hard on him.
+## Modelled in tools/blender/build_characters.py.
+static var molten_skin: ShaderMaterial
+func _build_smelter() -> void:
+	var file := ACTORS + "smelter.glb"
+	var m := ActorRig.load_character(file, 2.75)
+	_give(m, file, {"idle": [UAL2, "Zombie_Idle"], "walk": [UAL2, "Walk_Carry"], "attack": [UAL2, "Sword_Regular_A"], "climb": [UAL2, "LayToIdle"],
+		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "taunt": [UAL2, "Zombie_Scratch"], "summon": [UAL1, "Spell_Simple_Shoot"]})
+	molten_skin = ShaderMaterial.new()
+	molten_skin.shader = preload("res://shaders/molten.gdshader")
+	molten_skin.set_shader_parameter("noise_tex", Vfx.noise_tex())
+	molten_skin.set_shader_parameter("scale", 1.7)
+	molten_skin.set_shader_parameter("energy", 2.6)
+	molten_skin.set_shader_parameter("flow", Vector2(0.03, 0.22))
+	var slag := Realism.pbr("rock_face_03", 0.9, Color(0.20, 0.17, 0.155), 0.15, 0.8, 1.6)
+	_attach_character(m, Color(1.0, 0.36, 0.07), 1.5, 5.0, Vector3(0.0, 1.7, 0.7), 1.0)
+	LateChapter.repaint(m, "molten", molten_skin)
+	LateChapter.repaint(m, "slag_crust", slag)
+	cinder_overlay.set_shader_parameter("rim_strength", 0.03)
+	cinder_overlay.set_shader_parameter("crack_strength", 0.0)
+	_play_anim("idle")
+
+
+## Two men who dress for it: the Mayor of Saltwell, and the one who built the Bell.
+func _build_gentleman() -> void:
+	var mayor := archetype == "mayor"
+	var file := ACTORS + archetype + ".glb"
+	var m := ActorRig.load_character(file, 2.0 if mayor else 2.06)
+	_give(m, file, {"idle": [UAL1, "Idle"], "walk": [UAL1, "Walk_Formal"], "attack": [UAL2, "Sword_Regular_B" if mayor else "Sword_Regular_A"],
+		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "taunt": [UAL2, "Idle_No"], "summon": [UAL1, "Spell_Simple_Shoot"],
+		"talk": [UAL1, "Idle_Talking"], "kneel": [UAL1, "Fixing_Kneeling"], "carry": [UAL2, "Idle_Lantern"]})
+	_attach_character(m, Color(0.80, 0.92, 1.0) if mayor else Color(1.0, 0.80, 0.42), 0.0, 3.0, Vector3(0.0, 1.6, 0.25), 1.0)
+	cinder_overlay.set_shader_parameter("rim_strength", 0.03)
+	cinder_overlay.set_shader_parameter("crack_strength", 0.0)
 	_play_anim("idle")
 
 
@@ -1079,7 +1199,7 @@ func _build_husk() -> void:
 		anim.seek(_rng.randf_range(0.0, 3.0), true)
 
 
-const SUMMONERS := ["undertaker", "deacon", "cantor", "precentor", "conductor"]
+const SUMMONERS := ["undertaker", "deacon", "cantor", "precentor", "conductor", "smelter", "mayor", "bellwright"]
 ## A quiet takedown: no cry, so the rest of the Choir doesn't hear it.
 var silent := false
 
@@ -1411,7 +1531,7 @@ func _update_anim() -> void:
 		return
 	if _anim_now in ["hit", "rise", "summon"] and anim.is_playing():
 		return
-	if state in ["aim", "throw", "slam", "cord"]:
+	if state in ["aim", "throw", "slam", "cord", "evolve"] or state in BossFury.MOVES:
 		return
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
 	if state == "windup" or (state == "recover" and _anim_now == "attack" and anim.is_playing()):

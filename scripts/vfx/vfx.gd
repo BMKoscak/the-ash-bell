@@ -223,6 +223,18 @@ static func flame_material(intensity: float) -> ShaderMaterial:
 	return m
 
 
+## The same fire in another colour: blue for the grave, red for the railway.
+static func tinted_flame(intensity: float, tint: Color) -> ShaderMaterial:
+	var key := "%.1f %s" % [intensity, tint.to_html(false)]
+	if not _flame_mats.has(key):
+		var m := flame_material(intensity).duplicate() as ShaderMaterial
+		m.set_shader_parameter("noise_tex", noise_tex())
+		m.set_shader_parameter("tint", Color(tint, 1.0))
+		m.set_shader_parameter("near_clear", 4.0)
+		_flame_mats[key] = m
+	return _flame_mats[key]
+
+
 static func _glow_material(color: Color, energy: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -567,7 +579,7 @@ static func _bullet_hole(scene: Node, point: Vector3, normal: Vector3, kind: Str
 
 # ----------------------------------------------------------------- the dead
 ## A husk or boss going to ash: a rolling dark cloud, embers lifting off, a red flash.
-static func ash_burst(scene: Node, at: Vector3, scale := 1.0) -> void:
+static func ash_burst(scene: Node, at: Vector3, scale := 1.0, thin := false) -> void:
 	if scene == null:
 		return
 	var root := Node3D.new()
@@ -578,8 +590,10 @@ static func ash_burst(scene: Node, at: Vector3, scale := 1.0) -> void:
 	var cloud := Node3D.new()
 	cloud.position.y = 0.95 * scale
 	root.add_child(cloud)
-	for d in [Vector3.UP, Vector3(1, 0.5, 0), Vector3(-1, 0.5, 0), Vector3(0, 0.5, 1), Vector3(0, 0.5, -1)]:
-		_puff(cloud, d.normalized(), Color(0.17, 0.15, 0.14), int(5 * scale), 0.85 * scale, true)
+	# Not round a boss who stays standing: there it stacks into a black disc behind his head. The fire is enough.
+	if not (thin or scale > 1.2):
+		for d in [Vector3.UP, Vector3(1, 0.5, 0), Vector3(-1, 0.5, 0), Vector3(0, 0.5, 1), Vector3(0, 0.5, -1)]:
+			_puff(cloud, d.normalized(), Color(0.17, 0.15, 0.14), int(5 * scale), 0.85 * scale, true)
 	var embers := CPUParticles3D.new()
 	embers.one_shot = true
 	embers.explosiveness = 0.6
