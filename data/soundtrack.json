@@ -76,5 +76,35 @@
   "file": "res://audio/sandovals_confession.mp3",
   "ost": "13 - Sandoval's Confession.mp3",
   "note": "The third nightfall and the Precentor."
+ },
+ {
+  "title": "The Long Night",
+  "file": "res://audio/the_long_night.ogg",
+  "ost": "14 - The Long Night.mp3",
+  "note": "Christmas in Red Hollow. Title screen in winter."
+ },
+ {
+  "title": "Silent Night",
+  "file": "res://audio/silent_night.ogg",
+  "ost": "15 - Silent Night.mp3",
+  "note": "Franz Gruber, 1818. The town sings behind its shutters."
+ },
+ {
+  "title": "Auld Lang Syne",
+  "file": "res://audio/auld_lang_syne.ogg",
+  "ost": "16 - Auld Lang Syne.mp3",
+  "note": "Traditional. Rockets over the chapel, 1892."
+ },
+ {
+  "title": "Number Nine",
+  "file": "res://audio/number_nine.ogg",
+  "ost": "17 - Number Nine.mp3",
+  "note": "The night train, running four minutes late."
+ },
+ {
+  "title": "Never Lost a Passenger",
+  "file": "res://audio/never_lost_a_passenger.ogg",
+  "ost": "18 - Never Lost a Passenger.mp3",
+  "note": "Ambrose Vail, on the open cars."
  }
 ]

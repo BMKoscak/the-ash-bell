@@ -12,6 +12,11 @@ static var _donors := {}
 static func retarget_cached(donor_file: String, anim_name: String, target: Node3D, target_file: String, new_name: String) -> bool:
 	var key := "%s|%s|%s" % [donor_file, anim_name, target_file]
 	if not _cache.has(key):
+		# Conversions are saved ahead of time (tools/bake_anims.sh): doing them live froze the game for seconds.
+		var baked := "res://assets/anim/baked/%s.res" % key.md5_text()
+		if ResourceLoader.exists(baked) and not OS.has_environment("ASHBELL_BAKE"):
+			_cache[key] = load(baked)
+			return _give_anim(target, _cache[key], new_name)
 		if not _donors.has(donor_file):
 			_donors[donor_file] = load_character(donor_file, 1.9)
 		var scratch := load_character(target_file, 1.8)
@@ -20,6 +25,12 @@ static func retarget_cached(donor_file: String, anim_name: String, target: Node3
 			return false
 		_cache[key] = player_of(scratch).get_animation(new_name)
 		scratch.free()
+		if OS.has_environment("ASHBELL_BAKE"):
+			ResourceSaver.save(_cache[key], OS.get_environment("ASHBELL_BAKE") + "/%s.res" % key.md5_text(), ResourceSaver.FLAG_COMPRESS)
+	return _give_anim(target, _cache[key], new_name)
+
+
+static func _give_anim(target: Node3D, a: Animation, new_name: String) -> bool:
 	var ap := player_of(target)
 	if ap == null:
 		ap = AnimationPlayer.new()
@@ -31,7 +42,7 @@ static func retarget_cached(donor_file: String, anim_name: String, target: Node3
 	else:
 		lib = AnimationLibrary.new()
 		ap.add_animation_library("", lib)
-	lib.add_animation(new_name, _cache[key])
+	lib.add_animation(new_name, a)
 	return true
 
 
@@ -53,6 +64,17 @@ static func load_character(file: String, height: float) -> Node3D:
 		var s := height * 0.855 / span
 		model.scale *= s
 		model.position.y = -(foot_y - 0.045 * span / 0.855) * s
+	if file.ends_with("actors/mara.glb"):
+		# Sun-dulled brown over the scan's salon copper, and matte skin that a lamp can't blow out.
+		for mi in wrapper.find_children("*", "MeshInstance3D", true, false):
+			for si in (mi as MeshInstance3D).mesh.get_surface_count():
+				var src := (mi as MeshInstance3D).mesh.surface_get_material(si) as BaseMaterial3D
+				if src and (src.resource_name == "mara_hair" or src.resource_name == "Body"):
+					var d := src.duplicate() as BaseMaterial3D
+					d.albedo_color = Color(0.36, 0.33, 0.32) if src.resource_name == "mara_hair" else Color(0.78, 0.74, 0.72)
+					d.roughness = 0.75
+					d.metallic = 0.0
+					(mi as MeshInstance3D).set_surface_override_material(si, d)
 	if "tripo/" in file:
 		# Tripo Mixamo exports face +X in rest pose; align to +Z before retargeting.
 		model.rotation.y = -PI * 0.5

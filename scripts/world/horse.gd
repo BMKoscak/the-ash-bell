@@ -14,7 +14,7 @@ const TROT := 7.2
 const GALLOP := 14.5
 const TURN_SLOW := 2.6          # rad/s at standstill/walk
 const TURN_FAST := 1.55         # rad/s at gallop
-const SADDLE := Vector3(0.0, 1.66, 0.5)   # where Eli's feet sit, local
+const SADDLE := Vector3(0.0, 1.40, 0.14)   # where Eli's feet sit, local
 const MOUNT_RANGE := 2.8
 const ONE_SHOT_ANIMS := ["Skeleton|Jump", "Skeleton|Jump_Run", "Skeleton|Jump_Land", "Skeleton|Run_Stop"]
 
@@ -78,6 +78,55 @@ func _ready() -> void:
 	_voice.unit_size = 10.0
 	add_child(_voice)
 	_build_dust()
+	_build_reins()
+
+
+## Leather reins from the bit back to the saddle horn, sagging, redrawn as the head moves.
+var _reins: ImmediateMesh
+var _rein_sk: Skeleton3D
+var _rein_head := -1
+var _rein_mat: StandardMaterial3D
+const REIN_HORN := Vector3(0.0, 1.98, -0.16)
+
+func _build_reins() -> void:
+	_rein_sk = _model.find_children("*", "Skeleton3D", true, false)[0]
+	for i in _rein_sk.get_bone_count():
+		if _rein_sk.get_bone_name(i).begins_with("BN_Head_00"):
+			_rein_head = i
+	_reins = ImmediateMesh.new()
+	_rein_mat = StandardMaterial3D.new()
+	_rein_mat.albedo_color = Color(0.09, 0.045, 0.025)
+	_rein_mat.roughness = 0.6
+	_rein_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.name = "Reins"
+	mi.mesh = _reins
+	mi.custom_aabb = AABB(Vector3(-1, 0, -3), Vector3(2, 4, 5))
+	add_child(mi)
+
+
+func _process(_delta: float) -> void:
+	if _reins == null or _rein_head < 0:
+		return
+	_reins.clear_surfaces()
+	if rider == null:
+		return
+	var head := global_transform.affine_inverse() * (_rein_sk.global_transform * _rein_sk.get_bone_global_pose(_rein_head))
+	var poll := head.origin
+	var horn := _model.transform.basis.orthonormalized() * Basis(Vector3.UP, PI) * REIN_HORN
+	for side in [-1.0, 1.0]:
+		var bit: Vector3 = poll + Vector3(0.11 * side, -0.42, -0.42)
+		_reins.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _rein_mat)
+		for i in 15:
+			var t := i / 14.0
+			var p := bit.lerp(horn, t)
+			p.x += side * 0.13 * sin(PI * t)
+			p.y -= 0.20 * sin(PI * t) + 0.012 * sin(PI * t) * sin(Time.get_ticks_msec() * 0.012 + side)
+			_reins.surface_set_normal(Vector3(side, 0.3, 0).normalized())
+			_reins.surface_add_vertex(p + Vector3(0, 0.011, 0))
+			_reins.surface_set_normal(Vector3(side, 0.3, 0).normalized())
+			_reins.surface_add_vertex(p - Vector3(0, 0.011, 0))
+		_reins.surface_end()
 
 
 func _build_dust() -> void:

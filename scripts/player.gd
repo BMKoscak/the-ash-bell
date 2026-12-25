@@ -4,16 +4,22 @@ signal health_changed(current: int, maximum: int)
 signal stamina_changed(current: float, maximum: float)
 signal ammo_changed(clip: int, reserve: int)
 signal pause_requested
-signal enemy_hit_confirmed(killed: bool)
+signal enemy_hit_confirmed(killed: bool, head: bool)
+signal tonics_changed(count: int, drinking: float)
 
 const MAX_HEALTH := 100
 const MAX_STAMINA := 100.0
 const CLIP_SIZE := 6
+const MAX_TONICS := 3
+const TONIC_HEAL := 45
+const DRINK_TIME := 1.3
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.6
 const GRAVITY := 22.0
 const REVOLVER_WALNUT_ALBEDO = preload("res://assets/textures/revolver_walnut_albedo.jpg")
 const REVOLVER_STEEL_ALBEDO = preload("res://assets/textures/revolver_steel_albedo.jpg")
+const DRINK_SFX = preload("res://audio/sfx/tonic_drink.ogg")
+const HEADSHOT_SFX = preload("res://audio/sfx/headshot_crack.ogg")
 const PARRY_SFX = preload("res://audio/sfx/parry_clang.wav")
 const DASH_SFX = preload("res://audio/sfx/quickstep_whoosh.wav")
 const DUST_STEPS := ["step_dust_0", "step_dust_1", "step_dust_2", "step_dust_3", "step_dust_4", "step_dust_5"]
@@ -38,6 +44,9 @@ var _ride_cam_y := 1.0
 var _ride_roll := 0.0
 var clip_ammo := CLIP_SIZE
 var reserve_ammo := 24
+var tonics := 1
+var drink_left := 0.0
+var _drink_next := false
 var active := false
 var reloading := false
 var parry_timer := 0.0
@@ -127,6 +136,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			pause_requested.emit()
 		elif event.keycode == KEY_R:
 			_reload()
+		elif event.keycode == KEY_T:
+			drink_tonic()
 		elif event.keycode == KEY_F:
 			hero.request_fan()
 		elif event.keycode == KEY_V:
@@ -146,6 +157,7 @@ func _physics_process(delta: float) -> void:
 	hurt_cooldown = maxf(0.0, hurt_cooldown - delta)
 	gun_recoil = move_toward(gun_recoil, 0.0, delta * 0.9)
 	camera_shake = move_toward(camera_shake, 0.0, delta * 0.55)
+	_tick_drink(delta)
 
 	if mount:
 		_ride(delta)
@@ -209,7 +221,7 @@ func _physics_process(delta: float) -> void:
 	camera.rotation.z = sin(motion_time * 29.0) * camera_shake * 0.10 + (bob_sway * -0.9 if bob_enabled else 0.0)
 	var sprinting := _sprint_blend > 0.35 and planar_speed > WALK_SPEED * 0.85
 	hero.move_speed = planar_speed
-	hero.sprinting = sprinting
+	hero.sprinting = sprinting or drink_left > 0.0
 	hero.grounded = is_on_floor()
 	hero.want_ads = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var base_fov := float(Settings.get_value("fov"))
@@ -326,6 +338,14 @@ func _tune_revolver_materials(revolver: Node3D) -> void:
 				metal_tuned.roughness = 0.39 if forged_metal else 0.36
 				mesh_instance.set_surface_override_material(surface_index, metal_tuned)
 
+## Snow underfoot in place of dust, for as long as this level lasts.
+func set_snow(on: bool) -> void:
+	var pool := _step_pool(["step_snow_0", "step_snow_1", "step_snow_2", "step_snow_3", "step_snow_4", "step_snow_5"] if on else DUST_STEPS)
+	if sfx_players.has("footstep") and (sfx_players["footstep"] as AudioStreamPlayer).stream == _dust_steps:
+		(sfx_players["footstep"] as AudioStreamPlayer).stream = pool
+	_dust_steps = pool
+
+
 func _step_pool(names: Array) -> AudioStreamRandomizer:
 	var r := AudioStreamRandomizer.new()
 	r.random_pitch = 1.0
@@ -381,6 +401,8 @@ func _build_audio() -> void:
 	add_child(_heartbeat)
 	var streams := {
 		"parry": PARRY_SFX,
+		"drink": DRINK_SFX,
+		"headshot": HEADSHOT_SFX,
 		"dash": DASH_SFX,
 		"footstep": _step_pool(DUST_STEPS),
 		"hurt": HURT_SFX
@@ -389,7 +411,7 @@ func _build_audio() -> void:
 		var sound := AudioStreamPlayer.new()
 		sound.name = "SFX_" + key
 		sound.stream = streams[key]
-		sound.volume_db = -3.0 if key != "footstep" else -6.0
+		sound.volume_db = {"footstep": -6.0, "drink": 3.0, "headshot": 2.0}.get(key, -3.0)
 		sound.bus = "SFX"
 		add_child(sound)
 		sfx_players[key] = sound
@@ -416,7 +438,43 @@ func _play_sfx(key: String, pitch_min: float = 0.97, pitch_max: float = 1.03) ->
 func play_parry_success() -> void:
 	_play_sfx("parry", 0.96, 1.04)
 
+## A swallow of Wren's bitters. It takes both hands and a moment, so pick the moment.
+func drink_tonic() -> void:
+	if tonics <= 0 or drink_left > 0.0 or health <= 0 or health >= MAX_HEALTH:
+		return
+	if hero.is_reloading():
+		_drink_next = true   # both hands are busy: he drinks as soon as the gate shuts
+		return
+	_drink_next = false
+	drink_left = DRINK_TIME
+	_play_sfx("drink", 0.98, 1.02)
+	tonics_changed.emit(tonics, 1.0)
+
+
+func add_tonic(n := 1) -> bool:
+	if tonics >= MAX_TONICS:
+		return false
+	tonics = mini(MAX_TONICS, tonics + n)
+	tonics_changed.emit(tonics, 0.0)
+	return true
+
+
+func _tick_drink(delta: float) -> void:
+	if _drink_next and not hero.is_reloading():
+		_drink_next = false
+		drink_tonic()
+	if drink_left <= 0.0:
+		return
+	drink_left = maxf(0.0, drink_left - delta)
+	if drink_left <= 0.0:
+		tonics -= 1
+		restore_health(TONIC_HEAL)
+	tonics_changed.emit(tonics, drink_left / DRINK_TIME)
+
+
 func _fire() -> void:
+	if drink_left > 0.0:
+		return
 	hero.request_fire()
 
 
@@ -434,17 +492,20 @@ func _on_discharged(spread_deg: float, damage: int) -> void:
 	var query := PhysicsRayQueryParameters3D.create(from, to)
 	query.exclude = [get_rid()] if mount == null else [get_rid(), (mount as CollisionObject3D).get_rid()]
 	query.collide_with_areas = false
+	query.collision_mask = 0xFFFFFFFF & ~2     # layer 2: rails that stop people, not bullets
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var tracer_end := from + forward * 30.0
 	if not hit.is_empty():
 		tracer_end = hit.position
 		var target = hit.get("collider")
 		if target is Node and target.is_in_group("enemy"):
-			target.take_damage(damage)
-			enemy_hit_confirmed.emit(bool(target.get("dead")))
+			var zone: String = target.take_shot(damage, from, forward, hit.position) if target.has_method("take_shot") else "body"
+			enemy_hit_confirmed.emit(bool(target.get("dead")), zone == "head")
 			if Journal.has_upgrade("incendiary") and not bool(target.get("dead")):
 				_burn(target)
 		var is_enemy: bool = target is Node and target.is_in_group("enemy")
+		if target is Node and target.has_meta("on_shot"):
+			(target.get_meta("on_shot") as Callable).call(hit.position)
 		Vfx.impact(get_tree().current_scene, hit.position, hit.normal, "flesh" if is_enemy else Vfx.surface_of(target))
 	_spawn_tracer(hero.muzzle_position(), tracer_end)
 
@@ -513,6 +574,8 @@ func take_damage(amount: int) -> void:
 	if hurt_cooldown > 0.0 or health <= 0:
 		return
 	hurt_cooldown = 0.65
+	drink_left = 0.0     # a blow knocks the bottle down; the tonic itself is not lost
+	tonics_changed.emit(tonics, 0.0)
 	health = maxi(0, health - amount)
 	var pf = get_parent().get("post_fx")
 	if pf:

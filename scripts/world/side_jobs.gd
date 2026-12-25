@@ -439,7 +439,7 @@ func _spawn_job(job: String, rise := false) -> void:
 	if groups.has(job):
 		return
 	var list := []
-	var models := ["creepy_villager.glb", "western_cowboy_rigged.glb"]
+	var models := [ENEMY.MINER, ENEMY.DROVER]
 	for pt in _job_points(job):
 		var e = ENEMY.new()
 		e.name = "%s husk" % job
@@ -462,9 +462,10 @@ func _spawn_outlaw(o: Dictionary) -> void:
 	var e = ENEMY.new()
 	e.name = o.name
 	e.set("archetype", "husk")
-	e.set("husk_model", "western_cowboy_rigged.glb")
+	e.set("husk_model", ENEMY.OUTLAW)
 	add_child(e)
 	e.health = 170
+	e.max_health = 170
 	e.attack_damage = 15
 	e.approach_speed = 1.95
 	e.scale = Vector3.ONE * 1.1
@@ -496,7 +497,7 @@ func _spawn_outlaw(o: Dictionary) -> void:
 		var h = ENEMY.new()
 		h.name = "%s's escort" % o.name
 		h.set("archetype", "husk")
-		h.set("husk_model", "creepy_villager.glb")
+		h.set("husk_model", ENEMY.MINER)
 		add_child(h)
 		var a := k * PI + 0.8
 		var hx: float = o.at.x + cos(a) * 4.0

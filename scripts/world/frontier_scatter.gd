@@ -1,12 +1,15 @@
 class_name FrontierScatter
 extends RefCounted
 ## Dresses the whole basin with Poly Haven scans (scrub, succulents, rocks, dead trees,
-## quiver trees, talus boulders) as MultiMeshes bucketed into 200 m cells, so each cell
-## culls on its own and small plants stop drawing beyond a few hundred metres.
+## quiver trees, talus boulders) as MultiMeshes bucketed into 80 m cells, so each cell
+## culls and picks its level of detail on its own, and small plants stop drawing far away.
 ## Each placement picks ONE random mesh variant from the pack (instead of stacking all 3-9)
 ## and scales counts/ranges/shadows by the graphics quality setting.
 
-const CELL := 200.0
+const CELL := 80.0
+## Render layer of all scattered plants and stones. The sun shadows them; lamps skip them
+## (see lamp_shadows), because eleven lamps redrawing the scrub cost half of every frame.
+const LAYER := 1 << 12
 const OPT_ROOT := "res://assets/models/ph_opt/"
 const COUNT_SCALE := [0.35, 0.58, 0.85, 1.0]
 const CAP_RANGE := [340.0, 460.0, 620.0, 750.0]
@@ -45,6 +48,21 @@ static func build(parent: Node3D, seed_value := 1891) -> Node3D:
 		_layer(root, bodies, rng, layer, q)
 	_talus(root, bodies, rng, q)
 	return root
+
+
+## Lamps, fires and beams only throw shadows of buildings, props and people.
+static func lamp_shadows(root: Node) -> void:
+	for l in root.find_children("*", "Light3D", true, false):
+		if not l is DirectionalLight3D:
+			var lamp := l as Light3D
+			lamp.shadow_caster_mask = 0xFFFFF & ~LAYER
+			# A small lamp far down the street is a glow, not a light: fade it, and its shadow sooner.
+			var reach: float = lamp.omni_range if lamp is OmniLight3D else lamp.spot_range
+			if reach <= 16.0 and not lamp.distance_fade_enabled:
+				lamp.distance_fade_enabled = true
+				lamp.distance_fade_begin = 26.0 + reach
+				lamp.distance_fade_length = 10.0
+				lamp.distance_fade_shadow = 14.0 + reach * 0.5
 
 
 static func _cell_body(root: Node3D, bodies: Dictionary, key: Vector2i) -> StaticBody3D:
@@ -187,6 +205,7 @@ static func _layer(root: Node3D, bodies: Dictionary, rng: RandomNumberGenerator,
 			mmi.visibility_range_end_margin = 20.0
 			mmi.visibility_range_fade_mode = fade_mode
 			mmi.cast_shadow = cast_sh
+			mmi.layers = LAYER
 			root.add_child(mmi)
 
 
@@ -215,9 +234,10 @@ static func _talus(root: Node3D, bodies: Dictionary, rng: RandomNumberGenerator,
 		var y := Frontier.height(x, z) - 0.6 * s
 		var yaw := a + PI + rng.randf_range(-0.6, 0.6)
 		var xf := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), Vector3(x, y, z))
-		if not by_id.has(id):
-			by_id[id] = []
-		(by_id[id] as Array).append(xf)
+		var group := "%s|%d|%d" % [id, floori(x / 240.0), floori(z / 240.0)]
+		if not by_id.has(group):
+			by_id[group] = []
+		(by_id[group] as Array).append(xf)
 		var key := Vector2i(floori((x + Frontier.HALF) / CELL), floori((z + Frontier.HALF) / CELL))
 		var cs := CollisionShape3D.new()
 		var sh := CylinderShape3D.new()
@@ -226,9 +246,13 @@ static func _talus(root: Node3D, bodies: Dictionary, rng: RandomNumberGenerator,
 		cs.shape = sh
 		cs.position = Vector3(x, y + sh.height * 0.3, z)
 		_cell_body(root, bodies, key).add_child(cs)
-	for id in by_id:
-		var parts := _parts(id)
-		var list: Array = by_id[id]
+	var part_cache := {}
+	for group in by_id:
+		var id: String = String(group).get_slice("|", 0)
+		if not part_cache.has(id):
+			part_cache[id] = _parts(id)
+		var parts: Array = part_cache[id]
+		var list: Array = by_id[group]
 		if parts.is_empty() or list.is_empty():
 			continue
 		for pi in parts.size():
@@ -245,4 +269,5 @@ static func _talus(root: Node3D, bodies: Dictionary, rng: RandomNumberGenerator,
 			if part.override:
 				mmi.material_override = part.override
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if q == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mmi.layers = LAYER
 			holder.add_child(mmi)

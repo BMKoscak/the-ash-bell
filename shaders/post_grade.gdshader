@@ -32,12 +32,13 @@ void fragment() {
 	vec3 col = sample_fringe(uv);
 	float bl = length(blur_dir);
 	if (bl > 0.0005) {
-		vec3 acc = col;
-		for (int i = 1; i <= 6; i++) {
-			float t = float(i) / 6.0 - 0.5;
-			acc += texture(screen_tex, uv + blur_dir * t).rgb;
+		// Each pixel starts at its own offset, so bright specks smear into streaks, not rows of ghosts.
+		vec3 acc = vec3(0.0);
+		float j = hash(uv * vec2(911.3, 1713.7) + fract(TIME * 3.7));
+		for (int i = 0; i < 12; i++) {
+			acc += texture(screen_tex, uv + blur_dir * ((float(i) + j) / 12.0 - 0.5)).rgb;
 		}
-		col = acc / 7.0;
+		col = acc / 12.0;
 	}
 	col = col * exposure + lift * (1.0 - col);
 	float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));

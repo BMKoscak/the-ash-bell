@@ -1,9 +1,24 @@
 extends CharacterBody3D
 
 signal died
+## A boss losing a third of his strength shakes something loose for Eli.
+signal bled(at: Vector3)
 signal summon_requested(count: int)
+## The Conductor hauled on the brake cord: the whole train checks under everyone's feet.
+signal cord_pulled
 
 const GRAVITY := 22.0
+## Tuned for few bullets: a body shot does 34, a head shot three times that on the dead.
+const MAX_HP := {"husk": 68, "choir": 68, "marshal": 540, "foreman": 660, "undertaker": 700, "deacon": 680, "cantor": 760, "precentor": 840, "conductor": 860}
+const DAMAGE := {"husk": 16, "choir": 20, "marshal": 28, "foreman": 32, "undertaker": 32, "deacon": 30, "cantor": 28, "precentor": 30, "conductor": 25}
+## What each kind can do from a distance, and the pause between tries.
+const SPECIALS := {"marshal": ["aim", "aim", "sidestep"], "foreman": ["slam", "charge"], "undertaker": ["throw", "charge"],
+	"deacon": ["slam", "throw"], "cantor": ["sidestep"], "precentor": ["throw", "charge", "slam"],
+	"conductor": ["throw", "cord", "charge", "throw"]}
+const BOSS_POISE := 105.0
+const COCK_SFX = preload("res://audio/sfx/colt_hammer_cock.wav")
+const SHOT_SFX = preload("res://audio/sfx/enemy_shot.ogg")
+const SLAM_SFX = preload("res://audio/sfx/ground_slam.ogg")
 const BOSS_WINDUP_SFX = preload("res://audio/sfx/boss_windup.wav")
 const BOSS_IMPACT_SFX = preload("res://audio/sfx/boss_impact.wav")
 const HUSK_GROANS := [preload("res://audio/sfx/husk_groan_0.wav"), preload("res://audio/sfx/husk_groan_1.wav")]
@@ -35,13 +50,32 @@ const TAUNTS := {"marshal": ["res://audio/vo/marshal_taunt_0.ogg", "res://audio/
 	"undertaker": ["res://audio/vo/undertaker_taunt_0.ogg", "res://audio/vo/undertaker_taunt_1.ogg"],
 	"deacon": ["res://audio/vo/deacon_taunt_0.ogg", "res://audio/vo/deacon_taunt_1.ogg"],
 	"cantor": ["res://audio/vo/cantor_taunt_0.ogg", "res://audio/vo/cantor_taunt_1.ogg"],
-	"precentor": ["res://audio/vo/precentor_taunt_0.ogg", "res://audio/vo/precentor_taunt_1.ogg"]}
-const DEATH_LINES := {"precentor": "res://audio/vo/precentor_death.ogg", "cantor": "res://audio/vo/cantor_death.ogg", "deacon": "res://audio/vo/deacon_death.ogg", "marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg", "undertaker": "res://audio/vo/undertaker_death.ogg"}
+	"precentor": ["res://audio/vo/precentor_taunt_0.ogg", "res://audio/vo/precentor_taunt_1.ogg"],
+	"conductor": ["res://audio/vo/vail_taunt_0.ogg", "res://audio/vo/vail_taunt_1.ogg", "res://audio/vo/vail_taunt_2.ogg", "res://audio/vo/vail_taunt_3.ogg"]}
+const DEATH_LINES := {"conductor": "res://audio/vo/vail_death.ogg", "precentor": "res://audio/vo/precentor_death.ogg", "cantor": "res://audio/vo/cantor_death.ogg", "deacon": "res://audio/vo/deacon_death.ogg", "marshal": "res://audio/vo/marshal_death.ogg", "foreman": "res://audio/vo/foreman_death.ogg", "undertaker": "res://audio/vo/undertaker_death.ogg"}
 ## Health fractions at which the Undertaker calls the dead up out of Boot Hill.
 var _summons_left := [0.66, 0.33]
 var _step_dist := 0.0
 var player: CharacterBody3D
 var health := 120
+var max_health := 120
+## Husks: "" shambler, "runner", "gunhand". Choir: "" knife, "thrower".
+var variant := ""
+var _poise := 0.0
+var _slow := 1.0
+var _special_cd := 3.5
+var _specials: Array = []
+var _locked := Vector3.ZERO
+var _shots_left := 0
+var _aim_line: MeshInstance3D
+var _path := PackedVector3Array()
+var _path_t := 0.0
+var _stuck_t := 0.0
+var _stuck_from := Vector3.ZERO
+var _detour := 0.0
+var _detour_side := 1.0
+var _head_bone := -2
+var _head_sk: Skeleton3D
 var archetype := "marshal"
 var approach_speed := 2.15
 var attack_damage := 22
@@ -65,9 +99,14 @@ var anim: AnimationPlayer
 var anim_names := {}
 var _anim_now := ""
 var scripted := false  # a cutscene is steering the animation
-var husk_model := "creepy_villager.glb"
+const ACTORS := "res://assets/models/actors/"
+## Railway passengers and the dead of the open country share the husks' three bodies.
+const DROVER := ACTORS + "husk_drover.glb"
+const OUTLAW := ACTORS + "husk_outlaw.glb"
+const MINER := ACTORS + "foreman.glb"   # the Foreman's dead crew, in their own height and without his lamp
+var husk_model := DROVER
 ## Husks whose walk bows the head (hiding the eyes under a hat brim) get it lifted, in degrees.
-const HEAD_LIFT := {"western_cowboy_rigged.glb": 26.0}
+const HEAD_LIFT := {DROVER: 38.0, OUTLAW: 38.0, MINER: 24.0}
 
 func _add_head_lift(m: Node3D, deg: float) -> void:
 	var sk := ActorRig.skeleton_of(m)
@@ -83,13 +122,16 @@ func _add_head_lift(m: Node3D, deg: float) -> void:
 	_head_lift_node = lift
 
 
-## Eye offset from the head bone (up, forward) in metres, per model: rigs put the bone differently.
-const EYE_OFFSETS := {"creepy_villager.glb": Vector2(0.09, 0.112), "western_cowboy_rigged.glb": Vector2(0.075, 0.122)}
+## Eyes from the head bone (up, forward, half the gap between them) in metres, per model: rigs put the bone differently.
+const EYE_OFFSETS := {"creepy_villager.glb": Vector3(0.09, 0.112, 0.031), DROVER: Vector3(0.075, 0.127, 0.036),
+	OUTLAW: Vector3(0.051, 0.089, 0.029), ACTORS + "undertaker.glb": Vector3(0.115, 0.127, 0.037), ACTORS + "foreman.glb": Vector3(0.116, 0.163, 0.046)}
 var _eyes: Node3D
 var _eye_head := -1
 var _eye_sk: Skeleton3D
 var _lamp_att: Node3D
 var _lamp: Node3D
+var _gun_att: Node3D
+var _gun_prop: Node3D
 static var _burn_noise_tex: NoiseTexture2D
 static var _cinder_noise_tex: NoiseTexture2D
 static var _ember_dot_tex: GradientTexture2D
@@ -129,7 +171,7 @@ func _ready() -> void:
 	if archetype == "choir":
 		# The Hollow Choir: living people. Quicker than the dead, quicker to the knife, and they fall
 		# like men do, without ash.
-		health = 70
+		health = 68
 		approach_speed = _rng.randf_range(2.35, 2.8)
 		attack_damage = 12
 		windup_duration = 0.72
@@ -154,6 +196,27 @@ func _ready() -> void:
 		attack_damage = 24
 		windup_duration = 0.86
 		_summons_left = [0.66, 0.33]
+	if archetype == "conductor":
+		# Ambrose Vail of Number Nine: never hurries, never falls over, and knows every lurch of the train.
+		approach_speed = 2.15
+		windup_duration = 0.84
+		_summons_left = [0.66, 0.33]
+	health = MAX_HP.get(archetype, health)
+	attack_damage = DAMAGE.get(archetype, attack_damage)
+	_specials = SPECIALS.get(archetype, []).duplicate()
+	match variant:
+		"runner":
+			health = 40
+			approach_speed = _rng.randf_range(3.9, 4.5)
+			windup_duration = 0.6
+		"gunhand":
+			_specials = ["aim"]
+			approach_speed = 1.3
+		"thrower":
+			_specials = ["throw"]
+	max_health = health
+	_special_cd = _rng.randf_range(2.0, 4.5)
+	_path_t = _rng.randf_range(0.0, 0.5)
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.44
 	capsule.height = 1.86
@@ -192,8 +255,10 @@ func _physics_process(delta: float) -> void:
 	var flat_to_player := player.global_position - global_position
 	flat_to_player.y = 0.0
 	var distance := flat_to_player.length()
-	if distance > 0.05:
+	var steering_free := state in ["charge", "sidestep"] or (state == "aim" and timer < 0.28)
+	if distance > 0.05 and not steering_free:
 		look_at(global_position + flat_to_player, Vector3.UP)
+	_special_cd = maxf(0.0, _special_cd - delta)
 
 	timer = maxf(0.0, timer - delta)
 	if state == "summon":
@@ -217,21 +282,27 @@ func _physics_process(delta: float) -> void:
 				_countered()
 			else:
 				_play_boss_sound(BOSS_IMPACT_SFX, 0.95, 1.05)
-				if distance < 2.75:
+				if distance < 2.75 and _can_see(player.global_position + Vector3(0, 1.3, 0)):
 					player.take_damage(attack_damage)
 				state = "recover"
-				timer = 0.85
+				# There is no room to circle on a flat car, so he takes longer to draw back.
+				timer = 1.25 if archetype == "conductor" else 0.85
 	elif state == "recover":
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if timer <= 0.0:
 			state = "approach"
+	elif state in ["aim", "throw", "slam", "charge", "sidestep", "cord"]:
+		_run_special(delta, distance)
 	else:
 		pivot.rotation.x = 0.0
-		if distance > 2.25:
-			var direction := flat_to_player.normalized()
-			velocity.x = direction.x * approach_speed
-			velocity.z = direction.z * approach_speed
+		if _special_cd <= 0.0 and _begin_special(distance):
+			velocity.x = 0.0
+			velocity.z = 0.0
+		elif distance > 2.25 or not _can_see(player.global_position + Vector3(0, 1.3, 0)):   # no clawing through walls
+			var direction := _steer(flat_to_player, delta)
+			velocity.x = direction.x * approach_speed * _slow
+			velocity.z = direction.z * approach_speed * _slow
 		else:
 			velocity.x = 0.0
 			velocity.z = 0.0
@@ -249,6 +320,246 @@ func _physics_process(delta: float) -> void:
 	_sound_tick(delta, Vector2(velocity.x, velocity.z).length())
 	_update_attack_telegraph()
 	_update_anim()
+
+# ------------------------------------------------------------------ finding a way
+
+## Direction to walk: along the baked floor where there is one, straight at him otherwise. If the
+## body has not moved for a second it slides sideways, so nothing can pin it for good.
+func _steer(flat: Vector3, delta: float) -> Vector3:
+	var dir := flat.normalized()
+	if flat.length() > 2.6:
+		_path_t -= delta
+		if _path_t <= 0.0:
+			_path_t = 0.45
+			_path = Nav.path(get_world_3d(), global_position, player.global_position)
+		while _path.size() > 1 and Vector2(_path[0].x - global_position.x, _path[0].z - global_position.z).length() < 0.6:
+			_path.remove_at(0)
+		if _path.size() > 0:
+			var step := _path[0] - global_position
+			step.y = 0.0
+			if step.length() > 0.2:
+				dir = step.normalized()
+	_stuck_t += delta
+	if _stuck_t >= 1.0:
+		if global_position.distance_to(_stuck_from) < 0.25 * approach_speed * _slow:
+			_detour = 0.8
+			_detour_side = -_detour_side
+		_stuck_t = 0.0
+		_stuck_from = global_position
+	if _detour > 0.0:
+		_detour -= delta
+		dir = (dir * 0.35 + dir.cross(Vector3.UP) * _detour_side).normalized()
+	return dir
+
+
+# ------------------------------------------------------------------ fighting from a distance
+
+func _can_see(at: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.45, 0), at, 1)
+	var skip: Array[RID] = [get_rid(), player.get_rid()]
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is CollisionObject3D:
+			skip.append(e.get_rid())
+	q.exclude = skip
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _begin_special(distance: float) -> bool:
+	if _specials.is_empty() or not ("dash_timer" in player):
+		return false
+	var pick: String = _specials[_rng.randi() % _specials.size()]
+	var reach: Array = {"aim": [5.0, 34.0], "throw": [6.0, 22.0], "slam": [0.0, 8.0], "charge": [6.0, 16.0], "sidestep": [3.0, 30.0], "cord": [3.0, 40.0]}[pick]
+	if distance < reach[0] or distance > reach[1] or (not pick in ["sidestep", "cord"] and not _can_see(player.global_position + Vector3(0, 1.3, 0))):
+		_special_cd = 0.5
+		return false
+	state = pick
+	var hurt := float(health) / float(max_health) < 0.5
+	match pick:
+		"aim":
+			_shots_left = 3 if archetype == "marshal" and hurt else 1
+			timer = 1.15 if archetype == "marshal" else 1.7
+			_play_anim("aim" if anim_names.has("aim") else "idle", 1.0, true)
+			_play_boss_sound(COCK_SFX, 0.95, 1.05)
+		"throw":
+			timer = 0.95
+			_play_anim("attack", 0.9, true)
+			_play_boss_sound(BOSS_WINDUP_SFX, 1.1, 1.2)
+		"slam":
+			timer = 1.0
+			_play_anim("attack", 0.8, true)
+			_say(_attack_voice())
+		"cord":
+			timer = 1.0
+			_play_anim("summon", 1.1, true)
+			_play_boss_sound(BOSS_WINDUP_SFX, 0.8, 0.88)
+		"charge":
+			timer = 2.0
+			_locked = player.global_position
+			_say(_attack_voice())
+		"sidestep":
+			timer = 0.55
+			var side := global_basis.x * (1.0 if _rng.randf() < 0.5 else -1.0)
+			_locked = side
+	return true
+
+
+func _end_special(pause_min: float, pause_max: float, rest := 0.5) -> void:
+	state = "recover"
+	timer = rest
+	_special_cd = _rng.randf_range(pause_min, pause_max) * (0.7 if float(health) / float(max_health) < 0.5 else 1.0)
+	if _aim_line:
+		_aim_line.visible = false
+
+
+func _run_special(delta: float, distance: float) -> void:
+	var boss := archetype != "husk" and archetype != "choir"
+	if state == "charge":
+		# Half a second of warning, then a straight run at where he stood.
+		if timer > 1.5:
+			velocity.x = 0.0
+			velocity.z = 0.0
+			_locked = player.global_position
+			look_at(Vector3(_locked.x, global_position.y, _locked.z), Vector3.UP)
+			return
+		var dir := -global_basis.z
+		velocity.x = dir.x * 9.0
+		velocity.z = dir.z * 9.0
+		# On a flatcar three strides wide there is no room to be missed by much.
+		if distance < (1.4 if archetype == "conductor" else 1.9):
+			if player.has_method("is_parrying") and player.is_parrying():
+				_countered()
+				return
+			player.take_damage(attack_damage)
+			_play_boss_sound(BOSS_IMPACT_SFX, 0.9, 1.0)
+			_end_special(4.0, 7.0, 1.0)
+		elif timer <= 0.0 or get_slide_collision_count() > 1:
+			_end_special(4.0, 7.0, 1.3)
+		return
+	if state == "sidestep":
+		velocity.x = _locked.x * 7.5
+		velocity.z = _locked.z * 7.5
+		if timer <= 0.0:
+			_end_special(1.5, 3.0, 0.1)
+		return
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if state == "aim":
+		# The line tracks him until the last quarter second, then holds: move and it misses.
+		if timer > 0.28:
+			_locked = player.global_position + Vector3(0, 1.25, 0)
+		_draw_aim(1.0 - timer / 1.7)
+		if timer <= 0.0:
+			_shoot()
+			_shots_left -= 1
+			if _shots_left > 0:
+				timer = 0.55
+			else:
+				_end_special(3.0, 5.5)
+	elif timer <= 0.0:
+		var tint := boss_glow.light_color if boss_glow else Color(1.0, 0.45, 0.15)
+		if state == "cord":
+			cord_pulled.emit()
+			_end_special(3.0, 5.0, 0.25)
+		elif state == "throw":
+			EnemyShot.lob(get_tree().current_scene, global_position + Vector3(0, 1.7, 0) - global_basis.z * 0.5, player.global_position + player.velocity * 0.35, player, 18 if boss else 13)
+			_end_special(4.0, 7.0)
+		else:
+			EnemyShot.shock(get_tree().current_scene, global_position, player, attack_damage - 6, tint)
+			_play_boss_sound(SLAM_SFX, 0.94, 1.04)
+			_end_special(4.0, 6.5, 0.9)
+
+
+func _muzzle() -> Vector3:
+	if _gun_prop and is_instance_valid(_gun_prop):
+		return _gun_prop.global_position - _gun_prop.global_basis.z * 0.22 + Vector3(0, 0.06, 0)
+	return global_position + Vector3(0, 1.42, 0) - global_basis.z * 0.75 + global_basis.x * 0.12
+
+
+func _draw_aim(charge: float) -> void:
+	if _aim_line == null:
+		_aim_line = MeshInstance3D.new()
+		_aim_line.name = "Aim glint"
+		_aim_line.top_level = true
+		_aim_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.012, 0.012, 1.0)
+		_aim_line.mesh = bm
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_aim_line.material_override = mat
+		add_child(_aim_line)
+	var a := _muzzle()
+	var d := _locked - a
+	if d.length() < 0.5:
+		return
+	_aim_line.visible = true
+	_aim_line.global_transform = Transform3D(Basis.looking_at(d.normalized(), Vector3.UP).scaled_local(Vector3(1, 1, d.length())), a + d * 0.5)
+	(_aim_line.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.28, 0.08, 0.12 + 0.5 * clampf(charge, 0.0, 1.0))
+
+
+func _shoot() -> void:
+	var a := _muzzle()
+	var dir := (_locked - a).normalized()
+	_play_boss_sound(SHOT_SFX, 0.95, 1.05)
+	Vfx.impact(get_tree().current_scene, a, dir, "metal")
+	var q := PhysicsRayQueryParameters3D.create(a, a + dir * 60.0, 1)
+	var skip: Array[RID] = [player.get_rid()]
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is CollisionObject3D:
+			skip.append(e.get_rid())
+	q.exclude = skip
+	var wall := get_world_3d().direct_space_state.intersect_ray(q)
+	var end: Vector3 = a + dir * 40.0 if wall.is_empty() else wall.position
+	if player.has_method("_spawn_tracer"):
+		player._spawn_tracer(a, end)
+	# Hit if his body is still within a forearm of the line, with nothing solid in between.
+	var chest := player.global_position + Vector3(0, 1.1, 0)
+	var along := (chest - a).dot(dir)
+	var off := chest - (a + dir * along)
+	if along > 0.0 and along < a.distance_to(end) + 0.4 and Vector2(off.x, off.z).length() < 0.42 and absf(off.y) < 0.95:
+		player.take_damage(24 if archetype == "marshal" else 14)
+	elif not wall.is_empty():
+		Vfx.impact(get_tree().current_scene, wall.position, wall.normal, Vfx.surface_of(wall.collider))
+
+
+# ------------------------------------------------------------------ being shot
+
+## Where a bullet landed: "head", "leg" or "body". The head is tested against its bone, so it
+## follows the animation.
+func hit_zone(from: Vector3, dir: Vector3, point: Vector3) -> String:
+	if _head_bone == -2:
+		_head_bone = -1
+		_head_sk = ActorRig.skeleton_of(character_model) if character_model else null
+		if _head_sk:
+			for i in _head_sk.get_bone_count():
+				var n := _head_sk.get_bone_name(i).to_lower()
+				if n.contains("head") and not n.contains("end") and not n.contains("top"):
+					_head_bone = i
+					break
+	if _head_bone >= 0:
+		var h := (_head_sk.global_transform * _head_sk.get_bone_global_pose(_head_bone)).origin + Vector3(0, 0.09, 0)
+		if (h - from).cross(dir).length() < 0.19:
+			return "head"
+	elif point.y - global_position.y > 1.52:
+		return "head"
+	return "leg" if point.y - global_position.y < 0.72 else "body"
+
+
+func take_shot(amount: int, from: Vector3, dir: Vector3, point: Vector3) -> String:
+	var zone := hit_zone(from, dir, point)
+	var boss := archetype != "husk" and archetype != "choir"
+	var dealt := float(amount)
+	if zone == "head":
+		dealt *= 1.75 if boss else 3.0
+	elif zone == "leg":
+		dealt *= 0.6
+		if not boss:
+			_slow = 0.5
+	take_damage(int(dealt), zone)
+	return zone
+
 
 ## Plays the attack so its blow lands as the wind-up ends.
 func _attack_speed() -> float:
@@ -284,19 +595,28 @@ func _countered() -> void:
 	if health <= 0:
 		_die()
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int, zone := "body") -> void:
 	if dead:
 		return
+	var before := health
 	health -= amount
+	var boss := archetype != "husk" and archetype != "choir"
+	if boss and health > 0:
+		for third in [0.66, 0.33]:
+			if before > max_health * third and health <= max_health * third:
+				bled.emit(global_position)
+	_poise += amount * (1.4 if zone == "head" else 1.0)
+	var staggered := not boss or _poise >= BOSS_POISE
 	if archetype == "husk":
 		_play_boss_sound(HUSK_HIT_SFX, 0.92, 1.1)
 	else:
 		_play_boss_sound(HUSK_HIT_SFX, 0.7, 0.8)
 	_flash_hurt()
-	if state == "windup":
-		state = "recover"
-		timer = 0.35
-		pivot.rotation.x = 0.0
+	if staggered:
+		_poise = 0.0
+		if state in ["windup", "aim", "throw", "slam", "charge", "cord"]:
+			_end_special(1.5, 3.5, 0.9 if boss else 0.35)
+			pivot.rotation.x = 0.0
 	if health > 0 and anim_names.has("hit") and (archetype == "husk" or _rng.randf() < 0.35):
 		_play_anim("hit", 1.3, true)
 		if archetype == "husk":
@@ -304,7 +624,7 @@ func take_damage(amount: int) -> void:
 			timer = maxf(timer, 0.45)
 	if health <= 0:
 		_die()
-	elif SUMMON_MAX.has(archetype) and not _summons_left.is_empty() and float(health) / SUMMON_MAX[archetype] <= _summons_left[0]:
+	elif archetype in SUMMONERS and not _summons_left.is_empty() and float(health) / float(max_health) <= _summons_left[0]:
 		_summons_left.pop_front()
 		state = "summon"
 		timer = 2.4
@@ -412,6 +732,21 @@ func _sound_tick(delta: float, moving_speed: float) -> void:
 			step_audio.volume_db = -9.0 if archetype == "husk" else -5.0
 			step_audio.play()
 
+## Already beaten when the chapter is picked up from a checkpoint: a body on the ground, no fight.
+func lie_dead() -> void:
+	dead = true
+	active = false
+	state = "dead"
+	health = 0
+	set_collision_layer_value(1, false)
+	set_collision_mask_value(1, false)
+	if anim and anim_names.has("death"):
+		_play_anim("death", 1.0, true)
+		anim.advance(20.0)
+	if boss_glow:
+		boss_glow.visible = false
+
+
 func _die() -> void:
 	if dead:
 		return
@@ -433,6 +768,8 @@ func _die() -> void:
 	set_collision_mask_value(1, false)
 	if warning_ring != null:
 		warning_ring.visible = false
+	if _aim_line:
+		_aim_line.visible = false
 	pivot.rotation = Vector3.ZERO
 	if anim and anim_names.has("death"):
 		_play_anim("death", 1.0 if archetype == "husk" else 0.8, true)
@@ -480,7 +817,7 @@ func _create_attack_telegraph() -> void:
 func _update_attack_telegraph() -> void:
 	if warning_ring == null:
 		return
-	var winding_up := state == "windup" and not dead
+	var winding_up := state in ["windup", "slam"] and not dead
 	warning_ring.visible = winding_up
 	if not winding_up:
 		if boss_glow != null:
@@ -504,6 +841,9 @@ func _build_marshal() -> void:
 	if archetype == "undertaker":
 		_build_undertaker()
 		return
+	if archetype == "conductor":
+		_build_conductor()
+		return
 	if archetype == "choir" or archetype == "deacon" or archetype == "cantor" or archetype == "precentor":
 		_build_choir(archetype != "choir")
 		return
@@ -515,34 +855,98 @@ func _build_marshal() -> void:
 	character_model.position.y += 0.087
 	if cinder_overlay:
 		cinder_overlay.set_shader_parameter("rim_strength", 0.22)
+	_attach_gun(m)
 	_play_anim("idle")
 
 
 func _build_foreman() -> void:
-	# Zombie (CC-BY, patromes), driven by the gunslinger's walk retargeted onto its skeleton.
-	var m := ActorRig.load_character("zombie.glb", 2.12)
-	_give(m, "zombie.glb", {"idle": [UAL2, "Idle_Lantern"], "walk": [UAL2, "Zombie_Walk_Fwd"], "attack": [UAL2, "Sword_Regular_A"],
-		"hit": [UAL2, "Hit_Knockback"], "death": [UAL1, "Death01"]})
-	_attach_character(m, Color(1.0, 0.24, 0.035), 0.7, 3.0, Vector3(0.0, 1.5, -0.45), 0.09)
-	cinder_overlay.set_shader_parameter("rim_strength", 0.12)
-	anim_names["taunt"] = "AhRarrrr !!!!"
+	# A miner the bell kept on shift: velesi's zombie miner, rigged in tools/blender/build_characters.py.
+	var file := ACTORS + "foreman.glb"
+	var m := ActorRig.load_character(file, 2.12)
+	_give(m, file, {"idle": [UAL2, "Idle_Lantern"], "walk": [UAL2, "Zombie_Walk_Fwd"], "attack": [UAL2, "Sword_Regular_A"],
+		"hit": [UAL2, "Hit_Knockback"], "death": [UAL1, "Death01"], "taunt": [UAL2, "Zombie_Scratch"]})
+	_attach_character(m, Color(1.0, 0.24, 0.035), 0.7, 3.0, Vector3(0.0, 1.5, -0.45), 0.62)
+	cinder_overlay.set_shader_parameter("rim_strength", 0.10)
 	_attach_lantern(m)
 	_attach_miner_hat(m)
+	_add_eyes(m, file)
+	_add_head_lift(m, 24.0)
 	_play_anim("idle")
 
 
 ## The Undertaker: a tall man in black who has buried the same dead every night for a month.
 ## Walks like a pallbearer, swings his spade overhand, and calls Boot Hill up when hurt.
 func _build_undertaker() -> void:
-	var file := "western_cowboy_rigged.glb"
+	var file := ACTORS + "undertaker.glb"
 	var m := ActorRig.load_character(file, 2.02)
 	_give(m, file, {"idle": [UAL1, "Idle"], "walk": [UAL1, "Walk_Formal"], "attack": [UAL2, "Sword_Regular_B"],
 		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "taunt": [UAL2, "Idle_No"], "summon": [UAL1, "Spell_Simple_Shoot"]})
-	_attach_character(m, Color(0.55, 0.75, 1.0), 0.5, 2.6, Vector3(0.0, 1.6, 0.25), 0.22)
+	_attach_character(m, Color(0.55, 0.75, 1.0), 0.14, 2.6, Vector3(0.0, 1.6, 0.25), 0.8)
 	cinder_overlay.set_shader_parameter("rim_strength", 0.05)
 	cinder_overlay.set_shader_parameter("ember", Color(0.45, 0.7, 1.0, 1.0))
+	cinder_overlay.set_shader_parameter("crack_strength", 0.35)
 	_attach_spade(m)
+	_add_eyes(m, file, Color(0.45, 0.75, 1.0))
 	_play_anim("idle")
+
+
+## Ambrose Vail: frost on the greatcoat, a brake club in one fist and the red lamp in the other.
+func _build_conductor() -> void:
+	var file := ACTORS + "conductor.glb"
+	var m := ActorRig.load_character(file, 1.98)
+	_give(m, file, {"idle": [UAL1, "Idle"], "walk": [UAL1, "Walk_Formal"], "attack": [UAL2, "Sword_Regular_B"], "kneel": [UAL1, "Fixing_Kneeling"],
+		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "taunt": [UAL2, "Idle_No"], "summon": [UAL1, "Spell_Simple_Shoot"]})
+	_attach_character(m, Color(1.0, 0.16, 0.06), 0.0, 2.6, Vector3(0.0, 1.6, 0.25), 1.0)
+	cinder_overlay.set_shader_parameter("rim_strength", 0.05)
+	cinder_overlay.set_shader_parameter("ember", Color(0.55, 0.78, 1.0, 1.0))
+	cinder_overlay.set_shader_parameter("crack_strength", 0.18)
+	var club := _hold(m, "CC_Base_R_Hand", "brake_club")
+	if club:
+		club.basis = (Basis(Vector3.UP, deg_to_rad(-90.0)) * Basis(Vector3.RIGHT, deg_to_rad(80.0))).scaled_local(club.scale)
+	_signal_lamp(m)
+	_add_eyes(m, file, Color(0.72, 0.88, 1.0))
+	_play_anim("idle")
+
+
+## A piece of the train kit in a character's hand, sized in metres whatever the model's import scale.
+func _hold(m: Node3D, bone: String, piece: String) -> Node3D:
+	var sk := ActorRig.skeleton_of(m)
+	var hand := ActorRig.find_bone(sk, bone) if sk else -1
+	if hand < 0:
+		return null
+	var att := BoneAttachment3D.new()
+	att.bone_idx = hand
+	sk.add_child(att)
+	var prop := PropKit.make(piece, PropKit.TRAIN)
+	att.add_child(prop)
+	var sc := ActorRig._relative_transform(m, sk).basis.get_scale()
+	prop.scale = Vector3(1.0 / maxf(sc.x, 0.0001), 1.0 / maxf(sc.y, 0.0001), 1.0 / maxf(sc.z, 0.0001))
+	return prop
+
+
+## His red signal lamp hangs plumb from the left hand; in the tunnel it is all there is to see of him.
+func _signal_lamp(m: Node3D) -> void:
+	var sk := ActorRig.skeleton_of(m)
+	var hand := ActorRig.find_bone(sk, "CC_Base_L_Hand") if sk else -1
+	if hand < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.bone_idx = hand
+	sk.add_child(att)
+	var holder := Node3D.new()
+	holder.top_level = true
+	att.add_child(holder)
+	_lamp_att = att
+	_lamp = holder
+	holder.add_child(PropKit.make("signal_lantern", PropKit.TRAIN))
+	var glow := OmniLight3D.new()
+	glow.name = "Red lamp"
+	glow.light_color = Color(1.0, 0.10, 0.04)
+	glow.light_energy = 2.2
+	glow.omni_range = 6.5
+	glow.light_volumetric_fog_energy = 0.25
+	glow.position = Vector3(0.0, -0.2, 0.0)
+	holder.add_child(glow)
 
 
 func _attach_spade(m: Node3D) -> void:
@@ -560,14 +964,15 @@ func _attach_spade(m: Node3D) -> void:
 	var sc := ActorRig._relative_transform(m, sk).basis.get_scale()
 	spade.scale = Vector3(1.0 / maxf(sc.x, 0.0001), 1.0 / maxf(sc.y, 0.0001), 1.0 / maxf(sc.z, 0.0001))
 	PropKit.scan(spade, "rusted_spade_01", Vector3(0, -0.35, 0), 0.0)
-	spade.rotation_degrees = Vector3(90, 0, 0)
+	# Blade forward of the fist and a little down, the way the sword moves expect it.
+	spade.basis = (Basis(Vector3.UP, deg_to_rad(-90.0)) * Basis(Vector3.RIGHT, deg_to_rad(112.0))).scaled_local(spade.scale)
 
 
 ## The Hollow Choir: hooded townsfolk in oxblood who chose to serve the Bell. Lanterns in hand,
 ## knives under the robe. The Deacon leads them in Cinder Rest: taller, slower, a brass glow at
 ## the throat, and he calls his flock out of the dark when he is hurt.
 func _build_choir(big: bool) -> void:
-	var file := "creepy_villager.glb"
+	var file := ACTORS + "choir.glb"
 	var m := ActorRig.load_character(file, 2.06 if big else _rng.randf_range(1.72, 1.84))
 	var moves := {"idle": [UAL2, "Idle_Lantern"], "walk": [UAL1, "Jog_Fwd"], "attack": [UAL1, "Sword_Attack"],
 		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "patrol": [UAL1, "Walk_Formal"]}
@@ -577,28 +982,33 @@ func _build_choir(big: bool) -> void:
 	_give(m, file, moves)
 	var glow := Color(1.0, 0.72, 0.32) if big else Color(1.0, 0.5, 0.2)
 	var glow_energy := 0.0 if archetype == "cantor" else (0.6 if big else 0.0)
-	_attach_character(m, glow, glow_energy, 2.6, Vector3(0.0, 1.55, 0.3), 0.5)
-	# Robes dyed oxblood: push the tunic and hood toward deep red, keep skin and bone pale.
+	_attach_character(m, glow, glow_energy, 2.6, Vector3(0.0, 1.55, 0.3), 0.8)
+	for stole in m.find_children("Stole*", "MeshInstance3D", true, false):
+		stole.visible = big
+	# Habits dyed oxblood; hands, boots, rope and brass keep their own colour.
 	for mesh_node in character_meshes:
 		var mi := mesh_node as MeshInstance3D
 		if mi.mesh == null:
 			continue
 		for si in mi.mesh.get_surface_count():
 			var mat := mi.get_surface_override_material(si) as BaseMaterial3D
-			if mat:
+			if mat and mi.mesh.surface_get_material(si).resource_name.begins_with("habit"):
 				# The Cantor wears bleached linen, not the Choir's oxblood.
-				var tint := Color(1.25, 0.42, 0.38)
+				var tint := Color(0.42, 0.065, 0.055)
 				if archetype == "cantor":
-					tint = Color(1.05, 1.0, 0.9)
+					tint = Color(0.72, 0.68, 0.58)
 				elif archetype == "precentor":
-					tint = Color(0.11, 0.095, 0.1)   # mourning black
+					tint = Color(0.05, 0.045, 0.05)   # mourning black
+				mat = mat.duplicate() as BaseMaterial3D
 				mat.albedo_color = mat.albedo_color * tint
+				mi.set_surface_override_material(si, mat)
 	if cinder_overlay:
 		cinder_overlay.set_shader_parameter("rim_strength", 0.0 if not big else 0.06)
 		cinder_overlay.set_shader_parameter("ember", Color(1.0, 0.7, 0.3, 1.0))
 	# The Choir are living people: no ember cracks in the skin, only grime from the overlay rim.
 	for mesh_node in character_meshes:
 		(mesh_node as MeshInstance3D).material_overlay = null
+	_attach_mask(m)
 	if not big:
 		_attach_lantern(m)
 	if archetype == "cantor":
@@ -612,18 +1022,55 @@ func _build_choir(big: bool) -> void:
 		anim.seek(_rng.randf_range(0.0, 2.0), true)
 
 
+## The Choir hide their faces: bone masks for the flock, and each leader's own crown.
+func _attach_mask(m: Node3D) -> void:
+	var sk := ActorRig.skeleton_of(m)
+	var head := ActorRig.find_bone(sk, "CC_Base_Head") if sk else -1
+	if head < 0:
+		return
+	var rest := sk.global_transform * sk.get_bone_global_rest(head)
+	var face := m.global_basis.z.normalized()
+	var right := face.cross(Vector3.UP).normalized() * -1.0
+	var att := BoneAttachment3D.new()
+	att.bone_idx = head
+	sk.add_child(att)
+	var holder := Node3D.new()
+	holder.name = "Choir mask"
+	holder.transform = rest.affine_inverse() * Transform3D(Basis(right, Vector3.UP, face), rest.origin + Vector3.UP * (0.111 if archetype != "choir" else 0.095) + face * 0.035)
+	att.add_child(holder)
+	holder.add_child(PropKit.make("mask_" + archetype, ACTORS + "regalia.glb"))
+	if archetype == "choir":
+		return
+	var crown := PropKit.make("crown_" + archetype, ACTORS + "regalia.glb")
+	crown.scale = Vector3(1.32, 1.1, 1.32)
+	crown.position = Vector3(0, 0.0, -0.035)
+	holder.add_child(crown)
+	holder = crown
+	if archetype == "precentor":
+		for i in 8:
+			var a := TAU * i / 8.0 + 0.2
+			var f := CandleFlame.make(0.035, false)
+			f.position = Vector3(cos(a) * 0.157, 0.205 + 0.05 + 0.035 * ((i * 5) % 8) / 8.0 - 0.04, -sin(a) * 0.157)
+			holder.add_child(f)
+
+
 ## Townsfolk the bell raised: rigged Mixamo characters walking on the gunslinger's motion,
 ## played slower and heavier so they shamble.
 func _build_husk() -> void:
 	var m := ActorRig.load_character(husk_model, _rng.randf_range(1.72, 1.86))
 	_give(m, husk_model, {"idle": [UAL2, "Zombie_Idle"], "walk": [UAL2, "Zombie_Walk_Fwd"], "attack": [UAL2, "Zombie_Scratch"],
-		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "rise": [UAL2, "LayToIdle"]})
+		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "rise": [UAL2, "LayToIdle"], "aim": [UAL1, "Pistol_Aim_Neutral"],
+		"sit": [UAL1, "Sitting_Idle"], "stand": [UAL1, "Sitting_Exit"]})
 	_attach_character(m, Color(1.0, 0.2, 0.05), 0.35, 2.0, Vector3(0.0, 1.4, 0.2), 0.48)
 	# Burn marks: charred patches with smouldering edges (also restored after hurt flashes).
 	cinder_overlay = _burn_overlay()
 	for mesh_node in character_meshes:
 		mesh_node.material_overlay = cinder_overlay
-	_add_eyes(m)
+	_add_eyes(m, husk_model)
+	if husk_model == MINER:
+		_attach_miner_hat(m)
+	if variant == "gunhand":
+		_attach_gun(m)
 	if HEAD_LIFT.has(husk_model):
 		_add_head_lift(m, HEAD_LIFT[husk_model])
 	anim_names["taunt"] = anim_names["idle"]
@@ -632,13 +1079,13 @@ func _build_husk() -> void:
 		anim.seek(_rng.randf_range(0.0, 3.0), true)
 
 
-const SUMMON_MAX := {"undertaker": 240.0, "deacon": 260.0, "cantor": 300.0, "precentor": 320.0}
+const SUMMONERS := ["undertaker", "deacon", "cantor", "precentor", "conductor"]
 ## A quiet takedown: no cry, so the rest of the Choir doesn't hear it.
 var silent := false
 
 const UAL1 := "res://assets/anim/ual1.glb"
 const UAL2 := "res://assets/anim/ual2.glb"
-const ONE_SHOT := ["attack", "taunt", "hit", "death", "rise", "summon"]
+const ONE_SHOT := ["shoot", "attack", "taunt", "hit", "death", "rise", "summon", "stand"]
 
 
 ## Retargets Quaternius Universal Animation Library moves onto `m` (cached per model file).
@@ -671,7 +1118,7 @@ func _burn_overlay() -> ShaderMaterial:
 
 
 ## Two ember-red eyes that track the head bone.
-func _add_eyes(m: Node3D) -> void:
+func _add_eyes(m: Node3D, file: String, tint := Color(1.0, 0.36, 0.08)) -> void:
 	_eye_sk = ActorRig.skeleton_of(m)
 	_eye_head = ActorRig.find_bone(_eye_sk, "CC_Base_Head") if _eye_sk else -1
 	if _eye_head < 0:
@@ -681,7 +1128,9 @@ func _add_eyes(m: Node3D) -> void:
 	var face := m.global_basis.z.normalized()
 	var up := Vector3.UP
 	var right := face.cross(up).normalized() * -1.0
-	var off: Vector2 = EYE_OFFSETS.get(husk_model, Vector2(0.1, 0.112))
+	var off: Vector3 = EYE_OFFSETS.get(file, Vector3(0.1, 0.112, 0.031))
+	if archetype == "husk" and file == MINER:
+		off *= 1.79 / 2.12   # measured on the Foreman
 	var eye_world := Transform3D(Basis(right, up, face), head_rest.origin + up * off.x + face * off.y)
 	var att := BoneAttachment3D.new()
 	att.bone_idx = _eye_head
@@ -692,9 +1141,9 @@ func _add_eyes(m: Node3D) -> void:
 	att.add_child(_eyes)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.42, 0.12)
+	mat.albedo_color = tint
 	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.28, 0.05)
+	mat.emission = tint
 	mat.emission_energy_multiplier = 16.0
 	var orb := SphereMesh.new()
 	orb.radius = 0.014
@@ -706,7 +1155,7 @@ func _add_eyes(m: Node3D) -> void:
 		e.mesh = orb
 		e.material_override = mat
 		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		e.position = Vector3(0.031 * side, 0.0, 0.0)
+		e.position = Vector3(off.z * side, 0.0, 0.0)
 		_eyes.add_child(e)
 
 
@@ -721,7 +1170,8 @@ func _attach_miner_hat(m: Node3D) -> void:
 	var face := m.global_basis.z.normalized()
 	var up := Vector3.UP
 	var right := face.cross(up).normalized() * -1.0
-	var hat_world := Transform3D(Basis(right, up, face), head_rest.origin + up * 0.155 + face * 0.02)
+	var k := 1.79 / 2.12 if archetype == "husk" else 1.0
+	var hat_world := Transform3D(Basis(right, up, face), head_rest.origin + (up * 0.225 + face * 0.125) * k)
 	var att := BoneAttachment3D.new()
 	att.bone_idx = head
 	sk.add_child(att)
@@ -731,8 +1181,10 @@ func _attach_miner_hat(m: Node3D) -> void:
 	att.add_child(hat)
 	var kit := PropKit.make("miner_hat", PropKit.CINDER)
 	kit.position = Vector3(0, -0.03, 0)
-	kit.scale = Vector3(1.0, 1.0, 1.12)
+	kit.scale = Vector3(1.22, 1.15, 1.36) * k
 	hat.add_child(kit)
+	if archetype == "husk":
+		return     # their lamps went out long ago
 	var flame := CandleFlame.make(0.04, false)
 	flame.position = Vector3(0, 0.01, 0.2)
 	hat.add_child(flame)
@@ -749,6 +1201,26 @@ func _attach_miner_hat(m: Node3D) -> void:
 	# SpotLight shines down -Z; the hat's +Z is the face.
 	beam.rotation = Vector3(-0.12, PI, 0)
 	hat.add_child(beam)
+
+
+## A worn Colt in the right fist, for the ones who remember how to use it.
+func _attach_gun(m: Node3D) -> void:
+	var sk := ActorRig.skeleton_of(m)
+	if sk == null:
+		return
+	var hand := ActorRig.find_bone(sk, "CC_Base_R_Hand")
+	if hand < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.bone_idx = hand
+	sk.add_child(att)
+	var gun := Node3D.new()
+	gun.name = "Colt"
+	gun.top_level = true
+	att.add_child(gun)
+	gun.add_child(PropKit.make("enemy_colt", PropKit.COMBAT))
+	_gun_att = att
+	_gun_prop = gun
 
 
 ## The Foreman's lamp hangs from his right hand.
@@ -878,6 +1350,9 @@ func _process(_delta: float) -> void:
 	# Pause skeleton animation & head lift when inactive and distant.
 	if not scripted and not active and not dead and is_instance_valid(player) and anim:
 		var far := global_position.distance_squared_to(player.global_position) > 35.0 * 35.0
+		if far:   # a cutscene may be looking at him from close by while Eli is across town
+			var eye := get_viewport().get_camera_3d()
+			far = eye == null or global_position.distance_squared_to(eye.global_position) > 35.0 * 35.0
 		anim.active = not far
 		if _head_lift_node and is_instance_valid(_head_lift_node):
 			(_head_lift_node as SkeletonModifier3D).active = not far
@@ -885,6 +1360,15 @@ func _process(_delta: float) -> void:
 		anim.active = true
 		if _head_lift_node and is_instance_valid(_head_lift_node):
 			(_head_lift_node as SkeletonModifier3D).active = true
+	# The Colt follows the hand, but points where the body faces (or at Eli while aiming).
+	if _gun_prop and is_instance_valid(_gun_att):
+		var fwd := -global_basis.z if not dead else Vector3.DOWN
+		if state == "aim" and is_instance_valid(player) and not dead:
+			fwd = (_locked - _gun_att.global_position).normalized() if _locked != Vector3.ZERO else fwd
+		elif not dead:
+			fwd = (fwd + Vector3.DOWN * 1.4).normalized()
+		var up := global_basis.y if absf(fwd.y) < 0.95 else global_basis.z
+		_gun_prop.global_transform = Transform3D(Basis.looking_at(fwd, up), _gun_att.global_position + fwd * 0.07)
 	# The lamp swings from the hand but always hangs plumb.
 	if _lamp and is_instance_valid(_lamp_att):
 		_lamp.global_position = _lamp_att.global_position + Vector3(0.0, -0.06, 0.0)
@@ -926,6 +1410,8 @@ func _update_anim() -> void:
 	if scripted or dead or anim == null:
 		return
 	if _anim_now in ["hit", "rise", "summon"] and anim.is_playing():
+		return
+	if state in ["aim", "throw", "slam", "cord"]:
 		return
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
 	if state == "windup" or (state == "recover" and _anim_now == "attack" and anim.is_playing()):

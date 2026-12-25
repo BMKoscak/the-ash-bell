@@ -28,7 +28,9 @@ var data := {
 	"head_bob": true,
 	"subtitles": true,
 	"subtitle_size": 1,
+	"hud_size": 1,
 	"show_hints": true,
+	"winter": 0,     # The Long Night: 0 by the calendar, 1 always, 2 never
 }
 
 
@@ -85,8 +87,8 @@ func apply() -> void:
 	# Shadows: tuned so Medium stays fast on mid-range hardware (i7-6700 / RTX 3060 Ti).
 	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][q], true)
 	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 8192][q]
-	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 5][q])
-	RenderingServer.positional_soft_shadow_filter_set_quality([1, 1, 3, 4][q])
+	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 2, 5][q])
+	RenderingServer.positional_soft_shadow_filter_set_quality([1, 1, 2, 4][q])
 	# Anti-aliasing: FXAA on Low, temporal AA from Medium up (FSR2 brings its own).
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.use_taa = q >= 1 and vp.scaling_3d_mode != Viewport.SCALING_3D_MODE_FSR2
@@ -96,8 +98,8 @@ func apply() -> void:
 	RenderingServer.environment_set_ssao_quality([0, 1, 2, 3][q], q < 2, 0.5, 2, 50.0, 300.0)
 	RenderingServer.environment_set_ssil_quality([0, 1, 2, 3][q], q < 3, 0.5, 4, 50.0, 300.0)
 	RenderingServer.gi_set_use_half_resolution(q < 3)
-	RenderingServer.environment_set_sdfgi_ray_count([0, 0, 2, 4][q])
-	RenderingServer.environment_set_volumetric_fog_volume_size([64, 64, 128, 176][q], [48, 48, 96, 128][q])
+	RenderingServer.environment_set_sdfgi_ray_count([0, 0, 1, 4][q])
+	RenderingServer.environment_set_volumetric_fog_volume_size([64, 64, 112, 176][q], [48, 48, 72, 128][q])
 	RenderingServer.environment_set_volumetric_fog_filter_active(q >= 2)
 	# Apply live environment/camera/sun updates to the current scene if present.
 	var cs := get_tree().current_scene
@@ -115,14 +117,14 @@ func apply_directional_light(sun: DirectionalLight3D) -> void:
 	if sun == null:
 		return
 	var q := clampi(int(data.quality), 0, 3)
-	if q <= 1:
+	if q <= 2:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		sun.directional_shadow_blend_splits = false
-		sun.directional_shadow_max_distance = 65.0 if q == 0 else 80.0
+		sun.directional_shadow_blend_splits = q == 2
+		sun.directional_shadow_max_distance = [55.0, 65.0, 75.0][q]
 	else:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_blend_splits = true
-		sun.directional_shadow_max_distance = 120.0 if q == 2 else 150.0
+		sun.directional_shadow_max_distance = 140.0
 
 
 func apply_camera_attributes(ca: CameraAttributes) -> void:
@@ -144,12 +146,13 @@ func apply_environment(env: Environment) -> void:
 	env.ssao_enabled = q >= 1
 	env.ssil_enabled = q >= 2 and env.get_meta("wants_ssil")
 	env.ssr_enabled = q >= 2 and env.get_meta("wants_ssr")
-	env.sdfgi_enabled = q >= 2 and env.get_meta("wants_sdfgi")
+	# After dark, bounced light changes nothing you can see and costs over 2 ms, so only Ultra keeps it.
+	env.sdfgi_enabled = q >= (3 if env.has_meta("night") else 2) and env.get_meta("wants_sdfgi")
 	if env.sdfgi_enabled:
 		env.sdfgi_cascades = 6 if q >= 3 else 4
 		env.sdfgi_use_occlusion = true
 	if env.ssr_enabled:
-		env.ssr_max_steps = 96 if q >= 3 else 56
+		env.ssr_max_steps = 96 if q >= 3 else 36
 	# Volumetric fog restores sunset/dusk haze and light shafts; Medium uses a fast 64x64x48 grid.
 	env.volumetric_fog_enabled = q >= 1 and env.has_meta("wants_volumetric_fog")
 	env.glow_enabled = true

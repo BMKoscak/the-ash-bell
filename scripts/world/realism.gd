@@ -255,7 +255,7 @@ static func setup_town_environment(env: Environment, sun: DirectionalLight3D) ->
 	env.background_energy_multiplier = 1.0
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 0.42
+	env.ambient_light_energy = 0.62
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.05
@@ -274,7 +274,7 @@ static func setup_town_environment(env: Environment, sun: DirectionalLight3D) ->
 	env.sdfgi_min_cell_size = 0.2
 	env.sdfgi_bounce_feedback = 0.5
 	env.sdfgi_use_occlusion = true
-	env.sdfgi_energy = 1.0
+	env.sdfgi_energy = 1.45
 	env.glow_enabled = true
 	env.glow_intensity = 0.35
 	env.glow_bloom = 0.06

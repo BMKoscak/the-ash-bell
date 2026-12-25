@@ -88,9 +88,9 @@ func _build_pause() -> void:
 	_add("Resume", func(): resume_requested.emit())
 	if show_journal:
 		_add("Journal", func(): _open_panel(JOURNAL_PANEL.new()))
-	_add("Restart chapter", func(): _confirm_dialog("Restart this chapter?", "You'll begin again from the start of %s." % ch.name, "Restart", Game.retry_chapter))
+	_add("Restart chapter", func(): _confirm_dialog("Restart this chapter?", "You'll begin again from the start of %s." % ch.name, "Restart", Game.restart_chapter))
 	_settings_btn = _add("Settings", _open_settings)
-	_add("Quit to title", func(): _confirm_dialog("Return to the title screen?", "Progress within this chapter will be lost. Chapters you've reached stay unlocked.", "Quit to title", Game.goto_main_menu))
+	_add("Quit to title", func(): _confirm_dialog("Return to the title screen?", "You'll continue from your last checkpoint.", "Quit to title", Game.goto_main_menu))
 	_add("Quit to desktop", func(): _confirm_dialog("Quit the game?", "Progress within this chapter will be lost.", "Quit", Game.quit_game))
 
 	# Right side: current objective, like a field notebook page.

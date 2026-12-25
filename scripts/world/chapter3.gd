@@ -232,7 +232,8 @@ func wave_alive() -> int:
 	return n
 
 
-func light_fire(i: int) -> void:
+## `quiet` relights one from a checkpoint: no lines, no wave.
+func light_fire(i: int, quiet := false) -> void:
 	if lit[i]:
 		return
 	lit[i] = true
@@ -261,8 +262,13 @@ func light_fire(i: int) -> void:
 	for l in _street_lamps:
 		if not l.visible and l.global_position.distance_to(f.global_position) < 14.0:
 			var lamp := l
+			if quiet:
+				lamp.visible = true
+				continue
 			main.get_tree().create_timer(0.6 + 0.35 * k).timeout.connect(func() -> void: lamp.visible = true)
 			k += 1
+	if quiet:
+		return
 	_say(WREN_LINES[i][0], WREN_LINES[i][1], 1.6)
 	if lit.count(true) == 3:
 		fires_done = true

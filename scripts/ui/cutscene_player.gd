@@ -255,7 +255,7 @@ func _process(delta: float) -> void:
 	for i in lines.size():
 		if not _spoken.has(i) and _t >= float(lines[i].at):
 			_spoken[i] = true
-			var vo_len := _speak("res://audio/vo/%s_%d.ogg" % [cutscene_id, i])
+			var vo_len := _speak("res://audio/vo/%s.ogg" % lines[i].get("vo", "%s_%d" % [cutscene_id, i]))
 			var sub_dur := float(lines[i].get("for", 3.5))
 			if vo_len > 0.0:
 				sub_dur = maxf(sub_dur, vo_len + 0.35)

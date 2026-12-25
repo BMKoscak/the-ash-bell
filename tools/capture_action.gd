@@ -41,7 +41,7 @@ func _process(d: float) -> void:
 		return
 	if p == null and m.get("player") != null:
 		p = m.get("player")
-		p.enemy_hit_confirmed.connect(func(k): hits += 1; kills += int(k))
+		p.enemy_hit_confirmed.connect(func(k, _head): hits += 1; kills += int(k))
 	while idx < events.size() and t >= events[idx][0]:
 		var e: Array = events[idx]
 		idx += 1

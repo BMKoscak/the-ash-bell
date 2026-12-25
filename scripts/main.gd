@@ -2,6 +2,8 @@ extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
+## Mara in her 1891 dress, built by tools/blender/build_characters.py on the scan in sk/mara.
+const MARA := "res://assets/models/actors/mara.glb"
 const DESERT_TEXTURE = preload("res://assets/textures/desert_ground_albedo.jpg")
 const DRY_GROUND_PBR = preload("res://assets/textures/polyhaven/dry_ground_01/dry_ground_01_diff_2k.jpg")
 const DRY_GROUND_NORMAL = preload("res://assets/textures/polyhaven/dry_ground_01/dry_ground_01_nor_gl_2k.jpg")
@@ -46,6 +48,8 @@ const ENDING_MUSIC_PATH := "res://audio/mara_is_alive.mp3"
 const CINDER_REST_MUSIC_PATH := "res://audio/cinder_rest_1702.mp3"
 const CHOIR_MUSIC_PATH := "res://audio/the_hollow_choir.mp3"
 const CONFESSION_MUSIC_PATH := "res://audio/sandovals_confession.mp3"
+const NUMBER_NINE_MUSIC_PATH := "res://audio/number_nine.ogg"
+const CONDUCTOR_MUSIC_PATH := "res://audio/never_lost_a_passenger.ogg"
 const TOWN_AMBIENCE_PATH := "res://audio/sfx/red_hollow_wind_loop.wav"
 const MINE_AMBIENCE_PATH := "res://audio/sfx/red_vein_mine_loop.wav"
 const GRAVE_RISE_SFX = preload("res://audio/sfx/grave_rise.wav")
@@ -74,6 +78,7 @@ var hud: Control
 var discovery: Discovery
 var side_jobs: SideJobs
 var spirits: Spirits
+var winter: Winter
 var horse: Horse
 var pause_menu: Control
 var boss_revealed := false
@@ -158,6 +163,9 @@ func _ready() -> void:
 		_build_town()
 		NightTown.apply(self, world_environment.environment, sun_light, level_root)
 		_setup_chapter6()
+	elif chapter == 7:
+		Frontier.enabled = false
+		_setup_chapter7()
 	else:
 		_build_town()
 		NightTown.apply(self, world_environment.environment, sun_light, level_root)
@@ -169,6 +177,10 @@ func _ready() -> void:
 		AudioServer.set_bus_effect_enabled(sfx_bus, 0, chapter in [2, 4, 5])
 	var added := AutoCollide.apply(level_root, OS.has_environment("ASHBELL_LOG_COLLIDE"))
 	print("AutoCollide: %d prop boxes" % added)
+	Nav.bake(level_root)
+	FrontierScatter.lamp_shadows(self)
+	DrawBudget.apply(level_root)
+	_place_tonics()
 	Vfx.prewarm()
 	if discovery != null:
 		preload("res://scripts/ui/journal_panel.gd").map_texture()
@@ -178,6 +190,10 @@ func _ready() -> void:
 	post_fx.look("mine" if chapter == 2 or chapter == 4 or chapter == 5 else "night")
 	post_fx.follow(player.camera)
 	_begin_chapter()
+
+func _exit_tree() -> void:
+	Nav.clear()
+
 
 func _register_inputs() -> void:
 	var bindings := {
@@ -214,6 +230,7 @@ func _create_player_and_marshal() -> void:
 	player.health_changed.connect(_on_health_changed)
 	player.stamina_changed.connect(func(cur: float, mx: float): hud.set_stamina(cur, mx))
 	player.ammo_changed.connect(_on_ammo_changed)
+	player.tonics_changed.connect(func(n: int, d: float): if hud: hud.set_tonics(n, d))
 	player.enemy_hit_confirmed.connect(_on_enemy_hit_confirmed)
 	marshal = ENEMY_SCRIPT.new()
 	marshal.name = "CinderMarshal"
@@ -223,6 +240,7 @@ func _create_player_and_marshal() -> void:
 	marshal.setup(player)
 	marshal.set_active(false)
 	marshal.died.connect(_on_marshal_died)
+	marshal.bled.connect(_on_boss_bled)
 
 func _create_music() -> void:
 	music_player = AudioStreamPlayer.new()
@@ -399,6 +417,8 @@ func _build_town() -> void:
 	level_root = Node3D.new()
 	level_root.name = "RedHollow"
 	add_child(level_root)
+	var snowing := Winter.on() and chapter in [1, 3, 6]
+	Winter.settle(1.0 if snowing else 0.0)
 	if chapter == 4 or chapter == 5:
 		# Cinder Rest: the same street a century older, under a cavern roof. No frontier above it.
 		Realism.build_terrain(level_root, 90.0, 34.0)
@@ -438,6 +458,11 @@ func _build_town() -> void:
 	SetDressing.dress_town(level_root)
 	_build_street_props()
 	_build_ammo_caches()
+	if snowing:
+		winter = Winter.new()
+		level_root.add_child(winter)
+		winter.setup(self, discovery.get("_glint_tex"))
+		player.set_snow(true)
 	_add_ambient_dust("Sunlit Dust", Color(0.82, 0.68, 0.51), Vector3(29.0, 3.5, 48.0), 110)
 	_add_drifting_dust_plume("Street dust devil · west", Vector3(-2.7, 0.92, 6.0), 1.05, 0.34, Vector3(0.84, 0.77, 0.67))
 	_add_drifting_dust_plume("Street dust devil · east", Vector3(5.5, 0.9, -23.0), 0.92, 0.27, Vector3(0.78, 0.72, 0.65))
@@ -471,6 +496,9 @@ var _town_kit: Node3D
 
 ## One storefront from the town kit. `side` -1 = west of the street (front faces +X).
 ## With no explicit `x`, the boardwalk's outer edge lands on the street line.
+## The buildings with a way in (see Interiors).
+var rooms: Array = []
+
 func _place_storefront(id: String, sign_text: String, side: int, z: float, depth: float, porch: float, width: float, wall_h: float, x := INF) -> void:
 	if _town_kit == null:
 		_town_kit = TOWN_KIT.instantiate()
@@ -488,13 +516,18 @@ func _place_storefront(id: String, sign_text: String, side: int, z: float, depth
 	model.transform = Transform3D.IDENTITY
 	body.add_child(model)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_overlay = Realism.grime_overlay()
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(width + 0.2, wall_h + 0.4, depth + 0.2)
-	cs.shape = sh
-	cs.position = Vector3(0, (wall_h + 0.4) * 0.5, 0)
-	body.add_child(cs)
+		if not String(mi.name).contains("_room"):
+			(mi as MeshInstance3D).material_overlay = Realism.grime_overlay()
+	if Interiors.has_room(id):
+		Interiors.shell_collision(body, id, width, depth, wall_h)
+		rooms.append(Interiors.furnish(level_root, id, body.transform, model, chapter != 4 and chapter != 5, 1.0 if chapter == 3 else 1.7))
+	else:
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = Vector3(width + 0.2, wall_h + 0.4, depth + 0.2)
+		cs.shape = sh
+		cs.position = Vector3(0, (wall_h + 0.4) * 0.5, 0)
+		body.add_child(cs)
 	if porch > 0.0:
 		_boardwalk_collision(body, width, depth, porch)
 	var anchor := model.find_child(id + "_sign", true, false) as Node3D
@@ -680,7 +713,7 @@ func _build_street_props() -> void:
 		cs.shape = box
 		cs.position = Vector3(0.0, box.size.y * 0.5, 0.0)
 		coach_body.add_child(cs)
-	for point in [Vector3(-18.0, 0.0, 2.0), Vector3(18.5, 0.0, -16.0), Vector3(9.0, 0.0, -9.0)]:
+	for point in ([Vector3(18.5, 0.0, -16.0)] if Winter.on() else [Vector3(18.5, 0.0, -16.0), Vector3(9.0, 0.0, -9.0)]):
 		var barrel := BARREL_SCENE.instantiate() as Node3D
 		barrel.name = "Poly Haven wine barrel"
 		barrel.position = point
@@ -691,62 +724,76 @@ func _build_street_surface_detail() -> void:
 	_add_hoofprint_trails()
 	_add_roadside_gravel()
 
+## Shod prints crossing the street: flat quads with a pressed horseshoe in the shader.
 func _add_hoofprint_trails() -> void:
-	var hoof_mesh := SphereMesh.new()
-	hoof_mesh.radius = 0.5
-	hoof_mesh.height = 0.32
-	hoof_mesh.radial_segments = 8
-	hoof_mesh.rings = 4
-	var hoof_material := _textured_material(
-		"dark_compacted_hoofprints",
-		RED_SAND_PBR,
-		Color(0.78, 0.68, 0.58),
-		Vector3(1.0, 1.0, 1.0),
-		1.0,
-		0.0,
-		true,
-		RED_SAND_NORMAL,
-		RED_SAND_ROUGHNESS,
-		RED_SAND_AO
-	)
-	hoof_material.vertex_color_use_as_albedo = true
-	hoof_material.normal_scale = 0.38
-	hoof_mesh.material = hoof_material
-	var placements: Array[Transform3D] = []
-	var colors: Array[Color] = []
-	var trail_centers := [-3.2, 3.0, -1.35, 1.55]
-	for trail_index in range(trail_centers.size()):
-		for step in range(19):
-			var base_z := 34.0 - float(step) * 1.27 + float(trail_index) * 3.35 + _rng.randf_range(-0.12, 0.12)
-			for side in [-1.0, 1.0]:
-				var x: float = trail_centers[trail_index] + sin(float(step) * 0.22 + float(trail_index)) * 0.20 + side * 0.18
-				var z: float = base_z + side * 0.12
-				var yaw := _rng.randf_range(-0.25, 0.25)
-				var stamp_scale := Vector3(_rng.randf_range(0.085, 0.12), 0.020, _rng.randf_range(0.12, 0.16))
-				var stamp_basis := Basis(Vector3.UP, yaw).scaled(stamp_scale)
-				placements.append(Transform3D(stamp_basis, Vector3(x, -0.0299, z)))
-				var shade := _rng.randf_range(0.78, 1.0)
-				colors.append(Color(shade, shade * _rng.randf_range(0.89, 0.98), shade * _rng.randf_range(0.80, 0.91), 1.0))
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = hoof_mesh
-	multimesh.instance_count = placements.size()
-	for index in range(placements.size()):
-		multimesh.set_instance_transform(index, placements[index])
-		multimesh.set_instance_color(index, colors[index])
-	var hoofprints := MultiMeshInstance3D.new()
-	hoofprints.name = "Crossing hoofprint trails"
-	hoofprints.multimesh = multimesh
-	hoofprints.custom_aabb = AABB(Vector3(-5.0, -0.06, -49.0), Vector3(10.0, 0.12, 89.0))
-	level_root.add_child(hoofprints)
+	var quad := PlaneMesh.new()
+	quad.size = Vector2(0.19, 0.21)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/hoofprint.gdshader")
+	mat.set_shader_parameter("snow", 1.0 if Winter.on() and chapter in [1, 3, 6] else 0.0)
+	mat.render_priority = 1
+	quad.material = mat
+	var places: Array[Transform3D] = []
+	for trail in 4:
+		var cx: float = [-3.2, 3.0, -1.35, 1.55][trail]
+		var heading := 1.0 if trail % 2 == 0 else -1.0
+		for step in 26:
+			for foot in 4:
+				# A walking horse all but registers: hind feet land just short of the fore.
+				var side := -1.0 if foot % 2 == 0 else 1.0
+				var z := 36.0 - float(step) * 1.55 - float(trail) * 2.1 - (0.78 if side > 0.0 else 0.0) - (0.17 if foot >= 2 else 0.0)
+				var x := cx + sin(z * 0.17 + float(trail)) * 0.45 + side * 0.13 + _rng.randf_range(-0.02, 0.02)
+				places.append(Transform3D(Basis(Vector3.UP, (0.0 if heading > 0.0 else PI) + _rng.randf_range(-0.16, 0.16)), Vector3(x, Realism.height_at(x, z) + 0.006, z)))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = quad
+	mm.instance_count = places.size()
+	for i in places.size():
+		mm.set_instance_transform(i, places[i])
+		mm.set_instance_custom_data(i, Color(_rng.randf_range(0.35, 1.0), 0, 0, 0))
+	var prints := MultiMeshInstance3D.new()
+	prints.name = "Crossing hoofprint trails"
+	prints.multimesh = mm
+	prints.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	prints.visibility_range_end = 45.0
+	level_root.add_child(prints)
+
+
+## A broken stone: a sphere cut back by random planes, so it has faces and edges like split rock.
+func _stone_mesh(seed_value: int, mat: Material) -> ArrayMesh:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_value
+	var cuts: Array[Plane] = []
+	for i in 9:
+		cuts.append(Plane(Vector3(r.randf_range(-1, 1), r.randf_range(-0.6, 1), r.randf_range(-1, 1)).normalized(), r.randf_range(0.28, 0.44)))
+	var src := SphereMesh.new()
+	src.radius = 0.5
+	src.height = 1.0
+	src.radial_segments = 14
+	src.rings = 8
+	var st := SurfaceTool.new()
+	st.create_from(src, 0)
+	var arr := st.commit_to_arrays()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		for c in cuts:
+			var over := c.distance_to(v[i])
+			if over > 0.0:
+				v[i] -= c.normal * over
+	arr[Mesh.ARRAY_VERTEX] = v
+	var out := SurfaceTool.new()
+	out.create_from_arrays(arr)
+	out.deindex()
+	out.generate_normals()
+	out.generate_tangents()
+	out.set_material(mat)
+	return out.commit()
+
 
 func _add_roadside_gravel() -> void:
-	var pebble_mesh := SphereMesh.new()
-	pebble_mesh.radius = 0.5
-	pebble_mesh.height = 0.28
-	pebble_mesh.radial_segments = 7
-	pebble_mesh.rings = 4
+	if Winter.on() and chapter in [1, 3, 6]:
+		return   # lying snow has covered it
 	var pebble_material := _textured_material(
 		"red_hollow_road_grit",
 		RED_SAND_PBR,
@@ -767,26 +814,50 @@ func _add_roadside_gravel() -> void:
 		var road_edge := _rng.randf() > 0.14
 		var x := side * (_rng.randf_range(4.0, 5.85) if road_edge else _rng.randf_range(1.6, 3.8))
 		var z := _rng.randf_range(-46.0, 38.0)
-		var pebble_scale := Vector3(_rng.randf_range(0.055, 0.15), _rng.randf_range(0.05, 0.085), _rng.randf_range(0.07, 0.17))
-		var pebble_y := -0.0275 + pebble_mesh.height * pebble_scale.y * 0.5
+		var pebble_scale := Vector3(_rng.randf_range(0.04, 0.13), _rng.randf_range(0.03, 0.09), _rng.randf_range(0.05, 0.14))
+		var pebble_y := Realism.height_at(x, z) + pebble_scale.y * 0.16
 		var pebble_basis := Basis(Vector3.UP, _rng.randf_range(-PI, PI)).scaled(pebble_scale)
 		transforms.append(Transform3D(pebble_basis, Vector3(x, pebble_y, z)))
 		var variation := _rng.randf_range(0.70, 1.0)
 		colors.append(Color(variation, variation * _rng.randf_range(0.92, 1.0), variation * _rng.randf_range(0.82, 0.96), 1.0))
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = pebble_mesh
-	multimesh.instance_count = transforms.size()
-	for index in range(transforms.size()):
-		multimesh.set_instance_transform(index, transforms[index])
-		multimesh.set_instance_color(index, colors[index])
-	var gravel := MultiMeshInstance3D.new()
-	gravel.name = "Scattered road shale and grit"
-	gravel.multimesh = multimesh
-	gravel.material_override = pebble_material
-	gravel.custom_aabb = AABB(Vector3(-7.0, -0.06, -49.0), Vector3(14.0, 0.18, 89.0))
-	level_root.add_child(gravel)
+	for kind in 4:
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.use_colors = true
+		multimesh.mesh = _stone_mesh(40 + kind, pebble_material)
+		var mine := range(kind, transforms.size(), 4)
+		multimesh.instance_count = mine.size()
+		for i in mine.size():
+			multimesh.set_instance_transform(i, transforms[mine[i]])
+			multimesh.set_instance_color(i, colors[mine[i]])
+		var gravel := MultiMeshInstance3D.new()
+		gravel.name = "Scattered road shale and grit %d" % kind
+		gravel.multimesh = multimesh
+		gravel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gravel.visibility_range_end = 60.0
+		level_root.add_child(gravel)
+
+
+## Wren's bitters, left where someone might have dropped them. Few enough to be worth finding.
+const TONIC_SPOTS := {
+	1: [Vector3(-6.6, 0.0, 2.5), Vector3(6.8, 0.0, -18.0)],
+	2: [Vector3(3.6, 0.0, 2.0), Vector3(-3.6, 0.0, -9.5)],
+	3: [Vector3(6.6, 0.0, 5.0), Vector3(-6.8, 0.0, -14.0), Vector3(2.0, 0.0, -29.0)],
+	4: [Vector3(-6.6, 0.0, -3.0), Vector3(6.4, 0.0, -20.0)],
+	5: [Vector3(6.4, 0.0, -8.0), Vector3(-6.4, 0.0, 6.0)],
+	6: [Vector3(-6.6, 0.0, -10.0), Vector3(6.6, 0.0, 2.0), Vector3(2.6, 0.0, -26.0)],
+	7: [Vector3(-1.2, 0.0, 61.6), Vector3(0.9, 0.0, 28.6), Vector3(-1.2, 0.0, -4.4), Vector3(1.2, 0.0, -21.4)],
+}
+
+
+func _place_tonics() -> void:
+	await get_tree().physics_frame
+	for at in TONIC_SPOTS.get(chapter, []):
+		Pickup.drop(self, "tonic", _ground_at(at), 1, true)
+	for r in rooms:
+		for f in Interiors.FINDS[r.id]:
+			Pickup.drop(self, f[0], r.to_global(f[2]), f[1], true)
+
 
 func _build_ammo_caches() -> void:
 	for i in range(ammo_cache_positions.size()):
@@ -1146,11 +1217,11 @@ func _add_ambient_dust(dust_name: String, tint: Color, extents: Vector3, particl
 	dust_material.albedo_color = Color(1.0, 1.0, 1.0, 0.72)
 	dust_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dust_material.roughness = 1.0
-	var mote := SphereMesh.new()
-	mote.radius = 0.022
-	mote.height = 0.044
-	mote.radial_segments = 6
-	mote.rings = 3
+	dust_material.albedo_texture = Vfx.soft_tex()
+	dust_material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	dust_material.vertex_color_use_as_albedo = true
+	var mote := QuadMesh.new()
+	mote.size = Vector2(0.028, 0.028)
 	mote.material = dust_material
 	var particles := GPUParticles3D.new()
 	particles.name = dust_name
@@ -1261,11 +1332,11 @@ func _build_mara_cage() -> void:
 	level_root.add_child(mara_actor)
 	# Rigged Mara (".Fuse Woman 1", CC BY, Leonardo Carvalho), standing on the gunslinger's
 	# idle retargeted onto her Mixamo skeleton, dusty after three days below ground.
-	var mara_model := ActorRig.load_character("mara/scene.gltf", 1.66)
+	var mara_model := ActorRig.load_character(MARA, 1.66)
 	mara_model.name = "Mara (rigged)"
 	mara_model.position = Vector3(0.0, 0.0, -0.24)
 	mara_actor.add_child(mara_model)
-	if ActorRig.retarget_cached("res://assets/anim/ual1.glb", "Idle", mara_model, "mara/scene.gltf", "idle") or ActorRig.retarget_cached("gunnar_gunslinger.glb", "03-handonholster", mara_model, "mara/scene.gltf", "idle"):
+	if ActorRig.retarget_cached("res://assets/anim/ual1.glb", "Idle", mara_model, MARA, "idle") or ActorRig.retarget_cached("gunnar_gunslinger.glb", "03-handonholster", mara_model, MARA, "idle"):
 		var ap := ActorRig.player_of(mara_model)
 		ap.play("idle")
 		ap.seek(4.0, true)
@@ -1348,12 +1419,54 @@ var objective_text := ""
 var _last_clip := 6
 var _reveal_running := false
 
+var _warm_scenes: Array = []
+
+## Shows every foe and effect this chapter can bring to the still-black screen for a few frames, so
+## their models, textures and shaders are ready and the first wave never freezes the game.
+func _warm_the_dead() -> void:
+	var kinds := [["husk", ENEMY_SCRIPT.DROVER], ["husk", ENEMY_SCRIPT.OUTLAW], ["husk", ENEMY_SCRIPT.MINER]]
+	if chapter >= 4:
+		kinds.append(["choir", ""])
+	var cam := player.camera as Camera3D
+	cam.make_current()
+	var stand := []
+	for i in kinds.size():
+		var e = ENEMY_SCRIPT.new()
+		e.set("archetype", kinds[i][0])
+		if kinds[i][1] != "":
+			e.set("husk_model", kinds[i][1])
+			var path: String = kinds[i][1]
+			_warm_scenes.append(load(path if path.begins_with("res://") else ActorRig.SK + path))
+		else:
+			_warm_scenes.append(load(ENEMY_SCRIPT.ACTORS + "choir.glb"))
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+		add_child(e)
+		e.remove_from_group("enemy")
+		e.global_position = cam.global_transform * Vector3((i - 1.5) * 1.1, -1.6, -4.0)
+		stand.append(e)
+	var fx := cam.global_transform * Vector3(0, -0.6, -3.0)
+	Vfx.ash_burst(self, fx, 0.4)
+	for f in 3:
+		await RenderingServer.frame_post_draw
+	if chapter == 7:
+		await ch7.warm()
+	elif (chapter == 3 or chapter == 6) and Frontier.enabled:
+		ghost_train = GhostTrain.new()
+		add_child(ghost_train)
+		ghost_train.setup(self)
+	for e in stand:
+		e.queue_free()
+	await get_tree().process_frame
+
+
 func _begin_chapter() -> void:
 	player.set_active(false)
 	marshal.set_active(false)
 	hud.visible = false
 	Settings.apply_environment(world_environment.environment)
 	await get_tree().process_frame
+	await _warm_the_dead()
+	await Game.lift_loader()
 	var handed_off := false
 	var intro_had_card := false
 	if Game.play_intro:
@@ -1371,6 +1484,8 @@ func _begin_chapter() -> void:
 				_stage_choir_intro(d)
 			elif intro == "confession_intro":
 				ch6.stage_intro(d)
+			elif intro == "number_nine_intro":
+				ch7.stage_intro(d)
 			else:
 				_stage_descent(d)
 			d.hand_off_to(player.camera, 2.0)
@@ -1389,9 +1504,10 @@ func _start_game(show_card := true) -> void:
 	var info := Game.chapter_info(chapter)
 	hud.visible = true
 	hud.set_location("%s  ·  %s" % [info.name, info.place])
-	if show_card:
+	var resuming := not Game.play_intro and int(Game.checkpoint.get("chapter", 0)) == chapter
+	if show_card and not resuming:
 		hud.show_title_card(info.name, info.title)
-	if chapter == 2:
+	if chapter == 2 and not resuming:
 		get_tree().create_timer(6.0).timeout.connect(func(): eli_says("eli_mara_call", true))
 	if chapter == 1:
 		_set_objective("Defeat the Cinder Marshal", false)
@@ -1403,22 +1519,51 @@ func _start_game(show_card := true) -> void:
 		_set_objective(ch5.objective_text(), false)
 		_set_music_track(CINDER_REST_MUSIC_PATH, MINE_MUSIC_PATH)
 		_set_ambience_track(MINE_AMBIENCE_PATH)
-		get_tree().create_timer(4.0).timeout.connect(func(): ch5._say("mara_choir_start", "Mara: I'll stay in the chapel's shadow. Their book, their roll, their fork case. Don't let them see you.", 0.0))
+		if not resuming: get_tree().create_timer(4.0).timeout.connect(func(): ch5._say("mara_choir_start", "Mara: I'll stay in the chapel's shadow. Their book, their roll, their fork case. Don't let them see you.", 0.0))
 	elif chapter == 6:
 		_set_objective(ch6.objective_text(), false)
 		_set_music_track(CONFESSION_MUSIC_PATH, TOWN_MUSIC_PATH)
-		get_tree().create_timer(3.5).timeout.connect(func(): ch6._say("mara_conf_start", "Mara: He's waiting for us, Eli. Look at him. He knew we'd come up those stairs.", 0.0))
+		if not resuming: get_tree().create_timer(3.5).timeout.connect(func(): ch6._say("mara_conf_start", "Mara: He's waiting for us, Eli. Look at him. He knew we'd come up those stairs.", 0.0))
+	elif chapter == 7:
+		_set_objective(ch7.objective_text(), false)
+		_set_music_track(NUMBER_NINE_MUSIC_PATH, TOWN_MUSIC_PATH)
+		_set_ambience_track(TOWN_AMBIENCE_PATH)
 	elif chapter == 4:
 		_set_objective(ch4.objective_text(), false)
 		_set_music_track(CINDER_REST_MUSIC_PATH, MINE_MUSIC_PATH)
 		_set_ambience_track(MINE_AMBIENCE_PATH)
-		get_tree().create_timer(5.0).timeout.connect(func(): ch4._say("mara_rest_start", "Mara: Go on. I'll map it from here. Read me anything with writing on it.", 0.0))
+		if not resuming: get_tree().create_timer(5.0).timeout.connect(func(): ch4._say("mara_rest_start", "Mara: Go on. I'll map it from here. Read me anything with writing on it.", 0.0))
 	else:
 		_set_objective("Find Mara at the lift cage. The Foreman guards the way.", false)
 		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
 	player.set_active(true)
-	_spawn_husks()
+	var cp: Dictionary = Game.checkpoint
+	var resume := not Game.play_intro and int(cp.get("chapter", 0)) == chapter
+	if not resume or String(cp.stage).begins_with("prep") or String(cp.stage).begins_with("read"):
+		_spawn_husks()
+	if resume:
+		Checkpoint.restore(self, cp)
+		_cp_stage = cp.stage
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+var _cp_stage := ""
+var _cp_t := 0.0
+
+
+## Saves whenever Eli finishes something, but never while he is in the air or badly placed to wake up.
+func _update_checkpoint(delta: float) -> void:
+	_cp_t -= delta
+	if _cp_t > 0.0:
+		return
+	_cp_t = 0.5
+	var st := Checkpoint.stage(self)
+	if st == _cp_stage or st in ["", "-"] or player.health <= 0 or player.mount != null or not player.is_on_floor():
+		return
+	_cp_stage = st
+	Game.checkpoint = Checkpoint.snapshot(self, st)
+	Game.save_progress(chapter)
+	hud.show_checkpoint()
 
 func _set_objective(text_value: String, announce: bool = true) -> void:
 	objective_text = text_value
@@ -1504,11 +1649,58 @@ func _set_pause_audio(paused_now: bool) -> void:
 			AudioServer.set_bus_effect_enabled(idx, 0, paused_now)
 	_pause_duck_db = -6.0 if paused_now else 0.0
 
-func _on_enemy_hit_confirmed(killed: bool) -> void:
+func _on_enemy_hit_confirmed(killed: bool, head := false) -> void:
 	if game_started:
-		hud.hit_marker(killed)
+		hud.hit_marker(killed, head)
+		if head:
+			player._play_sfx("headshot", 0.94, 1.06)
+		if killed:
+			_drop_loot()
+		if killed or head:
+			Game.hit_stop(0.07 if killed and head else 0.04)
 		if killed and randf() < 0.3:
 			eli_says("eli_kill_%d" % (randi() % 2))
+
+## The dead carry what they died with. They give more when Eli is nearly out, and a tonic now and
+## then when he is hurt, so a fight can be survived but never coasted through.
+func _drop_loot() -> void:
+	var from: Node3D = null
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(e) and e.dead and not e.has_meta("looted"):
+			e.set_meta("looted", true)
+			from = e
+	if from == null:
+		return
+	var total: int = player.clip_ammo + player.reserve_ammo
+	var ammo_odds := 0.95 if total <= 6 else (0.6 if total <= 16 else 0.22)
+	if _rng.randf() < ammo_odds:
+		Pickup.drop(self, "cartridges", _ground_at(from.global_position), 6 if total <= 6 else 4)
+	elif player.health < 45 and player.tonics == 0 and _rng.randf() < 0.45:
+		Pickup.drop(self, "tonic", _ground_at(from.global_position), 1)
+
+
+## In a boss fight Eli is never left with nothing: once he has been dry a few seconds with no
+## cartridges lying about, a box turns up within reach. Six rounds, so it stays a fight.
+var _dry := 0.0
+
+func _last_belt(delta: float, boss_up: bool) -> void:
+	if not boss_up or player.clip_ammo + player.reserve_ammo > 0:
+		_dry = 0.0
+		return
+	_dry += delta
+	if _dry < 3.0:
+		return
+	_dry = -9.0
+	for n in get_children():
+		if n is Pickup and n.kind == "cartridges" and n.global_position.distance_to(player.global_position) < 25.0:
+			return
+	var away: Vector3 = (player.global_position - marshal.global_position) * Vector3(1, 0, 1)
+	var at := player.global_position + (away.normalized() if away.length() > 0.5 else Vector3.BACK) * 4.0
+	var map: RID = player.get_world_3d().navigation_map
+	at = NavigationServer3D.map_get_closest_point(map, at)
+	Pickup.drop(self, "cartridges", _ground_at(at), 6)
+	hud.show_message("Cartridges, spilled in the dirt behind you.", 2.5)
+
 
 ## Eli's own voice, in his head: one line at a time, never chattering.
 func eli_says(line: String, force := false) -> void:
@@ -1559,6 +1751,12 @@ func _update_hud_compass() -> void:
 		wp = ch3.active_waypoint()
 	elif chapter == 6 and ch6:
 		wp = ch6.active_waypoint()
+	elif chapter == 7 and ch7:
+		wp = ch7.active_waypoint()
+	if winter and not bool(wp.active):
+		var w := winter.waypoint()
+		if not w.is_empty():
+			wp = w
 	hud.set_waypoint(bool(wp.active), wp.pos, String(wp.label))
 	jp.waypoint_active = bool(wp.active)
 	jp.waypoint_pos = wp.pos
@@ -1585,8 +1783,10 @@ func _process(_delta: float) -> void:
 	if player.health <= 0:
 		_on_player_died()
 		return
+	_update_checkpoint(_delta)
 	var boss_visible: bool = bool(marshal.get("active")) and not bool(marshal.get("dead"))
-	hud.set_boss(boss_visible, current_boss_title, float(marshal.get("health")), {1: 120.0, 2: 180.0, 3: 240.0, 4: 260.0, 5: 300.0, 6: 320.0}.get(chapter, 120.0))
+	_last_belt(_delta, boss_visible)
+	hud.set_boss(boss_visible, current_boss_title, float(marshal.get("health")), float(marshal.get("max_health")))
 	hud.set_reloading(player.reloading)
 	if chapter == 3:
 		_chapter3_prompt()
@@ -1602,6 +1802,10 @@ func _process(_delta: float) -> void:
 	if chapter == 6:
 		ch6.process(_delta)
 		_chapter6_prompt()
+		return
+	if chapter == 7:
+		ch7.process(_delta)
+		_chapter7_prompt()
 		return
 	var prompt := ""
 	var key := ""
@@ -1663,9 +1867,11 @@ const GUNSMITH_BENCH := Vector3(23.0, 0.0, -22.6)
 func _discovery_prompt(key: String, prompt: String) -> void:
 	if horse and player.mount:
 		if prompt == "" or key == "Q":
-			key = "E"
-			prompt = "Dismount"
-			if Input.is_action_just_pressed("interact") and absf(horse.speed) < 4.0:
+			# Only offered once he has slowed enough to step down; at a gallop it would sit over his neck.
+			var slow: bool = absf(horse.speed) < 4.0
+			key = "E" if slow else ""
+			prompt = "Dismount" if slow else ""
+			if Input.is_action_just_pressed("interact") and slow:
 				player.set_mount(null)
 				player.global_position = horse.dismount()
 	elif prompt == "" and horse and horse.can_mount(player.global_position):
@@ -1674,6 +1880,13 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 		if Input.is_action_just_pressed("interact"):
 			horse.mount(player)
 			player.set_mount(horse)
+			player.rotation.y = horse.rotation.y   # settle into the saddle facing his ears
+	elif prompt == "" and winter and winter.focus != "":
+		var wpr := winter.prompt()
+		key = wpr[0]
+		prompt = wpr[1]
+		if Input.is_action_just_pressed("interact"):
+			winter.interact()
 	elif prompt == "" and spirits and spirits.prompt()[1] != "":
 		var spp := spirits.prompt()
 		key = spp[0]
@@ -1697,6 +1910,13 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 		prompt = dp[1]
 		if prompt != "" and Input.is_action_just_pressed("interact"):
 			discovery.interact()
+	if prompt == "" and player.mount == null:
+		for r in rooms:
+			if r.at_piano(player):
+				key = "E"
+				prompt = "Try the piano"
+				if Input.is_action_just_pressed("interact"):
+					r.play_piano()
 	hud.set_prompt(key, prompt)
 
 # ------------------------------------------------------------------ Chapter III
@@ -1718,6 +1938,7 @@ func _setup_chapter3() -> void:
 	marshal.global_position = _ground_at(Chapter3.UNDERTAKER_POS)
 	marshal.setup(player)
 	marshal.died.connect(_on_marshal_died)
+	marshal.bled.connect(_on_boss_bled)
 	marshal.summon_requested.connect(ch3.summon_from_graves)
 	marshal.set_active(false)
 	_face(marshal, bell_position)
@@ -1784,6 +2005,7 @@ func _setup_chapter4() -> void:
 	marshal.global_position = _ground_at(Chapter4.DEACON_POS)
 	marshal.setup(player)
 	marshal.died.connect(_on_marshal_died)
+	marshal.bled.connect(_on_boss_bled)
 	marshal.summon_requested.connect(ch4.summon_choir)
 	marshal.set_active(false)
 	marshal.visible = false
@@ -1799,8 +2021,10 @@ func _make_enemy(kind: String, at: Vector3, i: int) -> Node3D:
 	var e = ENEMY_SCRIPT.new()
 	e.name = "%s%d" % [kind.capitalize(), i]
 	e.set("archetype", kind)
+	if kind == "choir" and i % 3 == 1 and chapter != 5:
+		e.set("variant", "thrower")
 	add_child(e)
-	e.global_position = at
+	e.global_position = _ground_at(Nav.reach(get_world_3d(), at, player.global_position))
 	e.setup(player)
 	e.set_active(false)
 	husks.append(e)
@@ -1934,6 +2158,7 @@ func _setup_chapter5() -> void:
 	marshal.global_position = _ground_at(Chapter5.FRAME_SPOT + Vector3(0, 0, -2.5))
 	marshal.setup(player)
 	marshal.died.connect(_on_marshal_died)
+	marshal.bled.connect(_on_boss_bled)
 	marshal.summon_requested.connect(ch5.summon_dead)
 	marshal.set_active(false)
 	_face(marshal, Chapter5.FRAME_SPOT + Vector3(0, 0, 10))
@@ -2092,9 +2317,9 @@ func _spawn_street_mara(at: Vector3, face: Vector3, anim := "Idle_Talking") -> N
 	root.name = "Mara (street)"
 	level_root.add_child(root)
 	root.global_position = _ground_at(at)
-	var model := ActorRig.load_character("mara/scene.gltf", 1.66)
+	var model := ActorRig.load_character(MARA, 1.66)
 	root.add_child(model)
-	if ActorRig.retarget_cached("res://assets/anim/ual1.glb", anim, model, "mara/scene.gltf", "talk"):
+	if ActorRig.retarget_cached("res://assets/anim/ual1.glb", anim, model, MARA, "talk"):
 		var ap := ActorRig.player_of(model)
 		ap.get_animation("talk").loop_mode = Animation.LOOP_LINEAR
 		ap.play("talk")
@@ -2239,14 +2464,18 @@ func _take_ammo(index: int) -> void:
 	if ammo_cache_taken[index]:
 		return
 	play_sfx_at(AMMO_PICKUP_SFX, ammo_cache_positions[index] + Vector3(0, 1, 0), -2.0)
-	ammo_cache_taken[index] = true
 	player.add_reserve(12)
+	_hide_ammo(index)
+	hud.show_message("Twelve rounds recovered.", 2.0)
+
+
+func _hide_ammo(index: int) -> void:
+	ammo_cache_taken[index] = true
 	var cache := level_root.get_node_or_null("Ammo cache %d" % (index + 1))
 	if cache:
 		cache.visible = false
 		cache.set_collision_layer_value(1, false)
 		cache.set_collision_mask_value(1, false)
-	hud.show_message("Twelve rounds recovered.", 2.0)
 
 func _end_play() -> void:
 	game_started = false
@@ -2314,16 +2543,23 @@ func _spawn_husks() -> void:
 
 
 func _make_husk(pt: Vector3, i: int) -> Node3D:
-	var models := ["creepy_villager.glb", "western_cowboy_rigged.glb"]
+	var models := [ENEMY_SCRIPT.DROVER, ENEMY_SCRIPT.MINER, ENEMY_SCRIPT.OUTLAW]
 	var e = ENEMY_SCRIPT.new()
 	e.name = "Husk%d" % i
 	e.set("archetype", "husk")
 	e.set("husk_model", models[i % models.size()])
+	# The opening street is all shamblers; after that some run and some remember how to shoot.
+	if chapter != 1 or i >= 40:
+		e.set("variant", "gunhand" if i % 4 == 3 else ("runner" if i % 5 == 2 else ""))
+		if i % 4 == 3:
+			e.set("husk_model", ENEMY_SCRIPT.OUTLAW)
 	add_child(e)
-	e.global_position = _ground_at(pt)
+	e.global_position = _ground_at(Nav.reach(get_world_3d(), pt, player.global_position))
 	e.rotation.y = randf() * TAU
 	e.setup(player)
 	e.set_active(false)
+	if chapter == 7:
+		e.collision_mask |= 2
 	husks.append(e)
 	return e
 
@@ -2558,6 +2794,8 @@ func _spawn_siege_wave(n: int) -> void:
 var _pack_calm := 0.0
 ## Outside boss fights and the siege, a pack of hunting husks gets its own fight music.
 func _update_pack_music(delta: float) -> void:
+	if winter and winter.singing:
+		return
 	if combat_music_started or (siege_state >= 1 and siege_state < SIEGE_DONE):
 		return
 	_pack_tick += delta
@@ -2571,7 +2809,7 @@ func _update_pack_music(delta: float) -> void:
 			hunting += 1
 	if side_jobs:
 		hunting += side_jobs.live_hunting(player.global_position)
-	var explore := TOWN_MUSIC_PATH if chapter == 1 or chapter == 3 else (CONFESSION_MUSIC_PATH if chapter == 6 else (CINDER_REST_MUSIC_PATH if chapter == 4 or chapter == 5 else MINE_MUSIC_PATH))
+	var explore := NUMBER_NINE_MUSIC_PATH if chapter == 7 else TOWN_MUSIC_PATH if chapter == 1 or chapter == 3 else (CONFESSION_MUSIC_PATH if chapter == 6 else (CINDER_REST_MUSIC_PATH if chapter == 4 or chapter == 5 else MINE_MUSIC_PATH))
 	if hunting >= 2:
 		_pack_calm = 0.0
 		_set_music_track(HUSK_COMBAT_MUSIC_PATH, explore)
@@ -2979,6 +3217,7 @@ func _setup_mine() -> void:
 	marshal.global_position = Vector3(0.0, 0.0, -15.0)
 	marshal.setup(player)
 	marshal.died.connect(_on_marshal_died)
+	marshal.bled.connect(_on_boss_bled)
 	marshal.set_active(false)
 	player.global_position = Vector3(0.0, 0.0, 18.0)
 	player.reset_view()
@@ -3001,6 +3240,12 @@ func _rescue_mara() -> void:
 	Game.busy = false
 	Game.start_chapter(3, true)
 
+## Long fights stay fair: each third of a boss's strength knocks a few cartridges loose.
+func _on_boss_bled(at: Vector3) -> void:
+	var side := (player.global_position - at).normalized().rotated(Vector3.UP, 1.2) * 2.4
+	Pickup.drop(self, "cartridges", _ground_at(Nav.snap(get_world_3d(), at + Vector3(side.x, 0.0, side.z))), 6)
+	hud.show_message("Cartridges shake loose from his coat.", 2.6)
+
 func _on_marshal_died() -> void:
 	combat_music_started = false
 	if chapter == 1:
@@ -3015,6 +3260,8 @@ func _on_marshal_died() -> void:
 		ch5.cantor_down()
 	elif chapter == 6:
 		ch6.precentor_down()
+	elif chapter == 7:
+		ch7.conductor_down()
 	elif chapter == 3:
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_objective(ch3.objective_text())
@@ -3055,13 +3302,14 @@ func _on_player_died() -> void:
 	var death := PAUSE_SCRIPT.new()
 	death.mode = "death"
 	death.chapter = chapter
-	death.death_title = {1: "Dust takes the living", 2: "The mine claims you", 3: "The lamps go out", 4: "The Choir sings you down", 5: "Out of time", 6: "The hymn takes Red Hollow"}.get(chapter, "")
+	death.death_title = {1: "Dust takes the living", 2: "The mine claims you", 3: "The lamps go out", 4: "The Choir sings you down", 5: "Out of time", 6: "The hymn takes Red Hollow", 7: "Number Nine runs on"}.get(chapter, "")
 	death.death_text = {1: "The Cinder Marshal's shadow crosses your last view of Red Hollow. The Ash Bell keeps ringing.",
 		2: "The Bell-Wraith's lamp goes dark. Somewhere beyond the cage, Mara calls your name.",
 		3: "Up on Boot Hill a spade keeps working. In the telegraph office, fourteen people wait for a light that doesn't come.",
 		4: "Ash settles on your coat like it settled on everyone else in Cinder Rest. At the foot of the stair, Mara's lantern waits.",
 		5: "The hymn goes on without you. Somewhere in the dark, a fork of bell metal keeps the time.",
-		6: "The arc lamps hiss in the empty street. On the chapel steps, the Choir sings over their old brother."}.get(chapter, "")
+		6: "The arc lamps hiss in the empty street. On the chapel steps, the Choir sings over their old brother.",
+		7: "The trestle at Coffin Creek lets go, as it does every night. In the telegraph office, Wren counts the cars going past the window."}.get(chapter, "")
 	canvas.add_child(death)
 
 func _add_sign(text_value: String, pos: Vector3, font_size: int, color: Color) -> Label3D:
@@ -3287,6 +3535,7 @@ func _setup_chapter6() -> void:
 	marshal.global_position = _ground_at(Chapter6.PRECENTOR_POS)
 	marshal.setup(player)
 	marshal.died.connect(_on_marshal_died)
+	marshal.bled.connect(_on_boss_bled)
 	marshal.summon_requested.connect(ch6.summon_choir)
 	marshal.set_active(false)
 	marshal.visible = false
@@ -3456,3 +3705,71 @@ func _finish_chapter6() -> void:
 		Game.start_chapter(7, true)
 	else:
 		Game.goto_main_menu()
+
+
+# ------------------------------------------------------------------ Chapter VII: Number Nine
+
+var ch7: Chapter7
+var ghost_train: GhostTrain
+
+
+func _setup_chapter7() -> void:
+	if marshal:
+		remove_child(marshal)
+		marshal.free()
+	current_boss_title = "AMBROSE VAIL, CONDUCTOR OF NUMBER NINE"
+	level_root = Node3D.new()
+	level_root.name = "Number Nine level"
+	add_child(level_root)
+	ammo_cache_positions = [Vector3(1.15, 0.0, 57.0), Vector3(1.2, 0.0, 24.6), Vector3(1.2, 0.0, 0.9), Vector3(-1.25, 0.0, -20.6), Vector3(1.25, 0.0, -36.9)]
+	ammo_cache_taken.clear()
+	for _i in ammo_cache_positions.size():
+		ammo_cache_taken.append(false)
+	_build_ammo_caches()
+	player.collision_mask |= 2
+	player.set_snow(true)
+	player.global_position = Chapter7.START
+	player.rotation.y = PI
+	player.reset_view()
+	player.rotation.y = PI
+	ch7 = Chapter7.new()
+	add_child(ch7)
+	ch7.setup(self)
+	marshal = ENEMY_SCRIPT.new()
+	marshal.name = "Conductor"
+	marshal.set("archetype", "conductor")
+	add_child(marshal)
+	marshal.global_position = Chapter7.VAIL_AT
+	marshal.setup(player)
+	marshal.collision_mask |= 2
+	marshal.died.connect(_on_marshal_died)
+	marshal.bled.connect(_on_boss_bled)
+	marshal.summon_requested.connect(ch7.summoned)
+	marshal.cord_pulled.connect(ch7.cord_pulled)
+	marshal.set_active(false)
+	marshal.visible = false
+	boss_revealed = true
+
+
+func _chapter7_prompt() -> void:
+	var key := ""
+	var prompt := ""
+	var spot := ch7.spot(player.global_position)
+	var cache_near := -1
+	for i in range(ammo_cache_positions.size()):
+		if not ammo_cache_taken[i] and player.global_position.distance_to(ammo_cache_positions[i]) < 2.0:
+			cache_near = i
+	if not spot.is_empty():
+		key = "E"
+		prompt = spot.text
+		if Input.is_action_just_pressed("interact"):
+			(spot.do as Callable).call()
+	elif cache_near >= 0:
+		key = "E"
+		prompt = "Take ammunition"
+		if Input.is_action_just_pressed("interact"):
+			_take_ammo(cache_near)
+	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
+		key = "Q"
+		prompt = "Pistol-whip his swing aside"
+	_discovery_prompt(key, prompt)

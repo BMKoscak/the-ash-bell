@@ -75,7 +75,7 @@ func _entomb_light() -> void:
 	env.background_color = Color(0.01, 0.008, 0.007)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.40, 0.41, 0.44)
-	env.ambient_light_energy = 0.3
+	env.ambient_light_energy = 0.16
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.sdfgi_enabled = false
 	env.tonemap_exposure = 0.95
@@ -92,19 +92,35 @@ func _entomb_light() -> void:
 	env.glow_enabled = true
 	env.glow_intensity = 0.9
 	env.glow_bloom = 0.08
+	# A cold breath of light from the fissure overhead, so walls, posts and roofs keep their shape.
 	if main.sun_light:
-		main.sun_light.visible = false
+		main.sun_light.visible = true
+		main.sun_light.light_color = Color(0.62, 0.68, 0.80)
+		main.sun_light.light_energy = 0.26
+		main.sun_light.light_volumetric_fog_energy = 0.5
+		main.sun_light.rotation_degrees = Vector3(-52.0, 38.0, 0.0)
+		main.sun_light.shadow_enabled = true
 	# Eli's lantern: the one warm light he carries through the whole town.
 	var lamp := OmniLight3D.new()
 	lamp.name = "Eli's lantern"
 	lamp.light_color = Color(1.0, 0.68, 0.4)
-	lamp.light_energy = 1.35
+	lamp.light_energy = 1.15
+	lamp.light_cull_mask = 0xFFFFF & ~HeroRevolver.VIEW_LAYER   # it hangs a hand from his glove and would burn it white
 	lamp.omni_range = 12.0
 	lamp.omni_attenuation = 1.3
 	lamp.shadow_enabled = true
 	lamp.light_volumetric_fog_energy = 0.15
 	lamp.position = Vector3(-0.45, 1.35, -0.2)
 	main.player.add_child(lamp)
+	var hand := OmniLight3D.new()
+	hand.name = "Lantern on the hands"
+	hand.light_color = Color(1.0, 0.66, 0.38)
+	hand.light_energy = 0.32
+	hand.omni_range = 3.0
+	hand.light_cull_mask = HeroRevolver.VIEW_LAYER
+	hand.light_volumetric_fog_energy = 0.0
+	hand.position = Vector3(-0.7, 2.1, 0.1)
+	main.player.add_child(hand)
 
 
 func _ash_everything() -> void:
@@ -142,15 +158,14 @@ func _ash_everything() -> void:
 			c.queue_free()
 	var terrain := main.level_root.get_node_or_null("DesertTerrain") as MeshInstance3D
 	if terrain:
-		var g := StandardMaterial3D.new()
-		g.albedo_texture = load("res://assets/textures/pbr/gravelly_sand/diff.jpg")
-		g.albedo_color = Color(0.42, 0.40, 0.38)
-		g.normal_enabled = true
-		g.normal_texture = load("res://assets/textures/pbr/gravelly_sand/nor.jpg")
-		g.roughness = 1.0
-		g.uv1_triplanar = true
-		g.uv1_world_triplanar = true
-		g.uv1_scale = Vector3.ONE * 0.4
+		var g := ShaderMaterial.new()
+		g.shader = preload("res://shaders/ash_ground.gdshader")
+		g.set_shader_parameter("ash_noise", tex)
+		g.set_shader_parameter("grit_albedo", load("res://assets/textures/pbr/gravelly_sand/diff.jpg"))
+		g.set_shader_parameter("grit_normal", load("res://assets/textures/pbr/gravelly_sand/nor.jpg"))
+		g.set_shader_parameter("rubble_albedo", load("res://assets/textures/pbr/rocks_ground_05/diff.jpg"))
+		g.set_shader_parameter("rubble_normal", load("res://assets/textures/pbr/rocks_ground_05/nor.jpg"))
+		terrain.material_overlay = null
 		terrain.material_override = g
 
 
@@ -347,7 +362,8 @@ func _build_candles() -> void:
 		l.light_energy = 0.0
 		l.omni_range = 5.0
 		l.shadow_enabled = i % 2 == 0 and int(Settings.data.get("quality", 2)) >= 1
-		l.position = Vector3(0, 0.45, 0)
+		l.omni_attenuation = 0.7   # six of them against one clapboard wall: spread, not scorch
+		l.position = Vector3(0, 0.6, 0)
 		root.add_child(l)
 		_candle_lights.append(l)
 		# Mix in scanned brass & wooden candleholders beside the clusters.
@@ -430,7 +446,7 @@ func process(delta: float) -> void:
 			g.modulate.a = 0.55 + 0.35 * sin(_t * 2.4 + hash(id) % 7)
 	for i in _candle_lights.size():
 		if _candle_lights[i].light_energy > 0.0:
-			_candle_lights[i].light_energy = 0.5 + 0.1 * sin(_t * 9.0 + i * 1.7) + 0.05 * sin(_t * 23.0 + i)
+			_candle_lights[i].light_energy = 0.15 + 0.03 * sin(_t * 9.0 + i * 1.7) + 0.015 * sin(_t * 23.0 + i)
 	if stage == 1 and wave_index >= 0 and wave_alive() == 0:
 		if wave_index + 1 < WAVES.size():
 			_start_wave(wave_index + 1)
@@ -474,6 +490,21 @@ func read_marker(mk: Dictionary) -> void:
 			_candles_light())
 
 
+## Checkpoint helpers: a marker already read, and the candles already burning.
+func forget_marker(id: String) -> void:
+	read[id] = true
+	if _markers.has(id):
+		_markers[id].queue_free()
+		_markers.erase(id)
+
+
+func candles_now() -> void:
+	for l in _candle_lights:
+		l.light_energy = 0.15
+	for f in _candle_flames:
+		f.visible = true
+
+
 ## The town has been read: every candle at the chapel door catches at once, and the Choir comes.
 func _candles_light() -> void:
 	stage = 1
@@ -481,7 +512,7 @@ func _candles_light() -> void:
 	main.play_sfx_at(load("res://audio/sfx/bell_toll.wav"), CHAPEL_DOOR + Vector3(0, 4, 0), -6.0, 0.7, 30.0)
 	var tw := create_tween().set_parallel(true)
 	for l in _candle_lights:
-		tw.tween_property(l, "light_energy", 0.5, 1.6)
+		tw.tween_property(l, "light_energy", 0.15, 1.6)
 	for f in _candle_flames:
 		f.visible = true
 	_say("mara_rest_candles", "Mara: Eli. Somebody lit those. Somebody's down here with us.", 2.4)

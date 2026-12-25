@@ -8,6 +8,10 @@ const SITES := "res://assets/models/frontier/frontier_sites.glb"
 const BOOT_HILL := "res://assets/models/boot_hill/boot_hill_kit.glb"
 const CINDER := "res://assets/models/cinder/cinder_props.glb"
 const SIEGE := "res://assets/models/cinder/siege_props.glb"
+## Tonics, cartridge boxes and the guns the dead carry (tools/blender/build_combat_props.py).
+const COMBAT := "res://assets/models/frontier/combat_props.glb"
+## Number Nine, its cars and its railway (tools/blender/build_train.py).
+const TRAIN := "res://assets/models/train/number_nine.glb"
 const GOTHIC := "res://assets/models/sk/sites/southern_gothic_western_prop_kit.glb"
 static var _kits := {}
 static var _gothic_cache := {}
@@ -38,6 +42,7 @@ static func make(variant: String, kit_path := KIT) -> Node3D:
 		return Node3D.new()
 	var n := ps.instantiate() as Node3D
 	n.name = variant
+	n.set_meta("kit", kit_path + variant)
 	return n
 
 static func place(parent: Node, variant: String, pos: Vector3, yaw := 0.0, kit_path := KIT) -> Node3D:

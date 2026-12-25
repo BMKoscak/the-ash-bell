@@ -142,7 +142,7 @@ static func model_part(site: Node3D, id: String, keep: Array, x: float, z: float
 
 ## A bare oak (one tree) or a pair of oaks, from the CC-BY English oak set.
 static func oak(site: Node3D, x: float, z: float, yaw := 0.0, height := 11.0, pair := false) -> Node3D:
-	return model_part(site, "english_oak_set", [2, 3, 4] if pair else [0, 1], x, z, yaw, height)
+	return model_part(site, "english_oak_set", [2, 3, 4] if pair else [0, 1], x, z, yaw, height, height * 0.1)
 
 
 static func _fit(id: String, n: Node3D) -> Array:
@@ -209,6 +209,22 @@ static func fence_run(site: Node3D, a: Vector2, b: Vector2, skip := -1) -> void:
 		f.scale.x = d.length() / n / 4.0
 
 
+## Furniture and yard pieces out of the interiors kit, set level with the ground under them.
+static func yard(site: Node3D, piece: String, x: float, z: float, yaw := 0.0) -> Node3D:
+	return kit(site, piece, x, z, yaw, Interiors.KIT, 0.03)
+
+
+## Somebody slept here: a fire, a pot over it and a bedroll or two.
+static func camp(site: Node3D, x: float, z: float, beds: int, lit := true) -> void:
+	scan(site, "stone_fire_pit", x, z, 0.0, 1.0)
+	yard(site, "cook_tripod", x, z, 0.4)
+	for i in beds:
+		var a := 0.7 + i * 1.9
+		yard(site, "bedroll", x + cos(a) * 2.3, z + sin(a) * 2.3, -a)
+	if lit:
+		lamp(site, x, z, 0.5, 1.2, 6.0)
+
+
 static func grave(site: Node3D, variant: String, x: float, z: float, yaw := 0.0) -> Node3D:
 	return kit(site, variant, x, z, yaw, PropKit.BOOT_HILL, 0.02)
 
@@ -242,6 +258,10 @@ static func _mission() -> void:
 			var v: String = ["grave_board", "grave_cairn_a", "grave_cairn_b", "grave_headstone_b", "grave_cross_fallen"][rng.randi() % 5]
 			grave(s, v, cx + 2.0 + i * 2.6, cz - 3.5 + j * 3.2, rng.randf_range(-0.15, 0.15))
 	scan(s, "dead_tree_trunk_02", -10.0, -4.0, 0.8, 1.6)
+	# A pilgrim camped against the wall and did not get up again.
+	camp(s, 8.0, 5.0, 1)
+	yard(s, "trunk", 5.6, 6.4, 0.9)
+	yard(s, "sacks", 9.6, 2.8, 0.4)
 	scan(s, "quiver_tree_01", -14.0, 6.0, 2.1, 1.2)
 	for k in 6:
 		scan(s, ["namaqualand_boulder_04", "rock_07", "namaqualand_rocks_01"][k % 3], rng.randf_range(-22, 26), rng.randf_range(-24, 14), rng.randf() * TAU, rng.randf_range(0.8, 1.8))
@@ -273,6 +293,16 @@ static func _way_station() -> void:
 	for j in junk:
 		scan(s, j[0], j[1], j[2], 0.4, 1.0)
 	scan(s, "Rockingchair_01", -1.5, -8.6, PI + 0.3, 1.0)
+	# Luggage thrown clear of the stage, and freight nobody came back for.
+	for t in [Vector3(11.4, 0.5, 11.6), Vector3(16.8, 2.2, 5.4), Vector3(8.2, -0.6, 9.2)]:
+		yard(s, "trunk", t.x, t.z, t.y)
+	yard(s, "sacks", 2.2, -8.4, 0.5)
+	yard(s, "saddle_rail", -13.0, -5.0, 0.1)
+	yard(s, "haystack", -26.5, -12.0, 0.6)
+	yard(s, "woodpile", 5.0, -15.0, 0.3)
+	yard(s, "poker_table", -7.4, -5.6, 0.4)
+	yard(s, "chair", -7.4, -4.5, PI)
+	yard(s, "chair", -8.5, -6.0, PI * 0.42)
 
 
 # ---------------------------------------------------------------- Dry Creek Ranch
@@ -297,8 +327,14 @@ static func _ranch() -> void:
 	kit(s, "trough", 12.0, 6.0, 0.4)
 	kit(s, "trough", 0.0, -14.0, 1.4)
 	scan(s, "dead_tree_trunk_02", 30.0, -14.0, 2.0, 1.3)
-	scan(s, "stone_fire_pit", -12.0, -8.0, 0.0, 1.0)
-	scan(s, "wooden_axe", -11.0, -7.2, 1.2, 1.0)
+	camp(s, -12.0, -8.0, 2, false)
+	scan(s, "wooden_axe", -17.0, -14.8, 1.2, 1.0)
+	yard(s, "woodpile", -17.0, -16.0, 0.5)
+	yard(s, "wash_line", -16.0, -25.0, 0.3)
+	yard(s, "haystack", 21.5, 12.5, 0.0)
+	yard(s, "haystack", 17.6, 14.4, 2.1)
+	yard(s, "saddle_rail", 4.0, -9.0, 0.05)
+	yard(s, "sacks", -16.5, 6.8, 1.2)
 	PropKit.place(s, "lamp_post", Vector3(-1.5, _gy(s, -1.5, -14.5), -14.5), PI * 0.5)
 	lamp(s, -1.0, -14.5, 2.6, 1.8, 11.0)
 
@@ -310,7 +346,13 @@ static func _homestead() -> void:
 	model(s, "covered_wagon", 9.0, 4.0, -0.9)
 	fence_run(s, Vector2(-14, -16), Vector2(6, -18))
 	fence_run(s, Vector2(-14, -16), Vector2(-16, 4), 2)
-	scan(s, "stone_fire_pit", 4.0, 2.0, 0.0, 1.0)
+	camp(s, 4.0, 2.0, 1, false)
+	yard(s, "wash_line", -8.0, -4.0, 0.9)
+	yard(s, "woodpile", 6.4, -9.0, -0.4)
+	yard(s, "trunk", 6.8, 5.8, 0.6)
+	yard(s, "chair", -1.0, -3.4, 0.4)
+	yard(s, "sacks", 8.4, 0.6, 1.9)
+	yard(s, "haystack", -11.0, -12.0, 0.8)
 	scan(s, "folding_wooden_stool", 5.4, 2.6, 1.0, 1.0)
 	scan(s, "wooden_bucket_02", -2.6, -4.0, 0.0, 1.0)
 	# The family plot: two markers under the dead quiver tree.
@@ -341,7 +383,12 @@ static func _railroad() -> void:
 	weather(tent, _gy(s, -10.0, 6.0), 0.9)
 	weather(kit(s, "wall_tent", -14.0, -4.0, 0.9), _gy(s, -14.0, -4.0), 0.9)
 	kit(s, "transit", -2.0, -4.0, 0.3).name = "Transit"
-	scan(s, "stone_fire_pit", -6.0, 12.0, 0.0, 1.0)
+	camp(s, -5.0, 13.6, 2)
+	yard(s, "bunk", -10.0, 6.0, 0.6)
+	yard(s, "desk", -14.0, -4.0, 0.9)
+	yard(s, "trunk", -11.9, 8.2, 1.4)
+	yard(s, "sacks", 5.2, 13.0, 0.2)
+	yard(s, "woodpile", -17.5, 5.0, 1.8)
 	scan(s, "WoodenTable_02", -9.0, 11.0, 0.4, 1.0)
 	scan(s, "Lantern_01", -9.0, 11.0, 0.0, 1.0).position.y += 0.78
 	lamp(s, -9.0, 11.0, 1.1, 1.6, 9.0)
@@ -373,7 +420,7 @@ static func _mine() -> void:
 		q = at.call(-12.5, -5.8 if k == 0 else 6.0)
 		var cl := scan(s, SetDressing.CLIFFS[k], q.x, q.y, yaw + PI + (0.5 if k == 0 else -0.5), 2.2, 0.2)
 		if cl:
-			cl.position.y -= 1.2
+			cl.position.y -= 4.4
 	p = at.call(-2.0, 13.0)
 	kit(s, "headframe", p.x, p.y, yaw + 0.2).name = "Headframe"
 	p = at.call(6.0, 20.0)
@@ -393,6 +440,12 @@ static func _mine() -> void:
 		PropKit.place(s, "ammo_crate", Vector3(p.x, _gy(s, p.x, p.y), p.y), yaw + c.x)
 	p = at.call(-5.0, -6.0)
 	scan(s, "picke_dirty_01", p.x, p.y, 0.7, 1.0)
+	# The night shift's things, left where they stood.
+	p = at.call(4.0, -9.0)
+	camp(s, p.x, p.y, 2)
+	for y in [["sacks", 7.5, -6.0], ["woodpile", 9.5, 14.5], ["trunk", 1.2, -11.5], ["saddle_rail", 13.0, -4.5]]:
+		p = at.call(y[1], y[2])
+		yard(s, y[0], p.x, p.y, yaw + float(y[1]))
 	p = at.call(-9.0, 3.6)
 	PropKit.place(s, "lamp_post", Vector3(p.x, _gy(s, p.x, p.y), p.y), yaw - PI * 0.5)
 	p = at.call(-9.0, 3.0)
@@ -405,7 +458,8 @@ static func _hanging_tree() -> void:
 	var tree := oak(s, 0.0, 0.0, 0.6, 12.0)
 	tree.name = "Hanging tree"
 	var noose := kit(s, "noose", 2.4, 0.8, 0.3)
-	noose.position.y += 5.2
+	noose.position.y = _gy(s, 0.0, 0.0) + 5.1
+	kit(s, "hanging_limb", 0.0, 0.0).name = "Hanging limb"
 	noose.add_to_group("swaying")
 	for k in 5:
 		scan(s, ["namaqualand_stones_01", "dry_branches_medium_01", "bark_debris_01"][k % 3], cos(k * 1.3) * 3.0, sin(k * 1.3) * 3.0, k * 0.8, 1.0)

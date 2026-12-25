@@ -63,8 +63,8 @@ Four acts. Each act ends with a bell silenced and a new one heard.
 | Act | Chapters | Hours (main) | Where |
 |-----|----------|--------------|-------|
 | I. Red Hollow | 1–3 | ~4 | The town, the chapel, the Tolland mine |
-| II. The Town Beneath | 4–7 | ~6 | The buried town of Cinder Rest |
-| III. The Line | 8–11 | ~6 | Tolland's railroad, the desert, three bell towns |
+| II. The Town Beneath | 4–6 | ~5 | The buried town of Cinder Rest |
+| III. The Line | 7–11 | ~7 | Tolland's railroad, the desert, three bell towns |
 | IV. The Founding | 12–14 | ~4 | The salt flats, the Bellwright's foundry, the Great Bell |
 
 ---
@@ -102,18 +102,27 @@ member, and that Red Hollow was built on purpose, on top of Cinder Rest, to keep
 Bell buried. Twenty years of lying to protect the town. The Choir comes for him. A
 siege of the town hub at night, bigger than Boot Hill.
 
-**7. The Foundry Door** *(~1.5 h)*. At the bottom of Cinder Rest, a sealed iron door
-with the Mark. Behind it, a foundry that cast the Bell, and a map showing three more bell
-towers along the route Silas Tolland is laying track. Tolland's men arrive and blow the
-door before Eli can stop them.
-*Boss: The Smelter,* a giant fused to a crucible of molten cinder silver.
-Act end: the foundry bell tolls three times as Tolland's men haul its metal out.
-
 ## Act III: The Line
 
-**8. Tolland's Railroad** *(~1.5 h)*. A train chapter. Tolland is shipping cinder silver
-east. Eli rides the line to stop the shipment. Fighting along moving cars, the
-dead dropping from trestles.
+**7. Number Nine** *(built)*. Christmas Eve 1888: the trestle at Coffin Creek washes out.
+Silas Tolland, with three bell castings aboard the eastbound night train, stands behind the
+telegraph key with a hand on Wren's shoulder until Wren sends two words: "Line clear."
+Conductor Ambrose Vail has the order to hold in his hand. He looks at his watch. He has never
+once been late. Number Nine goes into the creek with forty-three passengers and its crew,
+Wren's brother Daniel firing the engine, and because the engine bell is cinder silver it has
+run every Christmas season since. (It can be seen crossing the desert in Chapters III and VI.)
+Eli boards at Red Hollow halt, learns all this from Wren over the telephone and from the
+undelivered telegram in the strongbox, puts down the passengers who fight and punches the
+tickets of those who only wait: a drummer, a lady, a miner, a soldier, a child.
+*Boss: Ambrose Vail, the Conductor,* on the open ore cars, through the tunnel.
+Then the brake, and three shots at the engine bell. The train stops with its pilot over the
+drop; the sun comes up; the last ticket is Vail's own. The freight bill: three castings, for
+three towers. Smoke in the east.
+
+**8. The Foundry** *(~1.5 h)*. The works that cast the bells, relit by Tolland's men, and a
+map of the three towers his railroad was laid to reach.
+*Boss: The Smelter,* a giant fused to a crucible of molten cinder silver.
+The foundry bell tolls three times as Tolland's men haul its metal out.
 
 **9. Saltwell** *(~1.5 h)*. The first bell town along the line. Saltwell rang its bell
 on purpose: the whole town chose to rise. A town of the dead that still keeps shop

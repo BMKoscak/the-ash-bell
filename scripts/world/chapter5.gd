@@ -313,7 +313,7 @@ func process(delta: float) -> void:
 			var g := n.get_child(0) as Sprite3D
 			g.modulate.a = 0.55 + 0.35 * sin(_t * 2.4 + hash(id) % 7)
 	for i in _candle_lights.size():
-		_candle_lights[i].light_energy = 0.5 + 0.1 * sin(_t * 9.0 + i * 1.7) + 0.05 * sin(_t * 23.0 + i)
+		_candle_lights[i].light_energy = 0.15 + 0.03 * sin(_t * 9.0 + i * 1.7) + 0.015 * sin(_t * 23.0 + i)
 	if main._cine_running or main._reveal_running:
 		return
 	# A shot is heard the length of the street.
@@ -472,16 +472,20 @@ func marker_in_reach(pos: Vector3) -> Dictionary:
 	return {}
 
 
+func hide_item(id: String) -> void:
+	taken[id] = true
+	if _items.has(id) and is_instance_valid(_items[id]):
+		(_items[id] as Node3D).get_child(0).visible = false
+		for l in (_items[id] as Node3D).find_children("*", "OmniLight3D", false, false):
+			l.visible = false
+
+
 func read_marker(mk: Dictionary) -> void:
 	if mk.id == "fork":
 		stage = 4
 		main.call("_finish_chapter5")
 		return
-	taken[mk.id] = true
-	if _items.has(mk.id) and is_instance_valid(_items[mk.id]):
-		(_items[mk.id] as Node3D).get_child(0).visible = false
-		for l in (_items[mk.id] as Node3D).find_children("*", "OmniLight3D", false, false):
-			l.visible = false
+	hide_item(mk.id)
 	main.play_sfx_at(load("res://audio/sfx/paper_pickup.wav"), main.player.global_position + Vector3(0, 1.2, 0), -4.0)
 	var r = preload("res://scripts/ui/note_reader.gd").new()
 	r.kicker = "The Hollow Choir"

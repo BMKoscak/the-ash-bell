@@ -8,6 +8,7 @@ uniform float dust_height = 1.5;
 uniform float dust_amount = 0.75;
 uniform float streak_amount = 0.42;
 uniform float base_y = 0.0;   // ground height under the building (frontier sites sit above 0)
+uniform float snow = 0.0;      // the Long Night: roofs, sills and balcony rails turn white
 varying vec3 wpos;
 varying vec3 wnorm;
 void vertex() {
@@ -27,4 +28,14 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
 	ALPHA = clamp(dust + streak + top, 0.0, 0.85);
+	if (snow > 0.001) {
+		// Porch decks stay clear: everything that lies above head height has caught it.
+		float lie = smoothstep(0.35, 0.62, wnorm.y + (n - 0.5) * 0.35) * smoothstep(2.3, 2.6, h) * snow;
+		// Blown snow feathers up the foot of each wall; porch decks and steps only catch a little at the edge.
+		float wall = 1.0 - smoothstep(0.25, 0.7, wnorm.y);
+		lie = max(lie, wall * (1.0 - smoothstep(0.0, 0.10 + n * 0.26, h)) * 0.8 * snow);
+		ALBEDO = mix(ALBEDO, mix(vec3(0.62, 0.70, 0.82), vec3(0.88, 0.92, 0.97), n), lie);
+		ROUGHNESS = mix(1.0, 0.65, lie);
+		ALPHA = mix(ALPHA, 0.97, lie);
+	}
 }

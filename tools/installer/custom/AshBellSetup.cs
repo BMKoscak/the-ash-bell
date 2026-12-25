@@ -39,7 +39,8 @@ namespace AshBellSetup
         public const string Publisher = "Blind Dragon Studios";
         public const string ExeName = "TheAshBell.exe";
         public const string UninstallerName = "Uninstall The Ash Bell.exe";
-        public const string RegKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TheAshBell";
+        public static string RegKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TheAshBell";
+        public static bool Testing;   // the self-test must never touch a real installation
         public static string Version = "0.0.0";
 
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
@@ -79,6 +80,7 @@ namespace AshBellSetup
         {
             string log = Path.Combine(Path.GetTempPath(), "ashbell_selftest.txt");
             StringBuilder sb = new StringBuilder();
+            Testing = true; RegKey += "SelfTest";
             Installer job = new Installer();
             job.Target = dir; job.Desktop = false; job.StartMenu = false;
             sb.AppendLine("required " + Installer.RequiredBytes());
@@ -294,9 +296,9 @@ namespace AshBellSetup
             try
             {
                 Status = "Removing shortcuts";
-                TryDelete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), App.Name + ".lnk"));
+                if (!App.Testing) TryDelete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), App.Name + ".lnk"));
                 string menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), App.Name);
-                try { if (Directory.Exists(menu)) Directory.Delete(menu, true); } catch { }
+                try { if (!App.Testing && Directory.Exists(menu)) Directory.Delete(menu, true); } catch { }
                 Progress = 0.1f;
                 if (Target != null && Directory.Exists(Target) && File.Exists(Path.Combine(Target, App.ExeName)))
                 {
@@ -407,7 +409,8 @@ namespace AshBellSetup
             "Chapter III  ·  Lights in Red Hollow",
             "Chapter IV  ·  Cinder Rest",
             "Chapter V  ·  The Choir",
-            "Chapter VI  ·  Sandoval's Confession" };
+            "Chapter VI  ·  Sandoval's Confession",
+            "Chapter VII  ·  Number Nine" };
         string[] lore = {
             "Six chambers. One bell. Keep your lantern lit.",
             "The Colt is yours. Upgrade it at Wren's bench with cinder-silver.",
@@ -450,7 +453,7 @@ namespace AshBellSetup
             hero = App.ResImage("hero.jpg");
             logo = App.ResImage("logo.png");
             icon = App.ResImage("icon.png");
-            for (int i = 1; i <= 6; i++) { Image s = App.ResImage("chapter_" + i + ".jpg"); if (s != null) slides.Add(s); }
+            for (int i = 1; i <= 7; i++) { Image s = App.ResImage("chapter_" + i + ".jpg"); if (s != null) slides.Add(s); }
             job.Target = uninstall ? uninstallDir : Installer.DefaultDir();
             page = uninstall ? Page.ConfirmUninstall : Page.Welcome;
             if (!uninstall) ThreadPool.QueueUserWorkItem(delegate { required = Installer.RequiredBytes(); });
@@ -575,9 +578,10 @@ namespace AshBellSetup
             foreach (bool un in new[] { false, true })
             {
                 SetupForm f = new SetupForm(un, un ? @"C:\Users\Player\AppData\Local\Programs\Blind Dragon Studios\The Ash Bell" : null);
+                f.job.Target = @"C:\Users\Player\AppData\Local\Programs\Blind Dragon Studios\The Ash Bell";
                 f.tick.Stop();
                 Music.Stop();
-                f.required = 2100000000L;
+                f.required = Installer.RequiredBytes();
                 f.scale = 1f;
                 Page[] pages = un ? new[] { Page.ConfirmUninstall, Page.Working, Page.Finished } : new[] { Page.Welcome, Page.Options, Page.Working, Page.Finished };
                 foreach (Page p in pages)
@@ -717,7 +721,7 @@ namespace AshBellSetup
             DrawLogo(g, 56, 70, 360);
             float y = 300;
             Txt(g, "RED HOLLOW, 1891", barlowCond, 11f, FontStyle.Regular, Brass, 60, y, 4f);
-            Wrap(g, "The chapel bell rang from beneath the earth, and the dead came back into the street. Six chapters of an occult western, one revolver, and a town that was buried once already.", barlow, 12f, Bone, new RectangleF(60, y + 26, 400, 80));
+            Wrap(g, "The chapel bell rang from beneath the earth, and the dead came back into the street. Seven chapters of an occult western, one revolver, and a night train that never stopped running.", barlow, 12f, Bone, new RectangleF(60, y + 26, 400, 80));
             string where = Shorten(job.Target, 52);
             Txt(g, "Installs to  " + where, barlow, 9.5f, FontStyle.Regular, Dim, 60, y + 118, 0f);
             Txt(g, "Needs " + Gb(required) + " of space  ·  " + Gb(FreeSpace(job.Target)) + " free", barlow, 9.5f, FontStyle.Regular, Dim, 60, y + 138, 0f);

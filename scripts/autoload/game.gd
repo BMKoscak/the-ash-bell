@@ -63,6 +63,15 @@ const CHAPTERS := [
 		"art": "res://assets/ui/chapter_6.jpg",
 		"intro": "confession_intro",
 	},
+	{
+		"id": 7,
+		"name": "Chapter VII",
+		"title": "Number Nine",
+		"place": "Red Hollow halt  ·  Christmas Eve",
+		"blurb": "A night train went into Coffin Creek with forty-three aboard, and it has run every night since. Board it, find out who sent it over a broken trestle, and stop it before it goes in again.",
+		"art": "res://assets/ui/chapter_7.jpg",
+		"intro": "number_nine_intro",
+	},
 ]
 
 ## Chapter the gameplay scene should build when it loads.
@@ -72,6 +81,8 @@ var play_intro := true
 var unlocked_chapter := 1
 var completed := false
 var deaths := 0
+## Last checkpoint reached (see Checkpoint), {} at the start of a chapter.
+var checkpoint := {}
 
 var _fade_layer: CanvasLayer
 var _fade: ColorRect
@@ -113,6 +124,8 @@ func _load_save() -> void:
 	unlocked_chapter = cfg.get_value("progress", "chapter", 1)
 	completed = cfg.get_value("progress", "completed", false)
 	deaths = cfg.get_value("progress", "deaths", 0)
+	var cp = cfg.get_value("progress", "checkpoint", {})
+	checkpoint = cp if cp is Dictionary else {}
 
 
 func save_progress(chapter: int, finished: bool = false) -> void:
@@ -122,6 +135,7 @@ func save_progress(chapter: int, finished: bool = false) -> void:
 	cfg.set_value("progress", "chapter", unlocked_chapter)
 	cfg.set_value("progress", "completed", completed)
 	cfg.set_value("progress", "deaths", deaths)
+	cfg.set_value("progress", "checkpoint", checkpoint)
 	cfg.set_value("progress", "saved_at", Time.get_datetime_string_from_system())
 	cfg.save(SAVE_PATH)
 
@@ -147,12 +161,20 @@ func new_game() -> void:
 
 
 func continue_game() -> void:
-	start_chapter(unlocked_chapter, false)
+	start_chapter(int(checkpoint.get("chapter", unlocked_chapter)), false)
+
+
+## From the pause menu: the whole chapter again, from its first step.
+func restart_chapter() -> void:
+	checkpoint = {}
+	retry_chapter()
 
 
 func start_chapter(n: int, with_intro: bool = true) -> void:
 	chapter_to_load = n
 	play_intro = with_intro
+	if with_intro or int(checkpoint.get("chapter", 0)) != n:
+		checkpoint = {}
 	save_progress(n)
 	change_scene(GAMEPLAY, chapter_info(n))
 
@@ -177,6 +199,16 @@ func quit_game() -> void:
 	get_tree().quit()
 
 
+## A few hundredths of a second where the world holds its breath, so a good shot lands. Lives here
+## rather than in the level so a scene change can never leave time running slow.
+func hit_stop(seconds: float) -> void:
+	if Engine.time_scale < 1.0:
+		return
+	Engine.time_scale = 0.06
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
 func fade_to(alpha: float, seconds: float) -> void:
 	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(_fade, "color:a", alpha, seconds).set_trans(Tween.TRANS_SINE)
@@ -195,6 +227,54 @@ func _fade_audio_buses(target_linear: float, seconds: float) -> void:
 		tw.tween_method(func(db: float): AudioServer.set_bus_volume_db(idx, db), cur_db, end_db, seconds)
 
 
+var _loader: Control
+
+## Called by the level when it is ready to be seen: fades the loading art out to black.
+func lift_loader() -> void:
+	if not is_instance_valid(_loader):
+		return
+	await fade_to(1.0, 0.45)
+	_loader.queue_free()
+	_loader = null
+
+
+## Models, skies and sounds the current chapter uses, kept so a retry or the next chapter finds
+## them already in memory.
+var _held := {}
+
+## Reads everything chapter `n` needs on worker threads, so the loading screen keeps moving and
+## several cores share the work. The lists in data/preload.json are written by
+## tools/build_preload.sh; anything missing from them is simply loaded later, on the spot.
+func stream_chapter(n: int, loader: Control = null) -> void:
+	var lists: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/preload.json"))
+	var want: Array = lists.get(str(n), []) if lists is Dictionary else []
+	for k in _held.keys():
+		if not k in want:
+			_held.erase(k)
+	var queue := want.filter(func(p): return not _held.has(p) and ResourceLoader.exists(p))
+	var total := maxi(1, queue.size())
+	var busy_with: Array = []
+	var done := 0
+	while not queue.is_empty() or not busy_with.is_empty():
+		while busy_with.size() < 8 and not queue.is_empty():
+			var p: String = queue.pop_front()
+			if ResourceLoader.load_threaded_request(p) == OK:
+				busy_with.append(p)
+			else:
+				done += 1
+		for p in busy_with.duplicate():
+			var st := ResourceLoader.load_threaded_get_status(p)
+			if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				continue
+			busy_with.erase(p)
+			done += 1
+			if st == ResourceLoader.THREAD_LOAD_LOADED:
+				_held[p] = ResourceLoader.load_threaded_get(p)
+		if loader:
+			loader.set_progress(0.9 * done / total)
+		await get_tree().process_frame
+
+
 ## Fade out, show a loading screen while the next scene streams in, fade back up.
 func change_scene(path: String, loading_info: Dictionary = {}, fade_seconds: float = 0.9) -> void:
 	if busy:
@@ -209,13 +289,17 @@ func change_scene(path: String, loading_info: Dictionary = {}, fade_seconds: flo
 		loader.info = loading_info
 		_overlay_layer.add_child(loader)
 		await fade_to(0.0, 0.5)
-	ResourceLoader.load_threaded_request(path, "", true)
 	var started := Time.get_ticks_msec()
+	if path == GAMEPLAY:
+		await stream_chapter(chapter_to_load, loader)
+	else:
+		_held.clear()
+	ResourceLoader.load_threaded_request(path, "", true)
 	var progress := []
 	while true:
 		var status := ResourceLoader.load_threaded_get_status(path, progress)
 		if loader:
-			loader.set_progress(progress[0] if progress.size() > 0 else 0.0)
+			loader.set_progress(0.9 + 0.1 * (progress[0] if progress.size() > 0 else 0.0) if path == GAMEPLAY else (progress[0] if progress.size() > 0 else 0.0))
 		if status == ResourceLoader.THREAD_LOAD_LOADED:
 			break
 		if status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
@@ -230,8 +314,12 @@ func change_scene(path: String, loading_info: Dictionary = {}, fade_seconds: flo
 		# Let the art breathe a moment; long enough to read the line, short enough not to annoy.
 		while Time.get_ticks_msec() - started < 2200:
 			await get_tree().process_frame
-		await fade_to(1.0, 0.45)
-		loader.queue_free()
+		if path == GAMEPLAY:
+			_loader = loader     # the level takes it down itself, once it is built and warm
+			await get_tree().process_frame
+		else:
+			await fade_to(1.0, 0.45)
+			loader.queue_free()
 	get_tree().change_scene_to_packed(packed)
 	await get_tree().process_frame
 	await get_tree().process_frame

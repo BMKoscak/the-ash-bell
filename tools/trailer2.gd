@@ -77,6 +77,81 @@ const S := {
 	"crypt": {"ch": 3, "len": 8.0, "husks": "hide", "bait": Vector3(30, 0, 30),
 		"cam": [[0.0, Vector3(6.8, 1.35, -27.8), Vector3(4.2, 0.4, -31.5), 40.0], [8.0, Vector3(4.6, 2.5, -28.4), Vector3(4.2, 0.1, -31.8), 44.0]],
 		"ev": [[0.0, "crypt"], [1.4, "crypt_open"]]},
+	# --- 1.13: Number Nine ---
+	# The headlight comes out of the snow and the whole train slides past the platform.
+	"n9_arrive": {"ch": 7, "len": 10.0, "husks": "keep", "bait": Vector3(4.6, 0, 54), "keep_cast": true,
+		"cam": [[0.0, Vector3(3.2, 1.0, 48.0), Vector3(0.2, 2.0, 90.0), 44.0], [4.0, Vector3(3.1, 0.9, 48.4), Vector3(0.0, 1.9, 80.0), 40.0], [10.0, Vector3(4.0, 1.7, 51.0), Vector3(0.6, 1.6, 10.0), 56.0]],
+		"ev": [[0.0, "n9_arrive", 9.0]]},
+	# Flat out through the snow, straight at a lens lying in the ballast.
+	"n9_front": {"ch": 7, "len": 7.0, "husks": "hide", "bait": Vector3(0, 0, -31),
+		"cam": [[0.0, Vector3(4.2, -0.2, -92.0), Vector3(0, 1.8, -70.0), 38.0], [7.0, Vector3(2.7, -0.5, -75.0), Vector3(0.1, 1.9, -66.0), 58.0]],
+		"ev": [[0.0, "n9_run"]]},
+	# Off the wing of the engine: rods, fire and smoke, the country tearing by.
+	"n9_rods": {"ch": 7, "len": 6.0, "husks": "hide", "bait": Vector3(0, 0, -31),
+		"cam": [[0.0, Vector3(5.4, 0.4, -57.0), Vector3(0.4, 0.2, -66.0), 40.0], [6.0, Vector3(3.9, 0.0, -64.5), Vector3(0.6, -0.2, -68.5), 46.0]],
+		"ev": [[0.0, "n9_run"]]},
+	"n9_aerial": {"ch": 7, "len": 9.0, "husks": "hide", "bait": Vector3(0, 0, -31),
+		"cam": [[0.0, Vector3(21, 11, -14), Vector3(0, 0, -62), 46.0], [9.0, Vector3(13, 5.0, -34), Vector3(0, 1.0, -78), 50.0]],
+		"ev": [[0.0, "n9_run"]]},
+	# The coach: red lamps, and every seat getting to its feet.
+	"n9_coach": {"ch": 7, "len": 9.0, "husks": "keep", "fp": true, "bait": Vector3(0, 0, 51.6), "aim_at": Vector3(0, 1.45, 44.0), "aim_live": true,
+		"ev": [[0.0, "n9_run"], [0.2, "n9_coach"], [5.2, "fire"], [5.9, "fire"], [6.6, "fan"]]},
+	# The dead at dinner.
+	"n9_diner": {"ch": 7, "len": 8.0, "husks": "hide", "bait": Vector3(0, 0, -31),
+		"cam": [[0.0, Vector3(0.05, 1.65, 14.6), Vector3(0.0, 1.25, 4.0), 56.0], [8.0, Vector3(-0.05, 1.5, 9.6), Vector3(0.25, 1.15, 1.0), 48.0]],
+		"ev": [[0.0, "n9_run"]]},
+	# A ticket punched: gold up through the roof and an empty chair.
+	"n9_release": {"ch": 7, "len": 6.0, "husks": "hide", "bait": Vector3(0, 0, -31),
+		"cam": [[0.0, "lady+1.7,1.55,-1.5", "lady+0,1.05,0", 40.0], [6.0, "lady+1.3,1.4,-1.1", "lady+0,1.35,0", 36.0]],
+		"ev": [[0.0, "n9_run"], [1.0, "n9_release", "lady"]]},
+	# The Conductor on the last flat.
+	"n9_vail": {"ch": 7, "len": 7.0, "husks": "hide", "bait": Vector3(0, 0, -31), "boss_show": true, "boss_at": Vector3(0, 0, -47.5), "boss_to": Vector3(0, 0, -30),
+		"cam": [[0.0, Vector3(-3.2, 0.7, -40.0), Vector3(0, 1.5, -47.5), 38.0], [7.0, Vector3(-1.1, 1.3, -44.4), Vector3(0, 1.7, -47.5), 34.0]],
+		"ev": [[0.0, "n9_run"], [3.6, "anim", "summon"], [4.4, "n9_jolt"]]},
+	"n9_vail_close": {"ch": 7, "len": 6.0, "husks": "hide", "bait": Vector3(0, 0, -31), "boss_show": true, "boss_at": Vector3(0, 0, -47.5), "boss_to": Vector3(0, 0, -30),
+		"cam": [[0.0, "bossf+0.7,1.45,1.9", "boss+0,1.68,0", 34.0], [6.0, "bossf+0.35,1.6,1.25", "boss+0,1.74,0", 30.0]],
+		"ev": [[0.0, "n9_run"], [2.4, "anim", "taunt"]]},
+	# The fight, down the barrel.
+	"n9_fp": {"ch": 7, "len": 10.0, "husks": "hide", "fp": true, "bait": Vector3(0.2, 0, -31.0), "aim_boss": true, "boss_at": Vector3(0, 0, -47.5), "boss_to": Vector3(0, 0, -30),
+		"ev": [[0.0, "n9_run"], [0.1, "n9_fight"], [1.5, "fire"], [2.3, "fire"], [3.1, "fire"], [4.2, "fan"], [7.0, "fire"], [7.8, "fire"]]},
+	# The hill opens its mouth over the whole train.
+	"n9_tunnel": {"ch": 7, "len": 14.0, "husks": "hide", "bait": Vector3(0, 0, -31), "boss_show": true, "boss_at": Vector3(0.2, 0, -47.5), "boss_to": Vector3(0, 0, -30),
+		"cam": [[0.0, Vector3(0.9, 2.3, -30.0), Vector3(0, 1.9, -60), 56.0], [14.0, Vector3(0.5, 1.7, -36.0), Vector3(0, 1.8, -60), 60.0]],
+		"ev": [[0.0, "n9_run"], [0.1, "n9_tunnel"]]},
+	# The bell on the boiler: three rounds and three rings of light.
+	"n9_bell": {"ch": 7, "len": 6.0, "husks": "hide", "bait": Vector3(0, 0, -31),
+		"cam": [[0.0, Vector3(2.3, 2.6, -60.6), Vector3(0, 2.5, -63.4), 34.0], [6.0, Vector3(1.8, 2.9, -61.3), Vector3(0, 2.55, -63.4), 30.0]],
+		"ev": [[0.0, "n9_run"], [0.1, "n9_brake"], [1.0, "n9_ring"], [2.4, "n9_ring"], [3.8, "n9_ring"]]},
+	# Iron on iron to the edge of the broken trestle.
+	"n9_brink": {"ch": 7, "len": 11.0, "husks": "hide", "bait": Vector3(0, 0, -31),
+		"cam": [[0.0, Vector3(4.6, -0.2, -62.0), Vector3(0.6, -0.4, -70.0), 54.0], [3.4, Vector3(7.0, 1.4, -78.0), Vector3(0, 0.6, -68.0), 50.0], [11.0, Vector3(-17.0, 4.4, -92.0), Vector3(0, -1.4, -66.0), 44.0]],
+		"ev": [[0.0, "n9_brink"]]},
+	# Christmas morning on Coffin Creek.
+	"n9_dawn": {"ch": 7, "len": 9.0, "husks": "hide", "bait": Vector3(0, 0, -31),
+		"cam": [[0.0, Vector3(5.0, 2.6, -50.0), Vector3(0, 2.0, -110.0), 50.0], [9.0, Vector3(3.4, 5.6, -55.0), Vector3(0, 5.0, -190.0), 40.0]],
+		"ev": [[0.0, "n9_dawn"]]},
+	# Out on the frontier: lit windows where there are no rails.
+	"n9_ghost": {"ch": 3, "len": 14.0, "husks": "hide", "bait": Vector3(0, 0, 60), "ghost_cam": true,
+		"cam": [[0.0, Vector3.ZERO, Vector3.FORWARD, 40.0], [14.0, Vector3.ZERO, Vector3.FORWARD, 40.0]],
+		"ev": [[0.0, "n9_ghost"]]},
+	# --- 1.13: the Long Night (ASHBELL_WINTER=1) ---
+	"win_street": {"ch": 1, "len": 8.0, "husks": "hide", "bait": Vector3(30, 0, 30),
+		"cam": [[0.0, Vector3(-3.0, 1.2, 14.0), Vector3(6.0, 3.0, -8.0), 46.0], [8.0, Vector3(1.6, 1.7, 3.4), Vector3(10.1, 3.4, -8.0), 44.0]],
+		"ev": [[0.0, "win_night"]]},
+	"win_tree": {"ch": 1, "len": 8.0, "husks": "hide", "bait": Vector3(30, 0, 30),
+		"cam": [[0.0, Vector3(4.6, 0.9, -3.2), Vector3(10.1, 1.6, -8.0), 44.0], [8.0, Vector3(4.0, 3.2, -2.6), Vector3(10.1, 5.0, -8.0), 46.0]],
+		"ev": [[0.0, "win_night", 0.0], [1.2, "win_light", 4.0]]},
+	"win_colt": {"ch": 1, "len": 6.0, "husks": "hide", "fp": true, "bait": Vector3(4.6, 0, -3.4), "aim_at": Vector3(8.6, 1.9, -7.4),
+		"ev": [[0.0, "win_night"], [0.1, "win_finish"], [0.7, "inspect"]]},
+	"win_sleigh": {"ch": 1, "len": 9.0, "husks": "hide", "bait": Vector3(30, 0, 30),
+		"cam": [[0.0, Vector3(1.0, 1.6, 12.0), "team+0,0,0", 40.0], [9.0, Vector3(0.4, 1.7, 10.0), "team+0,0,0", 34.0]],
+		"ev": [[0.0, "win_night"], [0.0, "win_sleigh"]]},
+	"win_fireworks": {"ch": 1, "len": 26.0, "husks": "hide", "bait": Vector3(30, 0, 30),
+		"cam": [[0.0, Vector3(0.4, 1.4, 16.0), Vector3(0, 20.0, -60.0), 62.0], [26.0, Vector3(-0.4, 2.6, 9.0), Vector3(0, 26.0, -66.0), 64.0]],
+		"ev": [[0.0, "win_night"], [0.0, "win_newyear"]]},
+	"win_horde": {"ch": 1, "len": 7.0, "husks": "hunt", "bait": Vector3(0.3, 0, 19.5),
+		"extra": [Vector3(-2, 0, 8), Vector3(2.5, 0, 6), Vector3(-0.5, 0, 4), Vector3(3.5, 0, 1), Vector3(-3.5, 0, 2), Vector3(1, 0, -1)],
+		"cam": [[0.0, Vector3(0.6, 0.55, 18.5), Vector3(0, 1.3, 2), 50.0], [7.0, Vector3(0.6, 0.5, 19.2), Vector3(0, 1.4, 2), 54.0]]},
 	# --- 1.11 ---
 	# Chapter VI: Wren's arc lamps lit down Main Street at true night, open Bilco crypt ahead.
 	"ch6_lamps": {"ch": 6, "len": 7.0, "husks": "freeze", "bait": Vector3(0, 0, 50),
@@ -101,12 +176,12 @@ const S := {
 		"cam": [[0.0, "bossf+1.3,1.1,4.6", "boss+0,1.6,0", 36.0], [7.0, "bossf+0.6,1.3,2.8", "boss+0,1.8,0", 30.0]],
 		"ev": [[0.8, "anim", "taunt"], [4.0, "anim", "summon"]]},
 	# The Choir's lanterns coming down the street in procession, low lens.
-	"choir_patrol": {"ch": 5, "len": 7.0, "husks": "keep", "bait": Vector3(0, 0, 70),
+	"choir_patrol": {"ch": 5, "len": 7.0, "husks": "keep", "watch": true, "bait": Vector3(0, 0, 70),
 		"cam": [[0.0, Vector3(-3.4, 0.45, 4.0), Vector3(0, 1.4, -8), 40.0], [7.0, Vector3(-2.6, 0.6, 1.0), Vector3(0.5, 1.5, -9), 36.0]]},
 	# The Cantor strikes his fork: the ring tears across the street toward the lens.
-	"cantor_fork": {"ch": 5, "len": 6.0, "husks": "hide", "bait": Vector3(0, 0, -11.0),
+	"cantor_fork": {"ch": 5, "len": 6.0, "husks": "hide", "bait": Vector3(6, 0, -4.0), "boss_show": true, "boss_at": Vector3(0, 0, -21.0), "boss_to": Vector3(1.5, 0, -12),
 		"cam": [[0.0, "boss+2.8,1.0,7.0", "boss+0,1.4,0", 44.0], [6.0, "boss+1.8,1.3,5.2", "boss+0,1.5,0", 40.0]],
-		"ev": [[1.0, "fork"], [4.2, "fork"]]},
+		"ev": [[0.4, "anim", "summon"], [1.0, "fork"], [3.6, "anim", "summon"], [4.2, "fork"]]},
 	# First person against the Cantor: the shockwave hits the screen, the Colt answers.
 	"fp_cantor": {"ch": 5, "len": 6.0, "husks": "hide", "fp": true, "bait": Vector3(0.6, 0, -11.5),
 		"aim_at": Vector3(0, 1.5, -18.5),
@@ -136,6 +211,8 @@ var _hatch: Node3D
 var _last_aim := Vector3.ZERO
 var _fork_drive := false
 var _horse_riding := false
+var _ghosting := false
+var _ghost_eye := Vector3.ZERO
 var _spirit: Dictionary = {}
 
 
@@ -145,6 +222,8 @@ func _ready() -> void:
 	shot = S[name_]
 	Game.chapter_to_load = int(shot.ch)
 	Game.play_intro = false
+	Settings.data["quality"] = 3   # Ultra for the camera; never saved
+	Settings.apply()
 	_go.call_deferred()
 
 
@@ -195,7 +274,7 @@ func _setup(cs: Node) -> void:
 			boss.look_at(Vector3(to.x, boss.global_position.y, to.z), Vector3.UP)
 	if boss and shot.get("boss_show", false):
 		boss.visible = true
-	if m.get("ch5"):
+	if m.get("ch5") and not shot.get("watch", false):
 		m.ch5.stage = 3   # no reveal cutscene, no watchers raising alarms mid-shot
 	var fp := bool(shot.get("fp", false))
 	var bait: Vector3 = shot.get("bait", Vector3(0, -50, 80))
@@ -278,6 +357,11 @@ func _resolve(v) -> Vector3:
 	elif parts[0] == "spirit" and not _spirit.is_empty():
 		base = (_spirit.node as Node3D).global_position
 		base.y = float(_spirit.pos.y)
+	elif parts[0] == "lady":
+		base = m.ch7.fares["lady"].global_position
+		base.y = 0.0
+	elif parts[0] == "team" and m.get("winter"):
+		base = m.winter._team.global_position if m.winter._team else Vector3(26, 23, 58)
 	elif parts[0] == "mara" and m.get("mara_actor"):
 		base = (m.get("mara_actor") as Node3D).global_position
 	var f := parts[1].split_floats(",")
@@ -300,6 +384,21 @@ func _frame(st: float) -> void:
 		cam.fov = lerpf(40.0, 36.0, k_h)
 		cam.look_at(p_h + Vector3(1.4, 1.15, -0.4), Vector3.UP)
 		return
+	if _ghosting:
+		# On the near side of its line, low, panning with the engine.
+		var g = m.ghost_train
+		var ahead := Vector3(g._dir.x, 0, g._dir.y)
+		var eng: Vector3 = g._cars[0].global_position
+		if _ghost_eye == Vector3.ZERO:
+			var side := Vector3(-ahead.z, 0, ahead.x)
+			if (p.global_position - eng).dot(side) < 0.0:
+				side = -side
+			_ghost_eye = Vector3(g._from.x, 0, g._from.y) + ahead * 170.0 + side * 34.0
+			_ghost_eye.y = Frontier.height(_ghost_eye.x, _ghost_eye.z) + 1.5
+		cam.global_position = _ghost_eye
+		cam.fov = 42.0
+		cam.look_at(eng - ahead * 16.0 + Vector3(0, 2.0, 0), Vector3.UP)
+		return
 	var keys: Array = shot.cam
 	var a: Array = keys[0]
 	var b: Array = keys[keys.size() - 1]
@@ -318,7 +417,9 @@ func _frame(st: float) -> void:
 ## First person: turn Eli toward the nearest of the dead (or a fixed point) with a little lag.
 func _aim_fp(_st: float) -> void:
 	var target := Vector3.INF
-	if shot.has("aim_at"):
+	if shot.get("aim_boss", false):
+		target = boss.global_position + Vector3(0, 1.35, 0)
+	elif shot.has("aim_at") and not (shot.get("aim_live", false) and not m._live_husks().is_empty()):
 		target = shot.aim_at
 	else:
 		var best := 1e9
@@ -338,6 +439,21 @@ func _aim_fp(_st: float) -> void:
 	p.rotation.y = atan2(-dir.x, -dir.z)
 	p.set("look_pitch", asin(clampf(dir.y, -0.9, 0.9)))
 	p.camera.rotation.x = asin(clampf(dir.y, -0.9, 0.9))
+
+
+## Number Nine under way in the dark, nobody left on the platform.
+func _n9_run(speed: float) -> void:
+	var c7 = m.ch7
+	c7._calling = true
+	c7.run_at(speed, 0.0)
+	# The platform goes once it is far behind: silence and hide it while it is still there.
+	if is_instance_valid(c7.halt):
+		c7._phone_ring.stop()
+		c7.halt.visible = false
+	c7.country.advance(600.0)
+	c7.mara.visible = false
+	if c7.stage == "halt":
+		c7.stage = "show"
 
 
 func _fire_event(ev: Array) -> void:
@@ -419,6 +535,64 @@ func _fire_event(ev: Array) -> void:
 								ares.loop_mode = Animation.LOOP_LINEAR
 							p_anim.play(found)
 							break
+		"n9_arrive":
+			var c7 = m.ch7
+			c7.stage_intro(CineDirector.new())   # borrows its carrying of everyone aboard
+			var tw := create_tween()
+			tw.tween_property(c7.train, "position:z", 0.0, float(ev[2])).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		"n9_run":
+			_n9_run(22.0)
+		"n9_coach":
+			m.ch7._start_coach()
+		"n9_release":
+			m.ch7._let_go(m.ch7.fares[ev[2]])
+		"n9_jolt":
+			m.ch7.train.jolt()
+			m.ch7.train.braking = true
+		"n9_fight":
+			m.ch7.start_boss()
+		"n9_tunnel":
+			m.ch7.country.splice(["tunnel_in", "tunnel_mid", "tunnel_mid", "tunnel_out"], -120.0)
+		"n9_brake":
+			m.ch7.train.braking = true
+			m.ch7.run_at(15.0, 2.0)
+		"n9_ring":
+			m.ch7.train.ring()
+			Vfx.impact(m, NumberNine.BELL + Vector3(0.25, -0.2, 0.2), Vector3(0.4, 0.3, 1).normalized(), "metal")
+			m.ch7._ring_wave()
+		"n9_brink":
+			_n9_run(22.0)
+			var c7 = m.ch7
+			c7._place_brink(77.0)
+			c7.train.braking = true
+			var tw := create_tween()
+			tw.tween_property(c7.country, "speed", 0.0, 7.0)
+			tw.tween_callback(func() -> void:
+				c7.train.braking = false
+				c7.train.set_smoke(false))
+			create_tween().tween_method(func(v: float) -> void: c7._light(0.0, v), 0.0, 0.7, 9.0).set_delay(3.0)
+		"n9_dawn":
+			_n9_run(0.0)
+			m.ch7._place_brink(0.0)
+			m.ch7.stand_still()
+			create_tween().tween_method(func(v: float) -> void: m.ch7._light(0.0, v), 0.35, 1.0, 8.0)
+		"n9_ghost":
+			m.ghost_train.start()
+			_ghosting = true
+		"win_night":
+			var w = m.winter
+			w._nightfall(1.0)
+			w._set_lit(float(ev[2]) if ev.size() > 2 else 1.0)
+			for k in w.ORDER.size():
+				w._hang(k)
+		"win_light":
+			create_tween().tween_method(m.winter._set_lit, 0.0, 1.0, float(ev[2]))
+		"win_finish":
+			p.hero.wear_finish()
+		"win_sleigh":
+			m.winter._sleigh_t = 0.0
+		"win_newyear":
+			m.winter.new_year()
 		"fire":
 			p.call("_fire")
 		"fan":

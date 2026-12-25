@@ -119,10 +119,20 @@ static func _mm_flush(parent: Node3D, buckets: Dictionary, rng: RandomNumberGene
 			per[pi] = []
 		for t in list:
 			(per[rng.randi() % parts.size()] as Array).append(t)
+		# Split into 24 m patches so each culls and picks its level of detail on its own.
+		var patches := []
 		for pi in parts.size():
-			var pl: Array = per[pi]
-			if pl.is_empty():
-				continue
+			var cells := {}
+			for t in per[pi]:
+				var c := Vector2i(floori(t.origin.x / 24.0), floori(t.origin.z / 24.0))
+				if not cells.has(c):
+					cells[c] = []
+				(cells[c] as Array).append(t)
+			for c in cells:
+				patches.append([pi, cells[c]])
+		for patch in patches:
+			var pi: int = patch[0]
+			var pl: Array = patch[1]
 			var part: Dictionary = parts[pi]
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -140,6 +150,7 @@ static func _mm_flush(parent: Node3D, buckets: Dictionary, rng: RandomNumberGene
 				mmi.visibility_range_end = vis_range
 				mmi.visibility_range_end_margin = 16.0
 				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			mmi.layers = FrontierScatter.LAYER
 			parent.add_child(mmi)
 
 

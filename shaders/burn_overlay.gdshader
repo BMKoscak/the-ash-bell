@@ -3,12 +3,15 @@ render_mode blend_mix, depth_draw_never, cull_back, depth_prepass_alpha;
 // Charred patches with smouldering edges, layered over a character's own material.
 // Works in the mesh's own (skinned) space so the marks stay put on the body as it moves.
 uniform sampler2D burn_noise : filter_linear_mipmap, repeat_enable;
-uniform vec4 char_color : source_color = vec4(0.035, 0.028, 0.024, 1.0);
+uniform vec4 char_color : source_color = vec4(0.075, 0.062, 0.054, 1.0);
 uniform vec4 ember : source_color = vec4(1.0, 0.36, 0.08, 1.0);
 uniform float coverage = 0.5;   // 0 = no burns, 1 = nearly all charred
 uniform float ember_energy = 1.4;
 uniform float scale = 0.85;
 uniform float seed = 0.0;
+// A thin edge of dusty light, so a body between you and a fire still reads as a body.
+uniform vec4 edge : source_color = vec4(0.62, 0.42, 0.34, 1.0);
+uniform float edge_strength = 0.34;
 varying vec3 lp;
 varying vec3 ln;
 void vertex() {
@@ -34,6 +37,9 @@ void fragment() {
 	float flicker = 0.7 + 0.3 * sin(TIME * 5.0 + lp.y * 9.0 + lp.x * 5.0);
 	ALBEDO = mix(char_color.rgb, char_color.rgb * 1.6, band);
 	ROUGHNESS = 0.95;
-	EMISSION = ember.rgb * band * ember_energy * flicker;
-	ALPHA = max(charred, band);
+	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.6);
+	float a = max(charred, band);
+	float a2 = max(a, rim * 0.7);
+	EMISSION = ember.rgb * band * ember_energy * flicker + edge.rgb * rim * edge_strength;
+	ALPHA = a2;
 }

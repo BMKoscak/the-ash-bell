@@ -880,5 +880,118 @@
       "kicker": "End of Chapter VI",
       "title": "To the Foundry"
     }
+  },
+  "number_nine_intro": {
+    "music": "res://audio/number_nine.ogg",
+    "shots": [],
+    "live": true,
+    "length": 28.6,
+    "lines": [
+      {
+        "at": 0.9,
+        "for": 5.4,
+        "who": "Eli",
+        "vo": "n9_intro_1",
+        "text": "This halt's been shut three winters. So who's been sweeping the platform?"
+      },
+      {
+        "at": 7.0,
+        "for": 6.4,
+        "who": "Mara",
+        "vo": "n9_intro_2",
+        "text": "The foundry's sixty miles east, Eli. There's one road through those hills, and it's got rails on it."
+      },
+      {
+        "at": 14.0,
+        "for": 10.6,
+        "who": "Mara",
+        "vo": "n9_intro_3",
+        "text": "Number Nine. It went into Coffin Creek on Christmas Eve, eighty-eight. Forty-three people. We held the burying. There wasn't anything to bury."
+      }
+    ],
+    "card": {
+      "at": 25.0,
+      "for": 3.4,
+      "kicker": "Chapter VII",
+      "title": "Number Nine"
+    }
+  },
+  "conductor_reveal": {
+    "music": "res://audio/never_lost_a_passenger.ogg",
+    "shots": [],
+    "live": true,
+    "length": 12.9,
+    "lines": [
+      {
+        "at": 0.5,
+        "for": 9.0,
+        "who": "The Conductor",
+        "vo": "vail_intro",
+        "text": "Ambrose Vail, sir. Thirty-one years a conductor. Never lost a passenger. They are all... still... aboard."
+      }
+    ],
+    "card": {
+      "at": 9.7,
+      "for": 2.9,
+      "kicker": "Ambrose Vail",
+      "title": "The Conductor"
+    }
+  },
+  "number_nine_stop": {
+    "music": "res://audio/mara_is_alive.mp3",
+    "shots": [],
+    "live": true,
+    "length": 27.4,
+    "lines": [
+      {
+        "at": 9.2,
+        "for": 12.4,
+        "who": "Daniel",
+        "vo": "n9_dan_wire",
+        "text": "I heard her, you know. Down the wire, that night. First it said clear. Then it said stop. Stop, stop, stop. Clean on till morning. She never quit sending it."
+      },
+      {
+        "at": 22.0,
+        "for": 4.4,
+        "who": "Daniel",
+        "vo": "n9_dan_end",
+        "text": "Tell Wren... tell my sister the line's clear."
+      }
+    ]
+  },
+  "number_nine_end": {
+    "music": "res://audio/mara_is_alive.mp3",
+    "shots": [],
+    "live": true,
+    "length": 25.2,
+    "lines": [
+      {
+        "at": 1.0,
+        "for": 4.8,
+        "who": "Eli",
+        "vo": "n9_eli_count",
+        "text": "Forty-three tickets. Forty-four... counting his."
+      },
+      {
+        "at": 6.6,
+        "for": 5.8,
+        "who": "Wren",
+        "vo": "n9_wren_end",
+        "text": "It didn't go past the window, Eli. It's morning, and it didn't go past."
+      },
+      {
+        "at": 13.0,
+        "for": 9.7,
+        "who": "Eli",
+        "vo": "n9_eli_foundry",
+        "text": "Freight bill says bell metal. Three castings, for three towers. And there's smoke in the east. The foundry's lit."
+      }
+    ],
+    "card": {
+      "at": 21.6,
+      "for": 3.4,
+      "kicker": "End of Chapter VII",
+      "title": "The line is clear"
+    }
   }
 }

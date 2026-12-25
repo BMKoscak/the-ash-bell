@@ -51,13 +51,16 @@ func _ready() -> void:
 			_grain_overlay.visible = bool(Settings.get_value("film_grain")) and OS.has_environment("ASHBELL_STILL_MENU"))
 	_music = AudioStreamPlayer.new()
 	_music.bus = "Music"
-	if ResourceLoader.exists(MENU_MUSIC):
-		var orig = load(MENU_MUSIC)
+	var theme_path: String = Winter.MENU_THEME if Winter.on() else MENU_MUSIC
+	if ResourceLoader.exists(theme_path):
+		var orig = load(theme_path)
 		var stream = orig.duplicate() if orig is AudioStreamWAV else orig
 		if stream is AudioStreamWAV:
 			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			stream.loop_begin = 0
 			stream.loop_end = int(stream.get_length() * stream.mix_rate)
+		elif stream is AudioStreamOggVorbis:
+			stream.loop = true
 		_music.stream = stream
 	_music.volume_db = -40.0
 	add_child(_music)
@@ -287,7 +290,7 @@ func _build_chapters() -> void:
 	scroll.follow_focus = true
 	col.add_child(scroll)
 	_chapter_grid = GridContainer.new()
-	_chapter_grid.columns = 3
+	_chapter_grid.columns = 4
 	_chapter_grid.add_theme_constant_override("h_separation", 24)
 	_chapter_grid.add_theme_constant_override("v_separation", 22)
 	_chapter_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -307,7 +310,7 @@ func _chapter_card(ch: Dictionary) -> Button:
 	var locked: bool = ch.id > Game.unlocked_chapter and not Game.completed
 	var b := Button.new()
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(360, 315)
+	b.custom_minimum_size = Vector2(360, 366)
 	b.clip_contents = true
 	b.focus_mode = Control.FOCUS_ALL
 	b.disabled = locked
@@ -357,7 +360,7 @@ func _chapter_card(ch: Dictionary) -> Button:
 	info.add_child(UIKit.title(ch.title, 25, UIKit.BONE if not locked else UIKit.DIM, 3))
 	var bl := UIKit.label(ch.blurb if not locked else "Reach this chapter in the story to replay it.", 15, UIKit.MUTED)
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bl.max_lines_visible = 2
+	bl.max_lines_visible = 4
 	bl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	info.add_child(bl)
 	b.mouse_entered.connect(func(): if not b.disabled: b.grab_focus())

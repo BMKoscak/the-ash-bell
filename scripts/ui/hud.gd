@@ -29,6 +29,10 @@ var _boss_alpha := 0.0
 var _spread := 0.0
 var _hit_t := 10.0
 var _hit_kill := false
+var _hit_head := false
+var _cp_left := 0.0
+var _tonics := 1
+var _drinking := 0.0
 var _hurt_flash := 0.0
 var _t := 0.0
 
@@ -225,7 +229,17 @@ func fired() -> void:
 	_cyl_spin_target += TAU / float(maxi(_clip_size, 1))
 
 
-func hit_marker(killed: bool) -> void:
+func show_checkpoint() -> void:
+	_cp_left = 3.0
+
+
+func set_tonics(count: int, drinking: float) -> void:
+	_tonics = count
+	_drinking = drinking
+
+
+func hit_marker(killed: bool, head := false) -> void:
+	_hit_head = head
 	_hit_t = 0.0
 	_hit_kill = killed
 
@@ -247,10 +261,24 @@ func show_title_card(kicker: String, title_text: String) -> void:
 
 # ------------------------------------------------------------ frame
 
+## Everything on the HUD is laid out for 1080p and enlarged as one piece, so it reads from a sofa.
+const HUD_SCALES := [1.0, 1.25, 1.5]
+func _fit() -> void:
+	var k: float = HUD_SCALES[clampi(int(Settings.get_value("hud_size")), 0, 2)]
+	var full := get_viewport_rect().size
+	if not is_equal_approx(scale.x, k) or not size.is_equal_approx(full / k):
+		set_anchors_preset(Control.PRESET_TOP_LEFT)
+		scale = Vector2(k, k)
+		position = Vector2.ZERO
+		size = full / k
+
+
 func _process(delta: float) -> void:
+	_fit()
 	_t += delta
 	_spread = move_toward(_spread, 0.0, delta * 5.0)
 	_hit_t += delta
+	_cp_left = maxf(0.0, _cp_left - delta)
 	_hurt_flash = move_toward(_hurt_flash, 0.0, delta * 2.0)
 	_health_ghost = move_toward(_health_ghost, _health, delta * (_health_max * 0.5) * (0.0 if _hurt_flash > 0.6 else 1.0))
 	if _health_ghost < _health:
@@ -308,8 +336,11 @@ func _draw() -> void:
 		var r0 := 9.0 + _hit_t * 20.0
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			var n: Vector2 = d.normalized()
-			draw_line(c + n * r0, c + n * (r0 + 9.0), hc, 2.2, true)
+			draw_line(c + n * r0, c + n * (r0 + (15.0 if _hit_head else 9.0)), hc, 3.4 if _hit_head else 2.2, true)
 
+	if _cp_left > 0.0:
+		var ca := clampf(minf(_cp_left, (3.0 - _cp_left) * 3.0), 0.0, 1.0)
+		draw_string(UIKit.CONDENSED_BOLD, Vector2(s.x - 264.0, 62.0), "CHECKPOINT", HORIZONTAL_ALIGNMENT_RIGHT, 200, 22, Color(UIKit.BRASS, ca))
 	# Vitality bar, bottom-left.
 	var hx := 64.0
 	var hy := s.y - 64.0
@@ -326,6 +357,16 @@ func _draw() -> void:
 		draw_line(Vector2(hx + hw * i / 10.0, hy), Vector2(hx + hw * i / 10.0, hy + 6), Color(0, 0, 0, 0.5), 1.0)
 	draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + hw + 15, hy + 10), str(int(ceil(_health))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0, 0, 0, 0.85))
 	draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + hw + 14, hy + 8), str(int(ceil(_health))), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(UIKit.BONE, 0.95))
+	# Tonics: one small bottle each, and a ring while Eli drinks.
+	for i in 3:
+		var tp := Vector2(hx + hw + 78.0 + i * 24.0, hy - 14.0)
+		var tc := Color(UIKit.BRASS, 0.95) if i < _tonics else Color(1, 1, 1, 0.2)
+		draw_rect(Rect2(tp.x + 4, tp.y - 6, 6, 8), tc, i < _tonics, -1.0 if i < _tonics else 1.2)
+		draw_rect(Rect2(tp.x, tp.y + 2, 14, 20), tc, i < _tonics, -1.0 if i < _tonics else 1.2)
+	if _drinking > 0.0:
+		draw_arc(c, 34.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - _drinking), 40, UIKit.BRASS, 4.0, true)
+	elif _tonics > 0 and frac < 0.5:
+		draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + hw + 78.0, hy - 28.0), "T  ·  DRINK", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(UIKit.BRASS, 0.7 + 0.3 * sin(_t * 5.0)))
 	# Stamina bar: fades in only while sprinting/quickstepping or recovering.
 	if _stamina_alpha > 0.02:
 		var sf := clampf(_stamina / _stamina_max, 0.0, 1.0)

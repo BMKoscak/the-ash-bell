@@ -49,7 +49,10 @@ Downloaded from Sketchfab under Creative Commons Attribution 4.0 (CC BY 4.0). Ch
 - `assets/models/sk/creepy_villager.glb`: [Creepy Village Man - Horror Character](https://sketchfab.com/3d-models/creepy-village-man-horror-character-148bfb493e3047b9a593695688ed10ce) by atomizr. Undead townsfolk (husks).
 - `assets/models/sk/western_cowboy_rigged.glb`: [Western Cowboy (Rigged)](https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9) by human being (@stevedaman). Undead townsfolk (husks).
 - `assets/models/sk/zombie_miner.glb`: [zombie miner](https://sketchfab.com/3d-models/zombie-miner-3ab54aae47d047febe704b6ad8cd182e) by velesi (@velesiperun). Dead miners lying in the mine.
-- Downloaded and kept for later use, not yet in the game: [Cowboy - western 01](https://sketchfab.com/3d-models/cowboy-western-01-9df692aa75c24fbe9ec695f5626a1cb7) by ALTEREGO (v.a.c.u.u.m.), CC BY 4.0.
+- `assets/models/actors/husk_drover.glb`: [Cowboy - western 01](https://sketchfab.com/3d-models/cowboy-western-01-9df692aa75c24fbe9ec695f5626a1cb7) by ALTEREGO (v.a.c.u.u.m.), CC BY 4.0, reduced and rigged, with the skull of velesi's zombie miner.
+- `assets/models/actors/`: the Foreman (zombie miner by velesi, rigged), the outlaw husk (Gunnar by tegnemaskin with the miner's skull), the Undertaker and the Hollow Choir (Sandoval's body and skeleton with hats, coats, robes, masks and crowns modelled for this project), built by `tools/blender/build_characters.py`.
+- `assets/models/actors/mara.glb`: Mara's body and skeleton from .Fuse Woman 1 by Leonardo Carvalho (above), with her 1891 clothes, shawl and boots modelled for this project.
+- `assets/models/town/interiors.glb`: every piece of furniture and yard gear in the saloon, store, jail and frontier sites, modelled for this project in `tools/blender/build_interiors.py`; wood, cloth and metal surfaces are Poly Haven scans (CC0).
 - Revolver mechanism sounds in `audio/sfx/colt_*.wav` (hammer, cylinder, gate, ejector, rounds, brass, shot tail): original, synthesized for this project by `tools/synth_sfx.py`.
 
 All cutscenes play live in the engine (`scripts/world/cine_director.gd`): camera work across the real levels with the characters above. No generated video is used. The bell toll and the knocks are original, synthesized by `tools/synth_cine_sfx.py`.
@@ -59,6 +62,7 @@ All cutscenes play live in the engine (`scripts/world/cine_director.gd`): camera
 - `assets/models/sk/bell_src/` and the rig in `assets/models/sk/bell/`: [Bell near Udzo Monastery](https://sketchfab.com/3d-models/bell-near-udzo-monastery-07e610e8be7444ba89fb7a6f6a404c86) by Nik (@nikska), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The chapel's Ash Bell. Changes: cut into beam, bell body and clapper by `tools/bake_bell.gd` so the bell swings and the clapper strikes on its own.
 - Sky `assets/hdri/qwantani_dusk_2_puresky.hdr`: Poly Haven, CC0. Red Hollow after sundown.
 - `audio/sfx/`: gunfire, revolver mechanics, footsteps on dirt and boards, husk groans, hits, attacks and deaths, boss roars, bell tolls, grave rising, lantern and fire crackle, crows, wind and mine ambience were generated with ElevenLabs sound effects for this project, then trimmed, levelled and split into variations. These replace the earlier synthesized sounds.
+- `audio/sfx/tonic_drink.ogg`, `flask_burst.ogg`, `ground_slam.ogg`, `headshot_crack.ogg`, `enemy_shot.ogg`, `saloon_doors.ogg`, `saloon_piano.ogg`: ElevenLabs sound effects made for this project.
 - `audio/vo/`: all spoken lines (Eli, Mara, the Cinder Marshal, the Foreman) were performed with ElevenLabs voices for this project.
 - Music added in v1.4: "Ash on the Wind," "Six Chambers," "Boot Hill Rises" and "The Red Vein," composed with ElevenLabs Music for this project. The full score, with track notes, is in `data/soundtrack.json` and ships as MP3s through `tools/build_ost.py`.
 - Night dressing in `scripts/world/night_town.gd` (street lanterns, lamplit interiors, fire barrels, embers, smoke and wet-mud decals) is original procedural art.
@@ -108,6 +112,17 @@ All Sketchfab models below are licensed **CC BY 4.0** (https://creativecommons.o
 ## Chapter VI: Sandoval's Confession (Blind Dragon Studios)
 - `assets/models/sk/sandoval.glb`: [old man in coat - human riged model](https://sketchfab.com/3d-models/old-man-in-coat-human-riged-model-e8052f5928ef42f1ae5b5af02eb1a36b) by Kasit Studio (@kasit), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Father Sandoval, with duller cloth materials and animations retargeted from the Universal Animation Library.
 - Voices for Father Sandoval ("Michael Moody"), the Precentor ("Jacob L."), Eli, Mara and Wren generated with ElevenLabs. The arc-lamp hum and knife-switch sounds were made for this game with ffmpeg from synthesised tones and the game's own revolver foley.
+
+## The Long Night (Christmas and New Year event)
+- `assets/models/town/winter.glb`: the pine and its star, six keepsakes, garlands, wreath, snowman, presents, sleigh, rocket rack, drifts, icicles and candle, built by `tools/blender/build_winter_props.py` from Poly Haven CC0 textures.
+- `scripts/world/winter.gd`, `scripts/vfx/fireworks.gd`, `shaders/tree_flames.gdshader` and `shaders/holly_engraving.gdshader`: written for this game.
+- The sleigh's team is the "Stag" by Quaternius (CC0), as used for the desert spirits.
+- "Silent Night" (Gruber and Mohr, 1818), "Auld Lang Syne" (traditional) and "Jingle Bells" (Pierpont, 1857) are public-domain songs. These recordings, "The Long Night", the voice lines and the snow, candle and firework sounds were generated with ElevenLabs for this game.
+
+## Chapter VII: Number Nine (Blind Dragon Studios)
+- `assets/models/train/number_nine.glb`: the locomotive with its rods and bell, tender, ore flats, diner, mail car, coach and caboose, their furniture, the halt, telephone, semaphore, tunnel and trestles, built by `tools/blender/build_train.py` from Poly Haven CC0 textures. The Conductor is dressed by `tools/blender/build_characters.py`.
+- `scripts/world/number_nine.gd`, `rail_country.gd`, `ghost_train.gd`, `chapter7.gd` and `shaders/rail_ground.gdshader`: written for this game.
+- "Number Nine" and "Never Lost a Passenger", the voices of Ambrose Vail, Daniel Wren and the passengers, and the train, whistle, bell, telephone, telegraph and ticket punch sounds were generated with ElevenLabs for this game.
 
 ## Built in-house (Blender, 2026)
 - `assets/models/cinder/siege_props.glb`: Wren's carbon arc lamp, the oak switch box with its brass knife switch, wagon-bed barricades and spoked wheels, built by `tools/blender/build_siege_props.py` from Poly Haven CC0 textures.

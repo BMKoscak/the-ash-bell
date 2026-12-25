@@ -29,7 +29,8 @@ static func apply(main: Node, env: Environment, sun: DirectionalLight3D, root: N
 	_embers(night)
 	for p in [Vector3(-22.0, 0.0, -30.0), Vector3(38.0, 0.0, -14.0)]:
 		_smoke_column(night, p)
-	_puddles(night)
+	if not Winter.on():
+		_puddles(night)
 
 
 # ----------------------------------------------------------------- sky and light
@@ -57,6 +58,7 @@ static func _sky_and_light(env: Environment, sun: DirectionalLight3D) -> void:
 		env.sky = sky
 		# The afterglow sits behind the chapel, down the street from the start.
 		env.sky_rotation = Vector3(0.0, deg_to_rad(-150.0), 0.0)
+	env.set_meta("night", true)
 	env.background_energy_multiplier = 0.55
 	env.ambient_light_energy = 0.24
 	env.ambient_light_sky_contribution = 1.0
@@ -259,6 +261,16 @@ static func _flames(at: Vector3, radius: float, amount: int, height: float) -> G
 	return Vfx.fire(at, radius, height * 0.95, clampi(amount / 6, 10, 26))
 
 
+## Sparks are short hot streaks along their flight, never discs.
+static func _streaks(p: GPUParticles3D, energy: float, width: float, length: float) -> void:
+	var q := _soft_quad(Color(1, 1, 1), energy, width)
+	q.size = Vector2(width, length)
+	(q.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	(q.material as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+	p.draw_pass_1 = q
+
+
 static func _ember_spout(at: Vector3) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.name = "Embers"
@@ -272,18 +284,20 @@ static func _ember_spout(at: Vector3) -> GPUParticles3D:
 	pm.initial_velocity_max = 2.4
 	pm.gravity = Vector3(0.5, 0.35, 0.1)
 	pm.turbulence_enabled = true
-	pm.turbulence_noise_strength = 1.4
-	pm.turbulence_noise_scale = 2.0
+	pm.turbulence_noise_strength = 1.1
+	pm.turbulence_noise_scale = 3.5
+	pm.turbulence_influence_min = 0.02
+	pm.turbulence_influence_max = 0.10
 	pm.scale_min = 0.5
 	pm.scale_max = 1.0
 	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 0.7, 0.3, 1))
+	grad.set_color(0, Color(1.0, 0.52, 0.16, 1))
 	grad.set_color(1, Color(1.0, 0.2, 0.0, 0))
 	var gt := GradientTexture1D.new()
 	gt.gradient = grad
 	pm.color_ramp = gt
 	p.process_material = pm
-	p.draw_pass_1 = _soft_quad(Color(1, 1, 1), 4.0, 0.06)
+	_streaks(p, 3.2, 0.016, 0.085)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
 
@@ -318,7 +332,7 @@ static func _embers(parent: Node3D) -> void:
 	gt.gradient = grad
 	pm.color_ramp = gt
 	p.process_material = pm
-	p.draw_pass_1 = _soft_quad(Color(1, 1, 1), 3.0, 0.05)
+	_streaks(p, 2.4, 0.018, 0.05)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(p)
 

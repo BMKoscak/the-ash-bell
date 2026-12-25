@@ -69,11 +69,16 @@ class Ward:
 	var model: Node3D
 	var _ap: AnimationPlayer
 	var _flash := 0.0
+	## How much of a blow lands. Less while the Precentor keeps Eli busy.
+	var frailty := 1.0
+	var _calm := 0.0
+	var _mend := 0.0
 
 	func take_damage(amount: int) -> void:
 		if health <= 0:
 			return
-		health = maxi(0, health - amount)
+		health = maxi(0, health - maxi(1, int(round(amount * frailty))))
+		_calm = 0.0
 		_flash = 0.25
 		hurt.emit()
 		if _ap and _ap.has_animation("hit"):
@@ -86,6 +91,13 @@ class Ward:
 
 	func _process(delta: float) -> void:
 		_flash = maxf(0.0, _flash - delta)
+		# Left alone a while he gets his breath back, though never all of it.
+		_calm += delta
+		if _calm > 5.0 and health > 0 and health < max_health * 0.7:
+			_mend += delta * 5.0
+			if _mend >= 1.0:
+				health += int(_mend)
+				_mend = fmod(_mend, 1.0)
 
 
 func setup(m: Node) -> void:
@@ -172,7 +184,8 @@ func objective_text() -> String:
 
 
 func _ward_pct() -> int:
-	return int(round(100.0 * float(sandoval.health) / float(sandoval.max_health))) if sandoval else 0
+	# In steps of five, so the line does not tick while he gets his breath back.
+	return int(ceil(20.0 * float(sandoval.health) / float(sandoval.max_health))) * 5 if sandoval else 0
 
 
 # ------------------------------------------------------------------ cast and set
@@ -395,6 +408,14 @@ func switch_in_reach(pos: Vector3) -> int:
 	return -1
 
 
+## A lamp already burning at a checkpoint.
+func light_lamp(i: int) -> void:
+	lit[i] = true
+	if _lamps[i].blade:
+		(_lamps[i].blade as Node3D).rotation.x = deg_to_rad(-2.0)
+	_strike(i)
+
+
 func throw_switch(i: int) -> void:
 	if lit[i]:
 		return
@@ -551,12 +572,13 @@ func _on_sandoval_fell() -> void:
 
 
 func summon_choir(count: int) -> void:
+	sandoval.frailty = 0.35
 	for k in count:
 		var a := TAU * float(k) / float(count) + randf_range(-0.4, 0.4)
 		var at: Vector3 = main.marshal.global_position + Vector3(cos(a) * 8.0, 0.0, sin(a) * 8.0)
 		at.x = clampf(at.x, -7.0, 7.0)
 		var e: Node3D = main._make_enemy("choir", main._ground_at(at), 760 + k + randi() % 60)
-		if k % 2 == 0:
+		if k == 0:
 			e.setup(sandoval)
 			e.set_meta("arsonist", true)
 		e.set_active(true)

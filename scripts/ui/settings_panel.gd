@@ -69,6 +69,7 @@ func _ready() -> void:
 		["slider", "Field of view", "fov", 65.0, 100.0, 1.0, "Wider shows more of the street; narrower feels closer and more cinematic."],
 		["toggle", "Camera bob", "head_bob", "Gentle sway of the view while walking."],
 		["toggle", "Combat hints", "show_hints", "Show parry and interaction prompts near the action."],
+		["choice", "The Long Night", "winter", ["By date", "Always", "Never"], "Christmas in Red Hollow: snow, the tree and the New Year rockets. By date runs 15 December to 6 January. Takes effect when a chapter loads."],
 	]))
 	_pages.append(_page(page_holder, [
 		["choice", "Graphics quality", "quality", Settings.QUALITY_NAMES, "Ultra adds global illumination; Low turns off screen-space effects and volumetric fog."],
@@ -90,6 +91,7 @@ func _ready() -> void:
 	]))
 	_pages.append(_page(page_holder, [
 		["toggle", "Subtitles", "subtitles", "Show spoken lines in cutscenes."],
+		["choice", "HUD size", "hud_size", ["Small", "Medium", "Large"], "Size of health, ammunition and objective text."],
 		["choice", "Subtitle size", "subtitle_size", ["Small", "Medium", "Large"], "Size of subtitle text."],
 	]))
 	_pages.append(_controls_page(page_holder))

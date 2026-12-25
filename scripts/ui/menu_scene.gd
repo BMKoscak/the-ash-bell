@@ -110,6 +110,7 @@ func _environment(world: Node3D) -> void:
 
 func _set_dressing(world: Node3D) -> void:
 	Frontier.enabled = false
+	Winter.settle(1.0 if Winter.on() else 0.0)
 	Realism.build_terrain(world, 120.0, 30.0)
 	# Two storefronts down the street behind the bell.
 	var kit := TOWN_KIT.instantiate()
@@ -119,6 +120,9 @@ func _set_dressing(world: Node3D) -> void:
 			var b := src.duplicate() as Node3D
 			b.transform = Transform3D(Basis(Vector3.UP, spec[2]), spec[1])
 			world.add_child(b)
+			for mi in b.find_children("*", "MeshInstance3D", true, false):
+				if not String(mi.name).contains("_room"):
+					(mi as MeshInstance3D).material_overlay = Realism.grime_overlay()
 	kit.free()
 	# The bell on its frame, lit from below by a brazier.
 	PropKit.place(world, "bell_frame", Vector3.ZERO)
@@ -170,6 +174,47 @@ func _set_dressing(world: Node3D) -> void:
 			world.add_child(f)
 	hill.free()
 	world.add_child(_embers())
+	if Winter.on():
+		_long_night(world)
+
+
+## Christmas at the bell: snow, a lit tree at the end of the fence, holly on the frame.
+func _long_night(world: Node3D) -> void:
+	var fall := Winter.snowfall(4200, Vector3(9, 0.5, 11), 8.0)
+	(fall.draw_pass_1 as QuadMesh).size = Vector2(0.055, 0.055)
+	fall.position = Vector3(-3.0, 8.0, -1.0)
+	world.add_child(fall)
+	var put := func(id: String, at: Vector3, yaw := 0.0, s := Vector3.ONE) -> Node3D:
+		var n := PropKit.place(world, id, at, yaw, Winter.KIT)
+		n.scale = s
+		return n
+	var spots: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/winter_tree.json"))
+	var tree: Node3D = put.call("pine_tree", Vector3(-9.2, 0, -8.2), 0.6, Vector3.ONE * 0.86)
+	var star: Node3D = PropKit.place(tree, "tree_star", Vector3(spots.star[0], spots.star[1], spots.star[2]), 0.0, Winter.KIT)
+	for mi in star.find_children("*", "MeshInstance3D", true, false):
+		var gold := StandardMaterial3D.new()
+		gold.albedo_color = Color(0.86, 0.78, 0.58)
+		gold.metallic = 0.9
+		gold.roughness = 0.28
+		gold.emission_enabled = true
+		gold.emission = Color(1.0, 0.72, 0.32)
+		gold.emission_energy_multiplier = 2.4
+		mi.material_override = gold
+	tree.add_child(Winter.flames(spots, 1.0))
+	for spec in [[Vector3(0.6, 2.4, 2.8), 3.4, 8.0], [Vector3(0, 8.0, 0.8), 2.2, 9.0]]:
+		var l := OmniLight3D.new()
+		l.position = spec[0]
+		l.light_color = Color(1.0, 0.66, 0.32)
+		l.light_energy = spec[1]
+		l.omni_range = spec[2]
+		tree.add_child(l)
+	put.call("presents", Vector3(-7.6, 0, -6.4), 0.5)
+	var ring: Node3D = put.call("wreath", Vector3(0.0, 0.50, 1.02), 0.0, Vector3.ONE * 0.85)
+	ring.rotation.x = -0.16
+	put.call("garland", Vector3(0, 3.02, 0.36), 0.0, Vector3(1.05, 0.7, 1.0))
+	put.call("snowman", Vector3(-5.9, 0, -3.6), 0.35, Vector3.ONE * 0.95)
+	put.call("drift_b", Vector3(-4.6, 0, -1.2), PI, Vector3(1.4, 0.6, 0.8))
+	put.call("drift_b", Vector3(1.3, 0, -0.5), 2.4, Vector3(0.7, 0.5, 0.7))
 
 
 func _embers() -> GPUParticles3D:

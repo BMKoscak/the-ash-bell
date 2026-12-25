@@ -305,6 +305,8 @@ func _build_gun() -> void:
 			steel.clearcoat_roughness = 0.35
 		m.material_override = steel
 	_materials["steel"] = steel
+	if Journal.has("winter_gift"):
+		wear_finish()
 	# Six cartridges in the chambers; they ride with the cylinder.
 	var cyl := _parts["Cylinder"] as Node3D
 	for j in 6:
@@ -360,7 +362,7 @@ func _calibrate() -> void:
 
 	# Rest poses in camera space, authored for the Colt itself, converted to the pivot.
 	var colt_hip := Transform3D(Basis.from_euler(Vector3(deg_to_rad(2.0), deg_to_rad(16.0), deg_to_rad(-10.0))), Vector3(0.108, -0.13, -0.195))
-	var colt_ads := Transform3D(Basis(), Vector3(0.0, -0.1278, -0.215))
+	var colt_ads := Transform3D(Basis(), Vector3(0.0, -0.1395, -0.315))
 	_hip_pivot = colt_hip * COLT_IN_ANCHOR.affine_inverse()
 	_ads_pivot = colt_ads * COLT_IN_ANCHOR.affine_inverse()
 	_gun.transform = _hip_pivot
@@ -566,7 +568,7 @@ const VIEW_LAYER := 1 << 19
 
 func _build_fill_light() -> void:
 	for gi in find_children("*", "GeometryInstance3D", true, false):
-		(gi as GeometryInstance3D).layers |= VIEW_LAYER
+		(gi as GeometryInstance3D).layers = VIEW_LAYER   # its own layer only, so a light can leave it out
 	var key := OmniLight3D.new()
 	key.name = "ViewKey"
 	key.light_cull_mask = VIEW_LAYER
@@ -1137,7 +1139,7 @@ func _spawn_casing(at: Vector3, _j: int) -> void:
 	)
 	_casings.append(body)
 	while _casings.size() > 24:
-		var old: Node3D = _casings.pop_front()
+		var old = _casings.pop_front()  # untyped: its own timer may have freed it already
 		if is_instance_valid(old):
 			old.queue_free()
 	get_tree().create_timer(14.0).timeout.connect(func(): if is_instance_valid(body): body.queue_free())
@@ -1273,3 +1275,22 @@ func _ramp(cols: Array, offs: Array) -> Gradient:
 	for i in range(1, offs.size() - 1):
 		g.add_point(offs[i], cols[i])
 	return g
+
+
+## The Winter Colt, the town's thanks for the tree: silver plate with holly cut into it.
+func wear_finish() -> void:
+	var steel: StandardMaterial3D = _materials.get("steel")
+	if steel == null:
+		return
+	steel.albedo_texture = null
+	steel.albedo_color = Color(0.93, 0.93, 0.95)
+	steel.metallic = 1.0
+	steel.roughness = 0.42
+	steel.metallic_specular = 0.7
+	steel.clearcoat = 0.6
+	steel.clearcoat_roughness = 0.12
+	var cut := ShaderMaterial.new()
+	cut.shader = load("res://shaders/holly_engraving.gdshader")
+	for mi in _colt.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).material_override == steel:
+			(mi as MeshInstance3D).material_overlay = cut

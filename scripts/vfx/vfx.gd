@@ -579,7 +579,7 @@ static func ash_burst(scene: Node, at: Vector3, scale := 1.0) -> void:
 	cloud.position.y = 0.95 * scale
 	root.add_child(cloud)
 	for d in [Vector3.UP, Vector3(1, 0.5, 0), Vector3(-1, 0.5, 0), Vector3(0, 0.5, 1), Vector3(0, 0.5, -1)]:
-		_puff(cloud, d.normalized(), Color(0.5, 0.45, 0.42), int(6 * scale), 0.85 * scale, true)
+		_puff(cloud, d.normalized(), Color(0.17, 0.15, 0.14), int(5 * scale), 0.85 * scale, true)
 	var embers := CPUParticles3D.new()
 	embers.one_shot = true
 	embers.explosiveness = 0.6
@@ -612,7 +612,7 @@ static func ash_burst(scene: Node, at: Vector3, scale := 1.0) -> void:
 	embers.emitting = true
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.35, 0.1)
-	l.light_energy = 3.0
+	l.light_energy = 1.4
 	l.omni_range = 4.0 * scale
 	l.position.y = 0.9
 	root.add_child(l)

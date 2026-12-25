@@ -22,6 +22,7 @@ Blender +Y is Godot -Z, so "front" faces Blender -Y (Godot +Z).
   trough          plank water trough
   bounty_board    roofed notice board with three wanted posters
   noose           rope noose hanging 1.6 m below its origin
+  hanging_limb    the bough the noose hangs from
   silver_nugget   cinder-silver nugget (collectible)
   bell_fragment   curved bronze shard (collectible)
   sealed_shaft    planked-over prospect shaft with a broken gap and a windlass frame
@@ -207,19 +208,35 @@ def rubble(prefix, c, r, h, seed, count=14):
         o.location = p
         o.rotation_euler = (rnd.uniform(-0.4, 0.4), rnd.uniform(-0.4, 0.4), rnd.uniform(0, math.tau))
         parts.append(o)
-    # a low earth heap under the blocks
+    # broken brick and crumbs all over the slope, thickest at the foot
+    for k in range(count * 9):
+        a = rnd.uniform(0, math.tau); d = r * 1.15 * math.sqrt(rnd.random())
+        s = rnd.uniform(0.07, 0.24)
+        o = lumpy_box(f"{prefix}_c{k}", (0, 0, 0), (s * 1.5, s, s * 0.8), M_ADOBE, seed + k * 3, 0.05, 1)
+        o.location = Vector(c) + Vector((math.cos(a) * d, math.sin(a) * d * 0.85, max(0.0, (1 - d / r)) ** 1.3 * h * 0.62 + s * 0.2))
+        o.rotation_euler = (rnd.uniform(-0.7, 0.7), rnd.uniform(-0.7, 0.7), rnd.uniform(0, math.tau))
+        parts.append(o)
+    # the slumped earth under them: a flat, gullied apron rather than a dome
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=8, radius=1.0)
-    for v in bm.verts:
-        v.co.x *= r; v.co.y *= r * 0.8
-        v.co.z = max(v.co.z, -0.05) * h
-        v.co += Vector((noise.noise(v.co * 1.3 + Vector((seed, 0, 0))), noise.noise(v.co * 1.3), 0)) * 0.15
+    N = 30
+    for j in range(N + 1):
+        for i in range(N + 1):
+            x, y = (i / N * 2 - 1) * r * 1.25, (j / N * 2 - 1) * r * 1.05
+            d = math.hypot(x / r, y / (r * 0.85))
+            q = Vector((x, y, seed * 1.7))
+            z = max(0.0, 1 - d) ** 1.3 * h * 0.62 + 0.16 * noise.noise(q * 1.6) + 0.09 * noise.noise(q * 4.3) - 0.32 * max(0.0, d - 0.85)
+            bm.verts.new((x, y, z))
+    bm.verts.ensure_lookup_table()
+    for j in range(N):
+        for i in range(N):
+            k0 = j * (N + 1) + i
+            bm.faces.new([bm.verts[k0], bm.verts[k0 + 1], bm.verts[k0 + N + 2], bm.verts[k0 + N + 1]])
     bmesh.ops.translate(bm, vec=Vector(c), verts=bm.verts)
     uvl = bm.loops.layers.uv.new("UVMap")
     for f in bm.faces:
         for lp in f.loops:
             lp[uvl].uv = (lp.vert.co.x * 0.5, lp.vert.co.y * 0.5)
-    parts.append(new_obj(prefix + "_heap", bm, M_ADOBE))
+    parts.append(new_obj(prefix + "_heap", bm, M_PLASTER, smooth=True))
     return parts
 
 
@@ -602,6 +619,42 @@ parts = [tube("noose_rope", pts, 0.017, M_ROPE, seg=7)]
 coil = lathe("noose_coil", [(0.0, -1.0), (0.04, -1.0), (0.045, -0.9), (0.045, -0.75), (0.04, -0.7), (0.0, -0.7)], M_ROPE, 10)
 parts.append(coil)
 export("noose", parts)
+
+# The limb it hangs from: crooked, tapering, with the rope taken twice round it. Origin at the
+# foot of the tree; the rope comes down at (2.4, -0.8).
+def limb(name, pts, r0, r1, seg=11):
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap"); rings = []; dist = 0.0
+    P = [Vector(p) for p in pts]; fine = []
+    for a, b in zip(P[:-1], P[1:]):
+        fine += [a.lerp(b, t / 6) for t in range(6)]
+    fine.append(P[-1])
+    fine = [p + Vector((noise.noise(p * 2.3), noise.noise(p * 2.3 + Vector((9, 0, 0))), noise.noise(p * 2.3 + Vector((0, 9, 0))))) * 0.09 for p in fine]
+    for i, p in enumerate(fine):
+        t = i / (len(fine) - 1)
+        q = (fine[min(i + 1, len(fine) - 1)] - fine[max(i - 1, 0)]).to_track_quat("Z", "Y")
+        r = (r0 + (r1 - r0) * t ** 0.8)
+        rings.append([bm.verts.new(p + q @ Vector((math.cos(math.tau * k / seg) * r * (1 + 0.16 * math.sin(k * 2.0 + i)), math.sin(math.tau * k / seg) * r * (1 + 0.12 * math.cos(k * 3.0 + i * 0.7)), 0))) for k in range(seg)])
+    for i in range(len(rings) - 1):
+        for k in range(seg):
+            f = bm.faces.new([rings[i][k], rings[i][(k + 1) % seg], rings[i + 1][(k + 1) % seg], rings[i + 1][k]])
+            for lp, uv in zip(f.loops, [(i * .12, k / seg * .6), (i * .12, (k + 1) / seg * .6), (i * .12 + .12, (k + 1) / seg * .6), (i * .12 + .12, k / seg * .6)]):
+                lp[uvl].uv = uv
+    bm.normal_update()
+    return new_obj(name, bm, M_LIMB, smooth=True)
+
+
+M_LIMB = pbr("dead_limb", "old_wood_floor", tint=(0.17, 0.13, 0.11), sat=0.4)
+parts = [limb("limb_main", [(0.1, 0.0, 3.0), (0.75, -0.2, 4.1), (1.5, -0.5, 4.95), (2.4, -0.8, 5.2), (3.3, -1.0, 5.35), (4.2, -1.35, 5.95), (4.7, -1.4, 6.7)], 0.17, 0.018)]
+rnd = random.Random(7)
+for k in range(9):
+    t = 0.45 + k * 0.06
+    b = Vector((2.4, -0.8, 5.2)).lerp(Vector((4.5, -1.4, 6.35)), k / 8)
+    d = Vector((rnd.uniform(-0.2, 1.0), rnd.uniform(-1.0, 1.0), rnd.uniform(0.3, 1.2))).normalized()
+    e = b + d * rnd.uniform(0.5, 1.1)
+    parts.append(limb(f"twig_{k}", [b, b.lerp(e, 0.5) + Vector((0, 0, 0.08)), e], 0.03, 0.004, 6))
+wrap = [(2.4 + (i / 26 - 0.5) * 0.09, -0.8 + math.cos(i / 26 * math.tau * 2) * 0.125, 5.2 + math.sin(i / 26 * math.tau * 2) * 0.125) for i in range(27)]
+parts.append(tube("limb_rope", wrap, 0.017, M_ROPE, seg=7))
+export("hanging_limb", parts)
 
 # ================================================================ collectibles
 bm = bmesh.new()
