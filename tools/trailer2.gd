@@ -342,12 +342,17 @@ var _ghost_eye := Vector3.ZERO
 var _spirit: Dictionary = {}
 var _rider: Node3D
 var _eli: Node3D
+var node: Node3D          # what a 3.1 shot looks at
+var foe: Node3D
+var folk := Callable()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	name_ = OS.get_cmdline_user_args()[0]
-	shot = S[name_] if S.has(name_) else late_shots()[name_]
+	var new_ones: Dictionary = preload("res://tools/trailer_shots31.gd").shots()
+	shot = new_ones[name_] if new_ones.has(name_) else (S[name_] if S.has(name_) else late_shots()[name_])
+	shot = shot.duplicate()
 	if OS.get_cmdline_user_args().size() > 1:      # only as much of it as the cut uses
 		shot = shot.duplicate()
 		shot.len = minf(shot.len, float(OS.get_cmdline_user_args()[1]))
@@ -445,7 +450,42 @@ func _setup(cs: Node) -> void:
 		e.set_active(mode == "hunt")
 		k += 1
 	_events = shot.get("ev", []).duplicate()
-	roll = t + 2.0
+	roll = t + float(shot.get("settle", 2.0))
+	if shot.has("go"):
+		(shot.go as Callable).call(self)
+
+
+## Turns him at once, for a shot that starts where it should.
+func snap(at: Vector3) -> void:
+	_last_aim = at
+
+
+func tap(a: String) -> void:
+	await get_tree().process_frame
+	Input.action_press(a)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.action_release(a)
+
+
+## A prop scaled so that it stands `high`, with a box he can stand on.
+func fit(n: Node3D, high: float) -> void:
+	if n == null:
+		return
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var h: float = (mi as MeshInstance3D).get_aabb().size.y
+		n.scale *= high / maxf(h * n.scale.y, 0.05)
+		break
+
+
+func sit_eli(at: Vector3, fire: Vector3) -> void:
+	_fire_event([0.0, "eli", at, fire])
+	var file := "res://assets/models/actors/eli.glb"
+	var man := _eli.get_child(0) as Node3D
+	ActorRig.retarget_cached("res://assets/anim/ual1.glb", "Sitting_Idle", man, file, "ual_sit")
+	var ap := ActorRig.player_of(man)
+	ap.get_animation("ual_sit").loop_mode = Animation.LOOP_LINEAR
+	ap.play("ual_sit")
 
 
 ## Trailer framing: no wind-up rings, no hurt tint, nobody actually hurts Eli.
@@ -454,6 +494,7 @@ func _clean_frame() -> void:
 		p.damage_overlay.visible = false
 	if p:
 		p.set("health", 100000)
+	m.hud.visible = false
 	var pf = m.get("post_fx") if m else null
 	if pf:
 		pf.set("_hurt", 0.0)
@@ -471,6 +512,10 @@ func _resolve(v) -> Vector3:
 	var s := String(v)
 	var parts := s.split("+")
 	var base := Vector3.ZERO
+	if parts[0] in ["node", "foe", "folk", "seat"]:
+		var who: Node3D = {"node": node, "foe": foe, "seat": _eli}.get(parts[0]) if parts[0] != "folk" else folk.call()
+		var o := parts[1].split_floats(",")
+		return who.global_transform * Vector3(o[0], o[1], o[2]) if is_instance_valid(who) else base
 	if m and parts[0] in ["nave", "rider", "eli", "tower", "land"] or parts[0] in ["saloon", "hotel", "gunsmith", "depot", "general_store"]:
 		var g := parts[1].split_floats(",")
 		var v3 := Vector3(g[0], g[1], g[2])
@@ -520,6 +565,8 @@ func _resolve(v) -> Vector3:
 
 
 func _frame(st: float) -> void:
+	if shot.get("free", false):
+		return
 	if shot.get("fp", false):
 		_aim_fp(st)
 		return
@@ -568,7 +615,12 @@ func _frame(st: float) -> void:
 ## First person: turn Eli toward the nearest of the dead (or a fixed point) with a little lag.
 func _aim_fp(_st: float) -> void:
 	var target := Vector3.INF
-	if shot.get("aim_boss", false):
+	if p.body.busy() or is_instance_valid(p.study):      # his own body has the camera
+		_last_aim = p.camera.global_position - p.camera.global_basis.z * 6.0
+		return
+	if shot.has("aim_fn"):
+		target = shot.aim_fn.call()
+	elif shot.get("aim_boss", false):
 		target = boss.global_position + Vector3(0, 1.35, 0)
 	elif shot.has("aim_at") and shot.aim_at is String:
 		target = _resolve(shot.aim_at)
@@ -617,6 +669,19 @@ func _n9_run(speed: float) -> void:
 func _fire_event(ev: Array) -> void:
 	print("EV %.3f %s" % [t - roll, ev[1]])      # the cut lays its sounds by these
 	match String(ev[1]):
+		"do":
+			(ev[2] as Callable).call(self)
+		"part":
+			m._bench.look_at_slot(ev[2])
+			m._bench.try_on({ev[2]: ev[3]})
+		"vault":
+			p.body.vault(ev[2], ev[3])
+		"key":
+			var k := InputEventKey.new()
+			k.keycode = ev[2]
+			k.physical_keycode = ev[2]
+			k.pressed = ev[3]
+			Input.parse_input_event(k)
 		"rise":
 			var k := 0
 			for pt in ev[2]:
