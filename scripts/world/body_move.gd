@@ -478,16 +478,15 @@ func board(rail: Vector3, step: Vector3, to: Vector3, anchor: Node3D = null, the
 # ------------------------------------------------------------------ levers, gates and doors
 
 ## A step up to something, the left hand round it, and it gives: `pull` is how far the hand carries it.
-## `moved` is called with 0..1 as it goes, swings the thing itself and says where the hand is then. With `through` he walks on in.
-func work(at: Vector3, bar: Vector3, pull: Vector3, then: Callable, moved := Callable(), through := Vector3.INF) -> void:
+## `moved` is called with 0..1 as it goes, swings the thing itself and says where the hand is then.
+func work(at: Vector3, bar: Vector3, pull: Vector3, then: Callable, moved := Callable()) -> void:
 	var ahead := at - player.global_position
 	ahead.y = 0.0
 	if ahead.length() < 0.05:
 		ahead = -player.global_basis.z
 	ahead = ahead.normalized()
 	var f := Transform3D(Basis.looking_at(ahead), player.global_position)
-	var walk := through.is_finite()
-	_begin("work", 1.55 if not walk else 2.35, null, f)
+	_begin("work", 1.55, null, f)
 	var sp := f.affine_inverse()
 	var eye := _eye_here(sp)
 	var look := _look_here(sp)
@@ -499,13 +498,6 @@ func work(at: Vector3, bar: Vector3, pull: Vector3, then: Callable, moved := Cal
 		"eye": [[0.0, eye], [0.42, stand], [0.62, stand + by * 0.1], [1.20, stand + by * 0.35 + Vector3(0, -0.03, 0)], [1.55, stand + by * 0.2]],
 		"look": [[0.0, look], [0.36, Vector3(pitch, 0.16, 0.0)], [1.20, Vector3(pitch * 0.9, 0.14, 0.03)], [1.55, Vector3(pitch * 0.4, 0.05, 0.0)]],
 	}
-	if walk:
-		var end := sp * through + Vector3(0, STAND, 0)
-		_tracks["eye"].append([1.95, stand.lerp(end, 0.55) + Vector3(0.02, -0.03, 0)])
-		_tracks["eye"].append([2.35, end])
-		_tracks["look"].append([2.35, Vector3(-0.08, _yaw_of(sp * Transform3D(Basis.looking_at((through - f * stand) * Vector3(1, 0, 1)), Vector3.ZERO)), 0.0)])
-		_cue(1.75, func() -> void: player._play_sfx("footstep", 0.90, 0.98))
-		_cue(2.25, func() -> void: player._play_sfx("footstep", 0.86, 0.94))
 	var far := maxf(0.0, Vector2(stand.x - eye.x, stand.z - eye.z).length() - 0.7) * 0.32
 	var k := func() -> float: return smoothstep(0.60 + far, 1.22 + far, _t)
 	_grips = [[0.44, 1.30, "l", func() -> Vector3:

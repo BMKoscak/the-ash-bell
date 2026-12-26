@@ -2732,7 +2732,8 @@ func _go_under() -> void:
 	game_won = true
 	_end_play()
 	Game.save_progress(4)
-	await Game.fade_to(1.0, 1.2)
+	chapel.open_gate()
+	await Game.fade_to(1.0, 1.5)
 	Game.busy = false
 	Game.start_chapter(4, true)
 

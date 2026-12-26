@@ -279,7 +279,7 @@ func _first(go: Callable) -> bool:
 	return main.player.mount == null and go.is_valid()
 
 
-## A hand to the timber and in under it, out of the snow.
+## A hand to the timber before the dark takes him.
 func into_the_adit(go: Callable) -> bool:
 	if main.player.body.busy():
 		return true
@@ -292,11 +292,11 @@ func into_the_adit(go: Callable) -> bool:
 	var t := mouth.global_transform
 	main.player.body.work(t * Vector3(-1.32, 1.42, 0.22), Vector3.UP, Vector3.ZERO, func() -> void:
 		_went = true
-		go.call(), Callable(), t * Vector3(0.0, 0.0, -1.7))
+		go.call())
 	return true
 
 
-## The lock is off: his hand swings the iron gate and he goes through after it.
+## The lock is off: his hand starts the iron gate, and the fade takes the rest (nothing is built beyond it).
 func through_crypt_gate(go: Callable) -> bool:
 	if main.player.body.busy():
 		return true
@@ -304,12 +304,11 @@ func through_crypt_gate(go: Callable) -> bool:
 		return false
 	var gate: Node3D = main.chapel.gate
 	var bar := Vector3(1.22, 1.12, 0.06)
-	main.play_sfx_at(main.chapel._creak.stream, gate.global_position + Vector3(0.7, 1.2, 0), 0.0, 0.7)
 	main.player.body.work(gate.global_transform * bar, Vector3.UP, Vector3(0, 0, -0.5), func() -> void:
 		_went = true
 		go.call(), func(k: float) -> Vector3:
-			gate.rotation.y = deg_to_rad(76.0) * k
-			return gate.global_transform * bar, gate.global_transform * Vector3(0.82, 0.0, -1.6))
+			gate.rotation.y = deg_to_rad(9.0) * k
+			return gate.global_transform * bar)
 	return true
 
 
