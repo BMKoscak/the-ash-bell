@@ -487,7 +487,7 @@ func _seat_jury() -> void:
 		var a := 0.35 + k * 0.42
 		var p := ground(c.x + cos(a) * 6.4, c.y + sin(a) * 6.4, 3.0)
 		var head: bool = k == 3
-		var e = raise("", p, {"model": ENEMY.ACTORS + "townsman.glb" if head else models[k % 6], "name": "Lemuel Rudd" if head else "Juror", "variant": "gunhand" if head else "",
+		var e = raise("", p, {"model": ENEMY.ACTORS + "townsman.glb" if head else models[k % 6], "named": head, "name": "Lemuel Rudd" if head else "Juror", "variant": "gunhand" if head else "",
 			"health": 270 if head else 68, "damage": 15 if head else 9, "speed": 1.9 if head else 1.5})
 		e.look_at(Vector3(c.x, p.y, c.y), Vector3.UP)
 		if head:

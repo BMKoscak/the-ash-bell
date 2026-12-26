@@ -65,6 +65,8 @@ var health := 120
 var max_health := 120
 ## Husks: "" shambler, "runner", "gunhand". Choir: "" knife, "thrower".
 var variant := ""
+## A husk with a name still carries himself like the man he was: upright, less of him burned.
+var named := false
 var _poise := 0.0
 ## Share of a bullet that gets through. The Smelter wears a crust until somebody puts water on it.
 var armor := 1.0
@@ -1275,6 +1277,11 @@ func _build_husk() -> void:
 	_give(m, husk_model, {"idle": [UAL2, "Zombie_Idle"], "walk": [UAL2, "Zombie_Walk_Fwd"], "attack": [UAL2, "Zombie_Scratch"],
 		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "rise": [UAL2, "LayToIdle"], "aim": [UAL1, "Pistol_Aim_Neutral"],
 		"sit": [UAL1, "Sitting_Idle"], "stand": [UAL1, "Sitting_Exit"], "crawl": [UAL1, "Swim_Fwd"]})
+	if named:
+		_give(m, husk_model, {"n_idle": [UAL1, "Idle"], "n_walk": [UAL1, "Walk"], "n_run": [UAL1, "Jog_Fwd"], "n_attack": [UAL2, "Melee_Hook"]})
+		for k in ["idle", "walk", "attack"]:
+			anim_names[k] = anim_names["n_" + k]
+		anim_names["run"] = anim_names["n_run"]
 	_attach_character(m, Color(1.0, 0.2, 0.05), 0.35, 2.0, Vector3(0.0, 1.4, 0.2), 0.48)
 	_add_eyes(m, husk_model)
 	if husk_model == MINER:
@@ -1322,7 +1329,7 @@ func _burn_overlay() -> ShaderMaterial:
 		_burn_noise_tex.normalize = true
 		_burn_noise_tex.noise = noise
 	m.set_shader_parameter("burn_noise", _burn_noise_tex)
-	m.set_shader_parameter("coverage", _rng.randf_range(0.34, 0.44))
+	m.set_shader_parameter("coverage", 0.17 if named else _rng.randf_range(0.34, 0.44))
 	m.set_shader_parameter("seed", _rng.randf_range(0.0, 50.0))
 	return m
 
@@ -1632,7 +1639,10 @@ func _update_anim() -> void:
 		_play_anim("idle", 0.6)
 	elif flat_speed > 0.3:
 		var stride := 1.25 if archetype == "marshal" else (0.55 if archetype == "husk" else (1.1 if archetype == "undertaker" else 0.75))
-		_play_anim("walk", flat_speed / stride)
+		if named and flat_speed > 3.0:
+			_play_anim("run", flat_speed / 5.6)
+		else:
+			_play_anim("walk", flat_speed / (1.19 if named else stride))
 	elif _anim_now != "attack" or not anim.is_playing():
 		_play_anim("idle")
 

@@ -100,6 +100,7 @@ func raise(group: String, at: Vector3, o := {}) -> Node:
 	e.set("archetype", "husk")
 	e.set("husk_model", o.get("model", [ENEMY.MINER, ENEMY.DROVER, ENEMY.OUTLAW][randi() % 3]))
 	e.set("variant", o.get("variant", ""))
+	e.set("named", o.get("named", false))
 	main.side_jobs.add_child(e)
 	if o.has("health"):
 		e.health = o.health

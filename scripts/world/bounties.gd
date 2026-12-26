@@ -212,6 +212,7 @@ func _bundle() -> Node3D:
 func _man(model: String, at: Vector2, o := {}, group := "hunt") -> Node:
 	var p := ground(at.x, at.y, 3.0)
 	o.model = ENEMY.ACTORS + model + ".glb"
+	o.named = true
 	var e = raise(group, p, o)
 	_who.append(e)
 	return e
