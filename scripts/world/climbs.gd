@@ -222,6 +222,8 @@ func _bar(r: Node3D) -> void:
 func _find_seats(under: Node) -> void:
 	for n: Node3D in under.find_children("*", "Node3D", true, false):
 		var piece := String(n.get_meta("kit")).get_slice(".glb", 1) if n.has_meta("kit") else ("Rockingchair_01" if n.name.begins_with("Rockingchair_01") and not n is CollisionObject3D and not n is MeshInstance3D else "")
+		if n.global_position.distance_squared_to(Vector3(12.9, 0.335, 14.45)) < 0.04:
+			continue                        # the one by the store's shelves looks into the wall
 		if SEATS.has(piece) and n.global_basis.y.normalized().y > 0.96:
 			for s in SEATS[piece]:
 				_add_seat(n, s[0], s[1], piece.begins_with("Rocking"))

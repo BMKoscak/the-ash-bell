@@ -71,6 +71,7 @@ var footstep_distance := 0.0
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
+	collision_mask |= 2      # rails, and people
 	_rng.randomize()
 	floor_snap_length = 0.2
 	floor_max_angle = deg_to_rad(48.0)
