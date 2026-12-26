@@ -2,7 +2,7 @@
   The Ash Bell: free first-person occult Western horror shooter for Windows, made in Godot 4.8.
   Keywords: western horror game, weird west FPS, supernatural western, haunted train, ghost train game, New Year horror game,
   free indie horror game, Godot 4 game, open world desert, revolver shooter, boss fights,
-  Christmas horror game, spaghetti western, multiple endings, story-driven indie game, free PC game.
+  Christmas horror game, spaghetti western, gunsmith, weapon customization, bounty hunter game, horse riding game, multiple endings, story-driven indie game, free PC game.
 -->
 
 <p align="center">
@@ -17,7 +17,7 @@
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/download%20free-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Download The Ash Bell free on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Made with Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows PC">
-  <img src="https://img.shields.io/badge/version-3.0.0-c8592a?style=for-the-badge" alt="Version 3.0.0">
+  <img src="https://img.shields.io/badge/version-3.1.0-c8592a?style=for-the-badge" alt="Version 3.1.0">
   <img src="https://img.shields.io/badge/genre-weird%20west%20horror%20FPS-5a2a1a?style=for-the-badge" alt="Genre: weird west horror FPS">
 </p>
 
@@ -27,17 +27,17 @@
 
 <p align="center">
   <b>The Ash Bell</b> is a free <b>first-person occult Western horror shooter</b> for Windows by <b>Blind Dragon Studios</b>.<br>
-  Ten story chapters · ten evolving boss fights · two endings · a haunted train · an open desert frontier · one Colt.<br>
-  <b>Version 3.0 is out: a chapel you can walk into, a town with people in it, and a decision at the end.</b>
+  Ten story chapters · ten evolving boss fights · two endings · a haunted train · bounties to hunt · an open desert frontier · one Colt, built your way.<br>
+  <b>Version 3.1 is out: build your own Colt, hunt six wanted dead, and do nearly everything with your own two hands.</b>
 </p>
 
 <p align="center">
-  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 3.0 gameplay trailer" width="80%"></a><br>
-  <sub>▶ The new trailer, two minutes. Every shot was recorded in the game, with the game's own voices and sound. It doesn't show the ending.</sub>
+  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 3.1 gameplay trailer" width="80%"></a><br>
+  <sub>▶ The new trailer, two and three quarter minutes. Every shot was recorded in the game, with the game's own voices and sound. It doesn't show the ending.</sub>
 </p>
 
 <p align="center">
-  <a href="#new-in-30">New in 3.0</a> ·
+  <a href="#new-in-31">New in 3.1</a> ·
   <a href="#the-story">Story</a> ·
   <a href="#ten-bosses">Bosses</a> ·
   <a href="#features">Features</a> ·
@@ -49,7 +49,39 @@
 
 ---
 
-## New in 3.0
+## New in 3.1
+
+Version 3.1 puts more in your hands. The Colt comes apart on Wren's bench, there is work pinned up at the way station, and getting on a horse, a ladder or a train is something you do instead of something that happens to you.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/v31_bench.jpg" alt="The gunsmith's bench in The Ash Bell 3.1, with an engraved gold Colt turning in the lamplight"></td>
+    <td width="50%"><img src="docs/media/v31_mount.jpg" alt="Climbing into the saddle in first person, both hands on the horn"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/v31_powder.jpg" alt="A powderhead round bursts among the risen dead on Main Street"></td>
+    <td width="50%"><img src="docs/media/v31_bounty.jpg" alt="Two wanted brothers walk out of the dusk toward the player's revolver"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/v31_range.jpg" alt="Shooting bottles off a rail on the gunsmith's range"></td>
+    <td width="50%"><img src="docs/media/v31_dog.jpg" alt="Petting Deputy, the town dog of Red Hollow"></td>
+  </tr>
+</table>
+
+- **Build your own Colt.** Barrels, cylinders, hammers, grips, sights and loads change how it shoots. Finishes, grip panels, engraving, charms, wraps and your own name along the barrel change how it looks. The bench shows the real gun as you choose. Some parts can't be bought, only found.
+- **Three special rounds.** Silver goes through one body and into the next, rock salt stops them where they stand, and powderheads burst. Hold <kbd>X</kbd> to pick, and Eli loads them by hand.
+- **Six bounties.** Dell Ruskin keeps the papers at the way station. Each of the wanted fights in a way of their own.
+- **Three new side jobs** in Red Hollow and on the road, each paying with a part you can't get elsewhere.
+- **Real movement.** Mounting, dismounting, ladders, vaulting, boarding the train, sitting down and leaning on the bar all happen in first person, with no cut.
+- **Things to touch.** Open doors, drawers, trunks and stoves. Crack the sheriff's safe. Turn things over in your hand. Play twenty-one. Pet the dog, and brush the horse or give him an apple.
+- **A town that lives.** People go about their day in Red Hollow, talk when you stop, and run indoors when a gun goes off.
+- **A shooting range** behind the gunsmith's, with three courses, medals and every part on loan.
+- **Gear for the horse.** Coats, saddles, blankets, bags and a silver collar from the livery.
+- **The dead break like coal.** They crack where you hit them and fall into ash and embers.
+- **Repairs.** The fight at San Bartolo's bell can be won on the first try. Drinking a tonic looks right. The mine's walls are solid where the stone is, and hints from a boss fight no longer hide a ladder or a door. The horse finds his own way out of gullies, and the half-second freezes when somebody new walked into view are gone.
+
+<details>
+<summary><b>What came in 3.0: a chapel, a town with doors that open, and two endings</b></summary>
 
 Version 3.0 is about the place itself. The doors open now, there are people behind them, and the last night of the story can go two ways.
 
@@ -75,6 +107,8 @@ Version 3.0 is about the place itself. The doors open now, there are people behi
 - **Repairs.** You can always finish the dead off during the signal fires. Mara stands where she should, and there is one of her. The cracked bell no longer leaves an invisible wall behind. Rocks are solid all the way round, and the horse's hooves land on the beat.
 - **Smoother.** The siege in Chapter VI went from 53 to 72 frames a second on High at 1080p with an RTX 3060 Ti.
 - **A new installer.** It's 5 MB and opens almost at once. It downloads the game, shows you how far along it is, and carries on where it stopped if your connection drops.
+
+</details>
 
 <details>
 <summary><b>What came in 2.1</b></summary>
@@ -231,10 +265,12 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | 💀 **The risen dead** | Charred husks with smouldering burns and ember eyes, moving on motion-captured animation. They shamble, claw, stagger and drag themselves up out of the ground. |
 | 🕯️ **Living cultists** | In Chapter V, stay out of the lantern light, take them from behind, and stop whoever reaches for the alarm bell. |
 | 🗺️ **An open frontier** | A 1.6 km desert basin with mesas, washes and seven places to find, among them San Bartolo Mission, the Tolland mine head, Dry Creek Ranch and the hanging tree. |
-| 🐎 **A horse** | Whistle (<kbd>H</kbd>) and it comes. Ride with the Colt still in hand. |
+| 🐎 **A horse** | Whistle (<kbd>H</kbd>) and he comes. Buy him a saddle, bags and a new coat, and ride with the Colt still in hand. |
 | 🦊 **Desert spirits** | An ash fox, a bell owl, a lantern wolf and a cinder stag. Each tells a voiced piece of the valley's buried history, and leaves a hint. |
-| 🪓 **Side jobs** | Five of them, from Dry Creek's corral to three hanged outlaws who walked out of Boot Hill. |
-| 🔧 **Wren's bench** | Spend cinder-silver on six upgrades for the Colt. |
+| 🪓 **Side jobs** | Eight of them, from Dry Creek's corral to three hanged outlaws who walked out of Boot Hill. |
+| 📌 **Bounties** | Six of the wanted dead, each with their own ground and their own trick. |
+| 🔧 **Wren's bench** | More than fifty parts and looks for the Colt, shown on the real gun before you pay. |
+| 🎯 **Special rounds** | Silver, rock salt and powderheads, picked on a wheel and loaded by hand. |
 | 📜 **Things worth finding** | Survey pages, grave markers, fragments of the San Bartolo bell and cinder-silver, kept in a journal (<kbd>J</kbd>) with a hand-shaded map. |
 | 🎬 **Live cutscenes** | Every scene plays in the engine, in the real level, and every line is voiced. |
 | 🎻 **An original score** | Twenty-seven tracks, playable in the game and included as MP3s you can keep. |
@@ -267,7 +303,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 **The Ash Bell is free.** Three ways to get it:
 
-- **[Download the installer](https://github.com/BMKoscak/the-ash-bell/releases/download/v3.0.0/TheAshBell-3.0.0-Setup.exe)** (5 MB). Pick a folder or keep the default, and it fetches the game, about 2.3 GB. If the download is interrupted, start it again and it carries on. It installs for your user only, with no administrator prompt, and brings its own uninstaller.
+- **[Download the installer](https://github.com/BMKoscak/the-ash-bell/releases/download/v3.1.0/TheAshBell-3.1.0-Setup.exe)** (5 MB). Pick a folder or keep the default, and it fetches the game, about 2.3 GB. If the download is interrupted, start it again and it carries on. It installs for your user only, with no administrator prompt, and brings its own uninstaller.
 - **[itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)**, with the same installer, or the itch.io app if you use it.
 - **The whole game as a zip**, also on itch.io, for computers without a connection. Unpack it and run `TheAshBell.exe`.
 
@@ -283,6 +319,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | Fire · Reload | Left click · <kbd>R</kbd> |
 | Parry (during a boss wind-up) | Right click |
 | Fan the hammer · Drink a tonic | <kbd>F</kbd> · <kbd>T</kbd> |
+| Pick a special round | Hold <kbd>X</kbd> or the middle mouse button |
 | Pistol-whip a husk · Inspect the revolver | <kbd>Q</kbd> · <kbd>V</kbd> |
 | Sprint · Quickstep · Jump | <kbd>Shift</kbd> · <kbd>Ctrl</kbd> / <kbd>Alt</kbd> · <kbd>Space</kbd> |
 | Take ammo, read, punch a ticket, listen to a spirit, take a cultist down from behind | <kbd>E</kbd> |
@@ -301,7 +338,7 @@ Every boss telegraphs its attacks. A well-timed parry staggers them and deals he
    git clone https://github.com/BMKoscak/the-ash-bell.git
    ```
 3. Open `project.godot` in Godot and press <kbd>F5</kbd>, or export with the included **Windows Desktop** preset.
-4. To build the installer, export to `../ashbell_build/windows/` and run `bash tools/installer/custom/build.sh 3.0.0`. It compiles the setup app (C#, using the .NET Framework 4 compiler that ships with Windows), bakes in the art, fonts and theme, and packs the game into checksummed parts for the release page, which the setup app downloads.
+4. To build the installer, export to `../ashbell_build/windows/` and run `bash tools/installer/custom/build.sh 3.1.0`. It compiles the setup app (C#, using the .NET Framework 4 compiler that ships with Windows), bakes in the art, fonts and theme, and packs the game into checksummed parts for the release page, which the setup app downloads.
 
 <details>
 <summary><b>Project layout</b></summary>
