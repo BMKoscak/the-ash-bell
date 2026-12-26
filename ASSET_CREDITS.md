@@ -131,6 +131,16 @@ All Sketchfab models below are licensed **CC BY 4.0** (https://creativecommons.o
 - `scripts/world/late_chapter.gd`, `chapter8.gd`, `chapter9.gd`, `chapter10.gd`, `epilogue.gd`, `boss_fury.gd` and the shaders `boss_aura`, `strike_mark`, `molten` and `hot_metal`: written for this game.
 - The seven new music tracks, the new voices and the foundry, salt and bell sounds were generated with ElevenLabs for this game.
 
+## Version 3.1: the town dog, things to open and things to turn over
+- `assets/models/animals/dog.glb`: "Dog" by LastDies (https://sketchfab.com/lastdies), https://sketchfab.com/3d-models/dog-3207e243f9bb42ffa33ee8a2c67eaeb4, CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/), taken from the Objaverse copy. Reduced, re-rigged and animated for this game by `tools/blender/build_dog.py`.
+- `assets/models/town/lootables.glb`: strongbox, safe, desk, dresser, cupboards, trunk, cash register, stove, satchel, coat, doors and the small things in them, built by `tools/blender/build_lootables.py` from Poly Haven CC0 textures.
+- `assets/models/hero/keepsakes.glb` and `assets/models/hero/cards/deck.jpg`: the things Eli turns over and the deck of cards, built by `tools/blender/build_keepsakes.py` and `tools/blender/keepsake_plates.py`.
+- Portraits on the photograph, the wanted poster, the locket and the court cards, all from Wikimedia Commons and re-toned:
+  - "Unidentified woman (front of undated cabinet card)", scanned by William Alden, public domain. https://commons.wikimedia.org/wiki/File:Unidentified_woman_(front_of_undated_cabinet_card)_(54422077792).jpg
+  - "Man wearing western style hat", tintype of about 1865, George Eastman House, no known copyright restrictions. https://commons.wikimedia.org/wiki/File:Man_wearing_western_style_hat_(4420695512).jpg
+  - "Portrait of an unidentified man, seated and wearing a hat (I0024800)", 1870s, Alvin D. McCurdy fonds, Archives of Ontario, public domain. https://commons.wikimedia.org/wiki/File:Portrait_of_an_unidentified_man,_seated_and_wearing_a_hat_(I0024800).tiff
+- Handwriting on those things: La Belle Aurore by Kimberly Geswein, SIL Open Font License 1.1, set into the pictures (the font file itself is not shipped).
+
 ## Version 3.0 (Blind Dragon Studios)
 - `assets/models/town/chapel.glb`: the chapel inside and out, its gallery, tower, pews, altar, windows, crypt slab, stair, passage and ossuary, built by `tools/blender/build_chapel.py` from Poly Haven CC0 textures.
 - `assets/models/town/rooms.glb`: the rooms and furniture of the saloon, hotel, general store, gunsmith's and depot, built by `tools/blender/build_rooms.py` from Poly Haven CC0 textures. The depot itself was rebuilt in `tools/blender/build_town.py`.
