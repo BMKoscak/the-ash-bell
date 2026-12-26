@@ -437,7 +437,7 @@ def lay(rows, only=None):
         return
     fc.append("".join(voices) + f"amix=inputs={len(voices)}:normalize=0,{T},asplit[vo][key]")
     fc.append("".join(beds) + f"amix=inputs={len(beds)}:normalize=0,{T}[bed]")
-    fc.append("[bed][key]sidechaincompress=threshold=0.03:ratio=5:attack=20:release=350[bedd]")
+    fc.append("[bed][key]sidechaincompress=threshold=0.02:ratio=7:attack=12:release=350[bedd]")
     fc.append("".join(hits) + f"amix=inputs={len(hits)}:normalize=0,{T}[fx]")
     fc.append(f"[bedd][vo][fx]amix=inputs=3:normalize=0,{T}[out]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inp, "-filter_complex", ";".join(fc), "-map", "[out]", "-ar", "48000", "-c:a", "pcm_f32le", str(WORK / "raw.wav")], check=True)

@@ -35,6 +35,10 @@ static func add(kind: String, n: int) -> void:
 ## Salt: a cone of it, close. Holds the small dead in place, checks the great ones.
 static func salt(scene: Node, from: Vector3, dir: Vector3) -> Array:
 	var hit := []
+	var bodies: Array[RID] = []      # only walls stop the salt, not the dead themselves
+	for e in scene.get_tree().get_nodes_in_group("enemy") + scene.get_tree().get_nodes_in_group("player"):
+		if e is CollisionObject3D:
+			bodies.append(e.get_rid())
 	for e in scene.get_tree().get_nodes_in_group("enemy"):
 		if not (e is Node3D) or bool(e.get("dead")) or not e.visible:
 			continue
@@ -43,6 +47,7 @@ static func salt(scene: Node, from: Vector3, dir: Vector3) -> Array:
 		if d > 11.0 or to.normalized().dot(dir) < lerpf(0.80, 0.965, d / 11.0):
 			continue
 		var q := PhysicsRayQueryParameters3D.create(from, from + to * 0.96, 1)
+		q.exclude = bodies
 		if not AutoCollide.line_of_fire((e as Node3D).get_world_3d().direct_space_state, q).is_empty():
 			continue
 		var small: bool = String(e.get("archetype")) in ["husk", "choir"]

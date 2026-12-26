@@ -198,11 +198,11 @@ func _emitter(kind: String) -> GPUParticles3D:
 			pm.gravity = Vector3(0, -8.0, 0)
 			pm.scale_min = 0.4
 			pm.scale_max = 1.4
-			var b := BoxMesh.new()
-			b.size = Vector3.ONE * 0.010
+			var b := Vfx.shard_mesh(Vector3.ONE * 0.013)
 			var m := StandardMaterial3D.new()
 			m.albedo_color = Color(0.93, 0.90, 0.85)
-			b.material = m
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			b.surface_set_material(0, m)
 			mesh = b
 	p.process_material = pm
 	p.draw_pass_1 = mesh

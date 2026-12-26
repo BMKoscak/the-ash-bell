@@ -305,7 +305,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 **The Ash Bell is free.** Three ways to get it:
 
-- **[Download the installer](https://github.com/BMKoscak/the-ash-bell/releases/download/v3.1.0/TheAshBell-3.1.0-Setup.exe)** (5 MB). Pick a folder or keep the default, and it fetches the game, about 2.3 GB. If the download is interrupted, start it again and it carries on. It installs for your user only, with no administrator prompt, and brings its own uninstaller.
+- **[Download the installer](https://github.com/BMKoscak/the-ash-bell/releases/download/v3.1.0/TheAshBell-3.1.0-Setup.exe)** (5 MB). Pick a folder or keep the default, and it fetches the game, about 2.8 GB. If the download is interrupted, start it again and it carries on. It installs for your user only, with no administrator prompt, and brings its own uninstaller.
 - **[itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)**, with the same installer, or the itch.io app if you use it.
 - **The whole game as a zip**, also on itch.io, for computers without a connection. Unpack it and run `TheAshBell.exe`.
 

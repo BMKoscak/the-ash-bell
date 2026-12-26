@@ -98,12 +98,13 @@ black(93.30)
 # ---- 5. The quiet (music box)
 clip(94.6, "x_campfire", .5, "fade", "fire_light", d=1.2, embers=.1, gain=.95)
 say("b10_i2", 96.4)
+clip(98.4, "graves", 4.6, "fade", d=.7, embers=0, speed=.7)
 clip(101.3, "w_stair", .5, "fade", d=.8, embers=0, speed=.5)
 say("bw_far_1", 103.2)
 clip(107.2, "v9_street", 2.0, "fade", d=.8, embers=0)
-say("may_3", 107.4, 6, **{"for": 5.4, "out": .1})
+say("may_3", 107.4, 6, **{"for": 4.35, "out": .12})
 clip(113.6, "v10_stair", 1.0, "fade", d=.6, embers=0)
-say("bw_taunt_2", 117.9)
+say("bw_taunt_2", 117.9, 4)
 clip(117.6, "v10_under", .6, "burn", d=.5, embers=0)
 fx("riser", 117.6, -3)
 
@@ -111,12 +112,12 @@ fx("riser", 117.6, -3)
 seq = [("v10_bell", 2.4, "flash", None), ("n9_tunnel", 2.0, "whip", None), ("v8_yard", 1.5, "burn", None), ("choir_patrol", 1.0, "whipr", None), ("w_duel_eli", 1.0, "cut", None), ("w_duel_fp", 1.0, "punch", None)]
 for k, (s, i, f, st) in enumerate(seq):
     clip(120.8 + 2.5 * k, s, i, f, st, d=.5 if f == "burn" else .26, hit=(k == 0))
-say("smelter_summon", 125.9, 5); say("may_taunt_0", 130.0, 5)
+say("smelter_summon", 125.9, 10); say("may_taunt_0", 130.0, 10)
 title(120.95, 2.2, "SOMETHING IS RINGING UNDER THE TOWN", 60, False); T[-1]["back"] = .8
 clip(135.8, "x_mount_fight", .5, "flash", "fp_ride", hit=True, w=.7)
 title(135.95, 2.2, "TWO ENDINGS", 140)
-rush = [("x_powder", 1.6, "barrel"), ("fpb7", 4.6, None), ("x_ladder", .6, "w_stair"), ("fpb10", 5.2, None), ("x_silver", 2.0, "kill"), ("foreman", 1.0, None), ("x_jump", .3, "n9_brink"), ("fpb2", 5.0, None),
-        ("x_ash", 1.4, "kill"), ("fpb9", 5.2, None), ("x_horse_fight", 3.4, "fp_ride"), ("fpb4", 5.0, None), ("n9_front", 1.0, None), ("fp_mine", 1.5, None)]
+rush = [("x_powder", 1.6, "barrel"), ("fpb7", 4.6, None), ("x_ladder", .6, "w_stair"), ("fpb10", 5.2, None), ("x_silver", 2.0, "kill"), ("foreman", 1.0, None), ("x_salt", 1.75, "n9_brink"), ("fpb2", 5.0, None),
+        ("x_ash", 1.4, "kill"), ("fpb9", 5.2, None), ("x_horse_fight", 3.4, "fp_ride"), ("fpb4", 5.0, None), ("x_vault", 1.05, None), ("fp_mine", 1.5, None)]
 at = 138.3
 for k, (s, i, st) in enumerate(rush):
     step = 2 * B if k < 10 else B
@@ -147,7 +148,7 @@ for c in C:
         at = c["at"] + float(t) - c["in"]
         if not c["at"] <= at < c["end"] - .05: continue
         for d in ([0] if name == "fire" else [0, .16, .32, .48] if name == "fan" else []):
-            sfx("revolver_shot.wav", at + d, -5)
+            sfx("revolver_shot.wav", at + d, -1)
 A.sort(key=lambda a: a[1])
 out = dict(length=164.9, clips=C, titles=T, logo=dict(at=155.9, off=164.9, line="PLAY IT TONIGHT.  IT IS FREE.", line2="VERSION 3.1  ON ITCH.IO FOR WINDOWS"), audio=A)
 (HERE / "cut_310.json").write_text(json.dumps(out, indent=0, ensure_ascii=False), encoding="utf8")

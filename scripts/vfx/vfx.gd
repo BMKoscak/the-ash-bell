@@ -484,6 +484,23 @@ static func _puff(root: Node3D, normal: Vector3, color: Color, amount: int, size
 	return p.lifetime
 
 
+## A broken-off piece: twenty uneven faces, flat lit. Stretched thin it is a splinter, squat it is a clod.
+static func shard_mesh(size: Vector3, variant := 0) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 911 + variant
+	var g := (1.0 + sqrt(5.0)) * 0.5
+	var v: Array[Vector3] = []
+	for a: Vector3 in [Vector3(-1, g, 0), Vector3(1, g, 0), Vector3(-1, -g, 0), Vector3(1, -g, 0), Vector3(0, -1, g), Vector3(0, 1, g), Vector3(0, -1, -g), Vector3(0, 1, -g), Vector3(g, 0, -1), Vector3(g, 0, 1), Vector3(-g, 0, -1), Vector3(-g, 0, 1)]:
+		v.append(a.normalized() * rng.randf_range(0.32, 0.68) * size)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for f in [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]:
+		st.add_vertex(v[f])
+	st.generate_normals()
+	return st.commit()
+
+
 static func _chips(root: Node3D, normal: Vector3, color: Color, amount: int, kind: String) -> float:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
@@ -500,14 +517,11 @@ static func _chips(root: Node3D, normal: Vector3, color: Color, amount: int, kin
 	p.scale_amount_max = 1.3
 	var ckey := "%s|%s" % [kind, color.to_html()]
 	if not _chip_meshes.has(ckey):
-		var m := BoxMesh.new()
+		var size := Vector3(0.026, 0.021, 0.024)
 		match kind:
-			"wood":
-				m.size = Vector3(0.012, 0.07, 0.006)
-			"flesh":
-				m.size = Vector3(0.03, 0.03, 0.03)
-			_:
-				m.size = Vector3(0.022, 0.018, 0.02)
+			"wood": size = Vector3(0.013, 0.085, 0.008)
+			"flesh": size = Vector3(0.036, 0.032, 0.034)
+		var m := shard_mesh(size, _chip_meshes.size())
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
 		mat.roughness = 0.9
@@ -515,7 +529,8 @@ static func _chips(root: Node3D, normal: Vector3, color: Color, amount: int, kin
 			mat.emission_enabled = true
 			mat.emission = Color(1.0, 0.28, 0.06)
 			mat.emission_energy_multiplier = 2.5
-		m.material = mat
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.surface_set_material(0, mat)
 		_chip_meshes[ckey] = m
 	p.mesh = _chip_meshes[ckey]
 	root.add_child(p)
@@ -732,9 +747,12 @@ static func explosion(scene: Node, at: Vector3, size := 1.0, quiet := false) -> 
 		p.emitting = true
 	emit.call(34, 0.95, fireball_material(), 1.45, Vector2(1.4, 5.2), Vector3(0, 2.4, 0), Vector2(6, 10), [Vector2(0, 0.30), Vector2(0.18, 0.85), Vector2(0.6, 1.1), Vector2(1, 1.25)], [[0.0, Color(1, 1, 1, 1)], [0.18, Color(0.78, 1, 1, 1)], [0.4, Color(0.42, 1, 1, 0.9)], [0.65, Color(0.14, 1, 1, 0.6)], [1.0, Color(0, 1, 1, 0)]])
 	emit.call(22, 2.6, smoke_material(Color(0.20, 0.18, 0.16, 0.62)), 1.9, Vector2(1.6, 5.0), Vector3(0.1, 0.9, 0), Vector2(3, 5), [Vector2(0, 0.3), Vector2(0.3, 0.9), Vector2(1, 1.0)], [[0.0, Color(1, 0.7, 0.45, 0)], [0.12, Color(0.9, 0.7, 0.55, 0.9)], [0.5, Color(0.7, 0.68, 0.66, 0.5)], [1.0, Color(0.6, 0.6, 0.6, 0)]])
-	var ember := _glow_material(Color(1.0, 0.42, 0.12), 5.0)
+	var ember := _glow_material(Color(1.0, 0.42, 0.12), 3.0)
 	ember.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	ember.albedo_texture = soft_tex()
+	ember.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	ember.distance_fade_min_distance = 1.0
+	ember.distance_fade_max_distance = 3.2
 	emit.call(60, 1.5, ember, 0.07, Vector2(4.0, 13.0), Vector3(0, -9.0, 0), Vector2(0.5, 1.5), [Vector2(0, 1), Vector2(1, 0.2)], [[0.0, Color(1, 1, 0.9, 1)], [0.4, Color(1, 0.7, 0.4, 1)], [1.0, Color(1, 0.3, 0.1, 0)]], 95.0)
 	_chips(root, Vector3.UP, Color(0.24, 0.19, 0.15), 22, "stone")
 	if _blast_sfx == null:
@@ -762,6 +780,7 @@ static func salt_cone(scene: Node, at: Vector3, dir: Vector3) -> void:
 	if _salt_mat == null:
 		grain.albedo_color = Color(0.93, 0.90, 0.85)
 		grain.roughness = 0.6
+		grain.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_salt_mat = grain
 	for k in 2:
 		var p := GPUParticles3D.new()
@@ -784,9 +803,8 @@ static func salt_cone(scene: Node, at: Vector3, dir: Vector3) -> void:
 		pm.scale_max = 1.4
 		p.process_material = pm
 		if k == 0:
-			var b := BoxMesh.new()
-			b.size = Vector3.ONE * 0.012
-			b.material = grain
+			var b := shard_mesh(Vector3.ONE * 0.015)
+			b.surface_set_material(0, grain)
 			p.draw_pass_1 = b
 		else:
 			pm.color_ramp = _ramp([[0.0, Color(1, 1, 1, 0)], [0.1, Color(1, 1, 1, 0.5)], [1.0, Color(1, 1, 1, 0)]])
