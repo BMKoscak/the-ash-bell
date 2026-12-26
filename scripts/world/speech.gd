@@ -57,6 +57,10 @@ func _process(delta: float) -> void:
 		if voice.playing or not _queue.is_empty():
 			hush()             # the scene has its own voices
 		return
+	if main._reveal_running:
+		voice.stop()           # a boss is making himself known; what waits, waits
+		_left = 0.0
+		return
 	if not main.game_started:
 		_queue.clear()         # a line already begun is let finish under the fade
 		return

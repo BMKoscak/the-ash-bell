@@ -298,8 +298,7 @@ func interact() -> bool:
 			_read(TEXT.strongbox, "The Undelivered")
 			_advance("undelivered", 1)
 		"deliver":
-			main.call("eli_says", "wren_letters", true)
-			hud.show_message("Wren: \"Ada's been waiting on hers since spring. Here: for your trouble.\"", 5.0)
+			main.speech.say("wren_letters", "Wren: \"Ada's been waiting on hers since spring. Here: for your trouble.\"")
 			_finish("undelivered")
 		"rancher":
 			_read(TEXT.rancher, "Strays")
@@ -339,9 +338,7 @@ func _advance(job: String, stage: int) -> void:
 
 func _say(line: String, delay: float) -> void:
 	get_tree().create_timer(delay, false).timeout.connect(func():
-		main.call("eli_says", line, true)
-		if LINES.has(line):
-			hud.show_line(LINES[line], 4.6))
+		main.speech.say(line, LINES.get(line, "")))
 
 
 func _finish(job: String) -> void:
