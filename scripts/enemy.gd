@@ -269,7 +269,7 @@ func set_active(value: bool) -> void:
 	active = value
 
 func _physics_process(delta: float) -> void:
-	if not active or dead or not is_instance_valid(player) or player.health <= 0:
+	if not active or dead or _climbing or not is_instance_valid(player) or player.health <= 0:
 		return
 	var flat_to_player := player.global_position - global_position
 	flat_to_player.y = 0.0
@@ -351,6 +351,11 @@ func _steer(flat: Vector3, delta: float) -> Vector3:
 		if _path_t <= 0.0:
 			_path_t = 0.45
 			_path = Nav.path(get_world_3d(), global_position, player.global_position)
+			# No way round leads to him: make straight for him and go over what is in between.
+			if not _path.is_empty():
+				var end := _path[-1] - player.global_position
+				if Vector2(end.x, end.z).length() > 2.0:
+					_path = PackedVector3Array()
 		while _path.size() > 1 and Vector2(_path[0].x - global_position.x, _path[0].z - global_position.z).length() < 0.6:
 			_path.remove_at(0)
 		if _path.size() > 0:
@@ -361,6 +366,9 @@ func _steer(flat: Vector3, delta: float) -> Vector3:
 	_stuck_t += delta
 	if _stuck_t >= 1.0:
 		if global_position.distance_to(_stuck_from) < 0.25 * approach_speed * _slow:
+			if _path.is_empty() and _climb_over(flat.normalized()):
+				_stuck_t = 0.0
+				return Vector3.ZERO
 			_detour = 0.8
 			_detour_side = -_detour_side
 		_stuck_t = 0.0
@@ -369,6 +377,47 @@ func _steer(flat: Vector3, delta: float) -> Vector3:
 		_detour -= delta
 		dir = (dir * 0.35 + dir.cross(Vector3.UP) * _detour_side).normalized()
 	return dir
+
+
+## A wall no higher than his chest will not keep him: he hauls himself over and drops down the far side.
+func _climb_over(dir: Vector3) -> bool:
+	if _climbing or not archetype in ["husk", "choir"]:
+		return false
+	var space := get_world_3d().direct_space_state
+	var skip: Array[RID] = [get_rid(), player.get_rid()]
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is CollisionObject3D:
+			skip.append(e.get_rid())
+	var feet := global_position
+	var low := PhysicsRayQueryParameters3D.create(feet + Vector3(0, 0.5, 0), feet + Vector3(0, 0.5, 0) + dir * 1.3, 1, skip)
+	if space.intersect_ray(low).is_empty():
+		return false
+	var high := PhysicsRayQueryParameters3D.create(feet + Vector3(0, 1.75, 0), feet + Vector3(0, 1.75, 0) + dir * 2.4, 1, skip)
+	if not space.intersect_ray(high).is_empty():
+		return false
+	var over := feet + dir * 2.2
+	var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(over + Vector3(0, 1.75, 0), over - Vector3(0, 1.6, 0), 1, skip))
+	if down.is_empty() or down.normal.y < 0.6 or absf(down.position.y - feet.y) > 1.5:
+		return false
+	_climbing = true
+	var land: Vector3 = down.position + Vector3(0, 0.03, 0)
+	var crest := (feet + land) * 0.5
+	crest.y = maxf(feet.y, land.y) + 1.15
+	if anim_names.has("rise"):
+		_play_anim("rise", 1.5, true)
+	var tw := create_tween()
+	tw.tween_property(self, "global_position", crest, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "global_position", land, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		_climbing = false
+		_anim_now = "")
+	died.connect(func() -> void:
+		if tw.is_valid():
+			tw.kill()
+			global_position.y = maxf(land.y, feet.y), CONNECT_ONE_SHOT)
+	return true
+
+var _climbing := false
 
 
 # ------------------------------------------------------------------ fighting from a distance
@@ -380,7 +429,7 @@ func _can_see(at: Vector3) -> bool:
 		if e is CollisionObject3D:
 			skip.append(e.get_rid())
 	q.exclude = skip
-	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	return AutoCollide.line_of_fire(get_world_3d().direct_space_state, q).is_empty()
 
 
 func _begin_special(distance: float) -> bool:

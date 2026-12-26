@@ -9,7 +9,12 @@ const DATA := "res://data/frontier.json"
 static var discovered: Array = []
 static var collected: Array = []
 static var silver := 0
-static var upgrades: Array = []
+static var upgrades: Array = []        # the first bench's six upgrades; ColtKit.migrate turns them into parts
+static var parts: Array = []           # Colt parts owned, "slot:id"
+static var fitted: Dictionary = {}     # slot -> id on the gun now
+static var rounds: Dictionary = {"silver": 4, "salt": 4, "powder": 2}   # special cartridges carried
+static var range_best: Dictionary = {}   # shooting course -> best score and medal
+static var engraved := "E. HARLAN"     # what is cut along the barrel
 static var jobs: Dictionary = {}     # side job id -> stage (0 = not started)
 static var _loaded := false
 static var _data: Dictionary = {}
@@ -26,6 +31,12 @@ static func ensure() -> void:
 		silver = int(cf.get_value("journal", "silver", 0))
 		upgrades = cf.get_value("journal", "upgrades", [])
 		jobs = cf.get_value("journal", "jobs", {})
+		parts = cf.get_value("journal", "parts", [])
+		fitted = cf.get_value("journal", "fitted", {})
+		rounds = cf.get_value("journal", "rounds", rounds)
+		range_best = cf.get_value("journal", "range", {})
+		engraved = cf.get_value("journal", "engraved", engraved)
+		ColtKit.migrate()
 
 
 static func save() -> void:
@@ -35,6 +46,11 @@ static func save() -> void:
 	cf.set_value("journal", "silver", silver)
 	cf.set_value("journal", "upgrades", upgrades)
 	cf.set_value("journal", "jobs", jobs)
+	cf.set_value("journal", "parts", parts)
+	cf.set_value("journal", "fitted", fitted)
+	cf.set_value("journal", "rounds", rounds)
+	cf.set_value("journal", "range", range_best)
+	cf.set_value("journal", "engraved", engraved)
 	cf.save(PATH)
 
 
@@ -43,6 +59,11 @@ static func reset() -> void:
 	collected = []
 	silver = 0
 	upgrades = []
+	parts = []
+	fitted = {}
+	rounds = {"silver": 4, "salt": 4, "powder": 2}
+	range_best = {}
+	ColtKit.forget()
 	jobs = {}
 	_loaded = true
 	save()
@@ -70,6 +91,7 @@ static func new_christmas() -> void:
 static func keep_colt() -> void:
 	if collected.has("winter_gift") and not upgrades.has("winter_colt"):
 		upgrades.append("winter_colt")
+		ColtKit.migrate()
 
 
 static func data() -> Dictionary:
@@ -123,12 +145,11 @@ static func has_upgrade(id: String) -> bool:
 	return upgrades.has(id)
 
 
-static func buy(id: String, cost: int) -> bool:
+static func spend(cost: int) -> bool:
 	ensure()
-	if upgrades.has(id) or silver < cost:
+	if silver < cost:
 		return false
 	silver -= cost
-	upgrades.append(id)
 	save()
 	return true
 

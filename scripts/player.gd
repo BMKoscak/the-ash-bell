@@ -12,7 +12,7 @@ const MAX_STAMINA := 100.0
 const CLIP_SIZE := 6
 const MAX_TONICS := 3
 const TONIC_HEAL := 45
-const DRINK_TIME := 1.3
+const DRINK_TIME := TonicSwig.SWALLOWED
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 8.6
 const GRAVITY := 22.0
@@ -91,6 +91,8 @@ func _ready() -> void:
 	add_child(camera)
 	camera.current = true
 	_build_revolver()
+	body = BodyMove.new(self)
+	add_child(body)
 	_build_audio()
 	_build_damage_overlay()
 	health_changed.emit(health, MAX_HEALTH)
@@ -102,9 +104,14 @@ func apply_settings() -> void:
 
 var mount: Node3D = null     # the horse while riding
 var _collider: CollisionShape3D
+var body: BodyMove           # climbing, mounting, sitting: whatever takes all of him
 
 func set_mount(h: Node3D) -> void:
 	mount = h
+	if h == null:
+		hero.grip_l = []
+		if body and not body.busy():
+			body.legs.visible = false
 	process_physics_priority = 10 if h else 0   # sit where the horse is now, not where it was a tick ago
 	velocity = Vector3.ZERO
 	if _collider:
@@ -114,6 +121,8 @@ func set_mount(h: Node3D) -> void:
 func set_active(value: bool) -> void:
 	active = value
 	if not value:
+		if wheel:
+			wheel.close(false)
 		velocity = Vector3.ZERO
 		if _heartbeat and _heartbeat.playing:
 			_heartbeat.stop()
@@ -122,6 +131,22 @@ func set_active(value: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not active:
 		return
+	if wheel and wheel.open:
+		if event is InputEventMouseMotion:
+			wheel.lean(event.relative)
+			return
+	if (event is InputEventKey and event.keycode == KEY_X and not event.echo) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE):
+		if event.pressed and drink_left <= 0.0:
+			_open_wheel()
+		elif not event.pressed and wheel:
+			wheel.close(true)
+		return
+	if body.hands_full() and not (event is InputEventKey and event.keycode == KEY_ESCAPE):
+		if event is InputEventMouseMotion and body.kind != "" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			body.turn_head(-event.relative * 0.0022 * float(Settings.get_value("mouse_sensitivity")))
+			return
+		if not event is InputEventMouseMotion:
+			return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var sens := 0.0022 * float(Settings.get_value("mouse_sensitivity"))
 		var inv := -1.0 if Settings.get_value("invert_y") else 1.0
@@ -161,6 +186,11 @@ func _physics_process(delta: float) -> void:
 	camera_shake = move_toward(camera_shake, 0.0, delta * 0.55)
 	_tick_drink(delta)
 
+	if body.busy():
+		motion_time += delta
+		body.tick(delta)
+		_update_heartbeat(delta)
+		return
 	if mount:
 		_ride(delta)
 		return
@@ -198,6 +228,8 @@ func _physics_process(delta: float) -> void:
 		if not _was_on_floor and _last_air_vy < -3.0:
 			_land_vel = clampf(_last_air_vy * 0.025, -0.35, -0.05)
 		if Input.is_key_pressed(KEY_SPACE):
+			if _ledge_ahead():
+				return
 			velocity.y = 6.2
 		else:
 			velocity.y = 0.0
@@ -253,7 +285,7 @@ func _ride(delta: float) -> void:
 	var spd := absf(float(mount.get("speed")))
 	var gallop := clampf((spd - 6.0) / 8.5, 0.0, 1.0)
 	var turn_vel := float(mount.get("turn_vel"))
-	var target_y := 1.0 + absf(sin(motion_time * (7.2 + gallop * 6.5))) * (0.018 + gallop * 0.048) * clampf(spd / 2.0, 0.0, 1.0)
+	var target_y := BodyMove.RIDE_EYE.y - 1.40 + absf(sin(motion_time * (7.2 + gallop * 6.5))) * (0.018 + gallop * 0.048) * clampf(spd / 2.0, 0.0, 1.0)
 	_ride_cam_y = lerpf(_ride_cam_y, target_y, minf(1.0, delta * 14.0))
 	_ride_roll = lerpf(_ride_roll, clampf(turn_vel * 0.025, -0.045, 0.045), minf(1.0, delta * 8.0))
 	var land_dip: float = float(mount.get("land_bump"))
@@ -267,7 +299,53 @@ func _ride(delta: float) -> void:
 	var base_fov := float(Settings.get_value("fov"))
 	camera.fov = lerpf(base_fov + gallop * 8.0, base_fov * 0.80, hero.ads)
 	reloading = hero.is_reloading()
+	body.ride(mount)
 	_update_heartbeat(delta)
+
+
+## Something to climb straight in front of him, knee to chest high, with room to stand on it or just
+## past it: up he goes. True if he has started.
+func _ledge_ahead() -> bool:
+	var ahead := -global_basis.z
+	if Input.get_vector("move_left", "move_right", "move_forward", "move_back").y > -0.3 or dash_timer > 0.0:
+		return false
+	var space := get_world_3d().direct_space_state
+	var feet := global_position
+	var ex := [get_rid()]
+	var ray := func(a: Vector3, b: Vector3) -> Dictionary:
+		var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+		q.exclude = ex
+		return space.intersect_ray(q)
+	var face: Dictionary = ray.call(feet + Vector3(0, 0.52, 0), feet + Vector3(0, 0.52, 0) + ahead * 0.95)
+	if face.is_empty() or absf(face.normal.y) > 0.4 or face.normal.dot(ahead) > -0.55:
+		return false
+	if (face.collider as Node).has_meta("no_climb") or not (face.collider is StaticBody3D):
+		return false
+	var past: Vector3 = face.position + ahead * 0.10
+	var lip: Dictionary = ray.call(Vector3(past.x, feet.y + 1.55, past.z), Vector3(past.x, feet.y + 0.40, past.z))
+	if lip.is_empty() or lip.normal.y < 0.7:
+		return false
+	var room := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.32
+	cap.height = 1.6
+	room.shape = cap
+	room.exclude = ex
+	room.collision_mask = 1
+	for d: float in [1.05, 0.52]:          # over it if it is thin, else onto it
+		var at: Vector3 = face.position + ahead * d
+		var land: Dictionary = ray.call(Vector3(at.x, lip.position.y + 0.5, at.z), Vector3(at.x, feet.y - 0.6, at.z))
+		if land.is_empty() or land.normal.y < 0.7 or absf(land.position.y - feet.y) > 1.25:
+			continue
+		room.transform = Transform3D(Basis(), land.position + Vector3(0, 0.95, 0))
+		if not space.intersect_shape(room, 1).is_empty():
+			continue
+		var over: Dictionary = ray.call(lip.position + Vector3(0, 0.75, 0), Vector3(at.x, lip.position.y + 0.75, at.z))
+		if not over.is_empty():
+			continue
+		body.vault(lip.position, land.position)
+		return true
+	return false
 
 
 func reset_view() -> void:
@@ -297,6 +375,27 @@ func _build_revolver() -> void:
 	hero.discharged.connect(_on_discharged)
 	hero.struck.connect(_on_struck)
 	clip_ammo = hero.live_count()
+
+
+var wheel: AmmoWheel
+
+func _open_wheel() -> void:
+	if wheel == null:
+		wheel = AmmoWheel.new()
+		var layer := CanvasLayer.new()
+		layer.layer = 6
+		add_child(layer)
+		layer.add_child(wheel)
+		wheel.picked.connect(func(kind: String) -> void: hero.request_load(kind))
+	wheel.show_wheel(hero.next_kind())
+
+
+## A live round taken out of the drum goes back where it came from.
+func put_back(kind: String) -> void:
+	if kind == "belt":
+		reserve_ammo += 1
+	else:
+		Cartridges.add(kind, 1)
 
 
 func has_reserve() -> bool:
@@ -455,8 +554,10 @@ func drink_tonic() -> void:
 		return
 	_drink_next = false
 	drink_left = DRINK_TIME
-	hero.drink(PropKit.make("tonic_bottle", PropKit.COMBAT), DRINK_TIME)
-	_play_sfx("drink", 0.98, 1.02)
+	hero.drink(PropKit.make("tonic_bottle", PropKit.COMBAT))
+	get_tree().create_timer(TonicSwig.POP - 0.02, false).timeout.connect(func() -> void:
+		if drink_left > 0.0:
+			_play_sfx("drink", 0.98, 1.02))
 	tonics_changed.emit(tonics, 1.0)
 
 
@@ -488,7 +589,7 @@ func _fire() -> void:
 
 
 func _on_discharged(spread_deg: float, damage: int) -> void:
-	var kick := (0.05 if hero.ads > 0.5 else 0.075) * (0.7 if Journal.has_upgrade("grips") else 1.0)
+	var kick := (0.05 if hero.ads > 0.5 else 0.075) * ColtKit.stat("recoil")
 	recoil_pitch = maxf(recoil_pitch - kick, -0.24)
 	camera_shake = maxf(camera_shake, 0.05)
 	var from := camera.global_position
@@ -497,26 +598,55 @@ func _on_discharged(spread_deg: float, damage: int) -> void:
 		var r := deg_to_rad(spread_deg) * sqrt(_rng.randf())
 		var a := _rng.randf() * TAU
 		forward = (forward + camera.global_basis.x * sin(r) * cos(a) + camera.global_basis.y * sin(r) * sin(a)).normalized()
-	var to := from + forward * 90.0
+	var kind := hero.fired_kind
+	if kind == "salt":
+		var caught := Cartridges.salt(get_tree().current_scene, from, forward)
+		for e in caught:
+			enemy_hit_confirmed.emit(bool(e.get("dead")), false)
+		Vfx.salt_cone(get_tree().current_scene, hero.muzzle_position(), forward)
+	var to := from + forward * (11.0 if kind == "salt" else 90.0)
 	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.exclude = [get_rid()] if mount == null else [get_rid(), (mount as CollisionObject3D).get_rid()]
+	var skip: Array[RID] = [get_rid()]
+	if mount:
+		skip.append((mount as CollisionObject3D).get_rid())
 	query.collide_with_areas = false
-	query.collision_mask = 0xFFFFFFFF & ~2     # layer 2: rails that stop people, not bullets
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	query.collision_mask = 0xFFFFFFFF & ~(2 | 128)     # not the rails that stop people, nor spent brass in the air
 	var tracer_end := from + forward * 30.0
-	if not hit.is_empty():
+	for pass_n in (4 if kind == "silver" else 1):
+		query.exclude = skip
+		var hit := AutoCollide.line_of_fire(get_world_3d().direct_space_state, query)
+		if hit.is_empty():
+			break
 		tracer_end = hit.position
 		var target = hit.get("collider")
-		if target is Node and target.is_in_group("enemy"):
-			var zone: String = target.take_shot(damage, from, forward, hit.position) if target.has_method("take_shot") else "body"
-			enemy_hit_confirmed.emit(bool(target.get("dead")), zone == "head")
-			if Journal.has_upgrade("incendiary") and not bool(target.get("dead")):
-				_burn(target)
 		var is_enemy: bool = target is Node and target.is_in_group("enemy")
+		if kind == "powder":
+			for e in Cartridges.burst(get_tree().current_scene, hit.position + hit.normal * 0.15, self):
+				enemy_hit_confirmed.emit(bool(e.get("dead")), false)
+			for t in get_tree().get_nodes_in_group("shootable"):
+				if t is Node3D and t.global_position.distance_to(hit.position) < 3.6 and t.has_meta("on_shot") and t != target:
+					(t.get_meta("on_shot") as Callable).call(hit.position)
+		elif is_enemy and kind != "salt":
+			_wound(target, damage * (1.6 if kind == "silver" else 1.0), from, forward, hit.position)
 		if target is Node and target.has_meta("on_shot"):
 			(target.get_meta("on_shot") as Callable).call(hit.position)
-		Vfx.impact(get_tree().current_scene, hit.position, hit.normal, "flesh" if is_enemy else Vfx.surface_of(target))
+		if kind != "powder":
+			Vfx.impact(get_tree().current_scene, hit.position, hit.normal, "flesh" if is_enemy else Vfx.surface_of(target))
+		if not is_enemy:
+			break
+		skip.append(hit.rid)
 	_spawn_tracer(hero.muzzle_position(), tracer_end)
+
+
+func _wound(target: Node, harm: float, from: Vector3, forward: Vector3, at: Vector3) -> void:
+	if from.distance_to(at) > 14.0:
+		harm *= ColtKit.stat("far")
+	if not (String(target.get("archetype")) in ["husk", "choir"]):
+		harm *= ColtKit.stat("boss")
+	var zone: String = target.take_shot(int(round(harm)), from, forward, at) if target.has_method("take_shot") else "body"
+	enemy_hit_confirmed.emit(bool(target.get("dead")), zone == "head")
+	if ColtKit.stat("burn") > 0.0 and not bool(target.get("dead")):
+		_burn(target)
 
 
 ## The barrel across the jaw. Two or three of these put a husk down, so an empty gun is never the end;
@@ -537,7 +667,7 @@ func _on_struck() -> void:
 	if best == null:
 		return
 	var husk := String(best.get("archetype")) in ["husk", "choir"]
-	best.take_damage(34 if husk else 8)
+	best.take_damage(int((34 if husk else 8) * ColtKit.stat("whip")))
 	camera_shake = maxf(camera_shake, 0.12)
 	Vfx.impact(get_tree().current_scene, best.global_position + Vector3(0, 1.45, 0), (eye - best.global_position).normalized(), "flesh")
 	enemy_hit_confirmed.emit(bool(best.get("dead")), false)
@@ -615,6 +745,9 @@ func take_damage(amount: int) -> void:
 	if amount < 900:      # a fall under the wheels is a fall under the wheels
 		amount = maxi(1, roundi(amount * Settings.by_difficulty(Settings.DAMAGE_TAKEN)))
 	hurt_cooldown = 0.65
+	if drink_left > 0.0:
+		hero.knock_bottle()
+		(sfx_players["drink"] as AudioStreamPlayer).stop()
 	drink_left = 0.0     # a blow knocks the bottle down; the tonic itself is not lost
 	tonics_changed.emit(tonics, 0.0)
 	health = maxi(0, health - amount)

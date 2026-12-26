@@ -143,6 +143,9 @@ const PALETTE := {
 }
 
 func _ready() -> void:
+	touch.main = self
+	touch.name = "Touch"
+	add_child(touch)
 	set_meta("manages_fade", true)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_rng.randomize()
@@ -459,6 +462,9 @@ func _build_town() -> void:
 		level_root.add_child(spirits)
 		spirits.setup(self, discovery.get("_glint_tex"))
 		_build_gunsmith_bench()
+		shooting_range = ShootingRange.new()
+		level_root.add_child(shooting_range)
+		shooting_range.setup(self)
 		horse = Horse.new()
 		horse.name = "Horse"
 		level_root.add_child(horse)
@@ -1719,14 +1725,14 @@ func _toggle_pause(open_on := "") -> void:
 	pause_menu.resume_requested.connect(_resume)
 	canvas.add_child(pause_menu)
 	hud.visible = false
-	if open_on == "gunsmith":
+	if open_on in ["gunsmith", "range"]:
 		_at_bench(true)
 
 func _resume() -> void:
 	if pause_menu == null:
 		return
 	UISound.play("back", -6.0)
-	if pause_menu.open_on == "gunsmith":
+	if pause_menu.open_on in ["gunsmith", "range"]:
 		_at_bench(false)
 	pause_menu.queue_free()
 	pause_menu = null
@@ -2043,39 +2049,35 @@ func _process(_delta: float) -> void:
 		prompt = "Pistol-whip his swing aside"
 	_discovery_prompt(key, prompt)
 
-## The Colt laid on the felt of Wren's bench, and the camera that leans over it while she works.
+## The Colt under the lamp on Wren's bench, and the camera that leans over it while she works.
 func _build_gunsmith_bench() -> void:
-	var b := Node3D.new()
-	b.name = "Colt on the bench"
-	b.position = GUNSMITH_BENCH + Vector3(0, 0.945, 0)
-	level_root.add_child(b)
-	b.set_meta("no_auto_collide", true)
-	_bench_colt = HeroRevolver.COLT_SCENE.instantiate() as Node3D
-	_bench_colt.rotation = Vector3(0, PI * 0.5 + 0.28, PI * 0.5)
-	b.add_child(_bench_colt)
-	_bench_cam = Camera3D.new()
-	_bench_cam.fov = 34.0
-	b.add_child(_bench_cam)
-	_bench_cam.look_at_from_position(b.position + Vector3(-0.05, 0.40, 0.42), b.position + Vector3(-0.10, 0.0, 0.05))
-	b.visible = false
+	_bench = BenchColt.new()
+	_bench.position = GUNSMITH_BENCH + Vector3(0, 0.945, 0)
+	level_root.add_child(_bench)
 
 
 func _at_bench(on: bool) -> void:
-	_bench_colt.get_parent().visible = on
-	_bench_cam.current = on
+	_bench.open(on)
 	player.gun_root.visible = not on
 	if not on:
 		player.camera.current = true
 
 
-var _bench_colt: Node3D
-var _bench_cam: Camera3D
+var _bench: BenchColt
+var shooting_range: ShootingRange
+var touch := Touch.new()
 
 ## Shows the nearest find's prompt when nothing more urgent has one, and takes it on E.
 ## The felt mat on the bench in Wren's shop.
 const GUNSMITH_BENCH := Vector3(14.1, 0.335, 8.02)
 
 func _discovery_prompt(key: String, prompt: String) -> void:
+	if player.body.busy():
+		var up: bool = not player.body.seated.is_empty() and player.body.kind == ""
+		hud.set_prompt("E" if up else "", "Get up" if up else "")
+		if up and Input.is_action_just_pressed("interact"):
+			player.body.get_up()
+		return
 	if prompt == "" and chapel and player.mount == null:
 		var use := _chapel_use()
 		if not use.is_empty():
@@ -2092,16 +2094,17 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 			key = "E" if slow else ""
 			prompt = "Dismount" if slow else ""
 			if Input.is_action_just_pressed("interact") and slow:
-				player.set_mount(null)
-				player.global_position = horse.dismount()
+				_get_down()
 	elif prompt == "" and horse and horse.can_mount(player.global_position):
 		key = "E"
 		prompt = "Mount up"
 		if Input.is_action_just_pressed("interact"):
-			horse.mount(player)
-			player.set_mount(horse)
-			player.rotation.y = horse.rotation.y   # settle into the saddle facing his ears
-			_saddlebag()
+			_mount_up()
+	elif prompt == "" and touch.prompt()[1] != "":
+		key = "E"
+		prompt = touch.prompt()[1]
+		if Input.is_action_just_pressed("interact"):
+			touch.interact()
 	elif prompt == "" and winter and winter.focus != "":
 		var wpr := winter.prompt()
 		key = wpr[0]
@@ -2145,6 +2148,29 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 				if Input.is_action_just_pressed("interact"):
 					r.play_piano()
 	hud.set_prompt(key, prompt)
+
+
+func _mount_up() -> void:
+	horse.stand_for(player)
+	player.body.mount_up(horse, func() -> void:
+		horse.mount(player)
+		player.set_mount(horse)
+		player.camera.position.y = BodyMove.RIDE_EYE.y - Horse.SADDLE.y
+		player._ride_cam_y = player.camera.position.y
+		_saddlebag())
+
+
+func _get_down() -> void:
+	horse.speed = 0.0
+	var to: Vector3 = horse.step_off(-1.0)
+	player.set_mount(null)
+	horse.dismount()
+	horse.stand_for(player)
+	player.body.step_down(horse, to, func() -> void:
+		player.global_position = to
+		player.camera.position.y = BodyMove.STAND
+		horse.stand_for(null))
+
 
 # ------------------------------------------------------------------ Chapter III
 var ch3: Chapter3
@@ -3504,6 +3530,8 @@ func _on_boss_bled(at: Vector3) -> void:
 
 func _on_marshal_died() -> void:
 	combat_music_started = false
+	if ColtKit.BOSS_PARTS.has(chapter):
+		_found_part(ColtKit.BOSS_PARTS[chapter])
 	if chapter == 1:
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_objective("Reach the chapel and ring the Ash Bell")
@@ -3531,6 +3559,16 @@ func _on_marshal_died() -> void:
 		_set_objective("Reach the lift cage and free Mara")
 		hud.show_message("The Foreman's lamp goes dark. The cage lever is clear.", 4.0)
 
+## A Colt part nobody sells: his now, and the bench in Red Hollow will fit it.
+func _found_part(p: Array, wait := 7.0) -> void:
+	if not ColtKit.give(p[0], p[1]):
+		return
+	var o := ColtKit.option(p[0], p[1])
+	await get_tree().create_timer(wait).timeout
+	UISound.play("objective", -4.0)
+	hud.show_message("%s: %s. Wren can fit it." % [ColtKit.SLOT_NAMES[p[0]], o.name], 5.0)
+
+
 func _on_health_changed(current: int, maximum: int) -> void:
 	if hud:
 		hud.set_health(current, maximum)
@@ -3544,6 +3582,7 @@ func _on_ammo_changed(clip: int, reserve: int) -> void:
 	if hud:
 		if clip < _last_clip:
 			hud.fired()
+		hud.set_drum(player.hero.drum())
 		hud.set_ammo(clip, reserve)
 	_last_clip = clip
 

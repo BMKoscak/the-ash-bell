@@ -30,6 +30,9 @@ var _called := false
 var _call_to := Vector3.ZERO
 var _idle_t := 0.0
 var _gait := ""
+var lean := 0.0                 # tipped by a man's weight on one stirrup
+var _lean := 0.0
+var rein_hand := Vector3.INF   # where the rider's hand holds the reins, in his space
 var _action_t := 0.0
 var _snort_t := 4.0
 var _steps: AudioStreamPlayer3D
@@ -142,7 +145,7 @@ func _process(_delta: float) -> void:
 		return
 	var head := global_transform.affine_inverse() * (_rein_sk.global_transform * _rein_sk.get_bone_global_pose(_rein_head))
 	var poll := head.origin
-	var horn := _model.transform.basis.orthonormalized() * Basis(Vector3.UP, PI) * REIN_HORN
+	var horn := rein_hand if rein_hand.is_finite() else _model.transform.basis.orthonormalized() * Basis(Vector3.UP, PI) * REIN_HORN
 	for side in [-1.0, 1.0]:
 		var bit: Vector3 = poll + Vector3(0.11 * side, -0.42, -0.42)
 		_reins.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _rein_mat)
@@ -226,10 +229,22 @@ func whistle(to: Vector3) -> void:
 
 
 func can_mount(p: Vector3) -> bool:
-	return rider == null and global_position.distance_to(p) < MOUNT_RANGE + 0.6
+	return rider == null and not _held and global_position.distance_to(p) < MOUNT_RANGE + 0.6
+
+
+## Holds still while somebody climbs on or off.
+func stand_for(p: Node3D) -> void:
+	_held = p != null
+	_called = false
+	target_speed = 0.0
+	speed = 0.0
+	turn_vel = 0.0
+
+var _held := false
 
 
 func mount(p: Node3D) -> void:
+	_held = false
 	rider = p
 	_called = false
 	turn_vel = 0.0
@@ -242,9 +257,25 @@ func dismount() -> Vector3:
 	target_speed = 0.0
 	turn_vel = 0.0
 	last_turn_delta = 0.0
-	var side := global_basis.x * 1.45
-	var spot := global_position + side
-	return Vector3(spot.x, (Frontier.height(spot.x, spot.z) if Frontier.enabled else global_position.y) + 0.1, spot.z)
+	return step_off(1.0)
+
+
+## Where a man getting down on that side ends: open ground beside him, the other side if this is blocked.
+func step_off(side := -1.0) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var best := global_position + global_basis.x * side * 1.15
+	for s: float in [side, -side]:
+		var spot := global_position + global_basis.x * s * 1.15
+		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.0, 0), spot + global_basis.x * s * 0.35 + Vector3(0, 1.0, 0), 1)
+		q.exclude = [get_rid()]
+		if space.intersect_ray(q).is_empty():
+			best = spot
+			break
+	var q2 := PhysicsRayQueryParameters3D.create(best + Vector3(0, 1.0, 0), best - Vector3(0, 1.4, 0), 1)
+	q2.exclude = [get_rid()]
+	var hit := space.intersect_ray(q2)
+	var y: float = hit.position.y if not hit.is_empty() else (Frontier.height(best.x, best.z) if Frontier.enabled else global_position.y)
+	return Vector3(best.x, y + 0.02, best.z)
 
 
 func saddle_position() -> Vector3:
@@ -308,7 +339,7 @@ func _physics_process(delta: float) -> void:
 			floor_snap_length = 0.0
 			_play_action("Skeleton|Jump_Run" if absf(speed) > 4.0 else "Skeleton|Jump", 0.72, 1.15)
 			_play_hoof(0.0, -2.0)
-	elif _called:
+	elif _called and not _held:
 		var to := _call_to - global_position
 		to.y = 0.0
 		if to.length() < 3.2:
@@ -377,7 +408,8 @@ func _physics_process(delta: float) -> void:
 		_pitch = lerpf(_pitch, 0.0, minf(1.0, delta * 9.0))
 		_roll = lerpf(_roll, bank, minf(1.0, delta * 8.0))
 	_model.rotation.x = -_pitch
-	_model.rotation.z = _roll
+	_lean = lerpf(_lean, lean, minf(1.0, delta * 7.0))
+	_model.rotation.z = _roll - _lean
 
 	# Gait-matched animations (with turning variants!).
 	if _action_t > 0.0:

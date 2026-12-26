@@ -90,6 +90,7 @@ static func _join(prop: Node3D) -> void:
 			if ch is Node3D and not (ch in pieces):
 				ch.reparent(prop, true)
 	for m in pieces:
+		m.set_meta("joined_into", one)
 		m.queue_free()
 
 

@@ -206,6 +206,13 @@ func set_ammo(clip: int, reserve: int) -> void:
 	_reserve_label.text = str(reserve)
 
 
+## The six chambers in the order they will fire, for the drum in the corner.
+var _drum: Array = []
+
+func set_drum(d: Array) -> void:
+	_drum = d
+
+
 func set_reloading(value: bool) -> void:
 	if value and not _reloading:
 		_reload_t = 0.0
@@ -494,9 +501,14 @@ func _draw() -> void:
 	for i in _clip_size:
 		var ang := -PI * 0.5 + TAU * i / _clip_size + _cyl_spin
 		var p := cc + Vector2(cos(ang), sin(ang)) * (cr - 11.0)
-		if i < _clip:
+		if i < _drum.size() and _drum[i][0] == 1 or _drum.is_empty() and i < _clip:
 			draw_circle(p, 7.5, Color(0.82, 0.66, 0.38))
-			draw_circle(p, 3.2, Color(0.45, 0.32, 0.16))
+			var kind: String = _drum[i][1] if i < _drum.size() else "belt"
+			if kind == "belt":
+				draw_circle(p, 3.2, Color(0.45, 0.32, 0.16))
+			else:
+				draw_circle(p, 5.4, Color(0.12, 0.08, 0.05))
+				draw_circle(p, 4.4, Cartridges.INFO[kind].tint)
 		else:
 			draw_arc(p, 7.0, 0, TAU, 20, Color(1, 1, 1, 0.3), 1.4, true)
 	draw_circle(cc, 4.0, Color(UIKit.BRASS, 0.6))

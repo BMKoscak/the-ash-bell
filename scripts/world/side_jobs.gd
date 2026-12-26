@@ -12,7 +12,7 @@ extends Node3D
 const ENEMY := preload("res://scripts/enemy.gd")
 const NOTE_READER := preload("res://scripts/ui/note_reader.gd")
 const REACH := 2.6
-const WAKE := 20.0
+const WAKE := 26.0
 const SPAWN_NEAR := 130.0
 
 const JOBS := {
@@ -455,6 +455,7 @@ func _spawn_job(job: String, rise := false) -> void:
 		e.set_active(false)
 		if rise:
 			e.call("rise_up")
+			e.set_meta("hunting", true)
 			e.set_active(true)
 		list.append(e)
 	groups[job] = list
@@ -570,7 +571,8 @@ func _process(delta: float) -> void:
 			if is_instance_valid(e) and not e.dead:
 				if cinematic:
 					e.set_active(false)
-				elif not e.active and pp.distance_to(e.global_position) < WAKE:
+				elif not e.active and (e.has_meta("hunting") or pp.distance_to(e.global_position) < WAKE):
+					e.set_meta("hunting", true)      # once he has seen Eli, a cutscene only holds him up
 					e.set_active(true)
 	for id in outlaws:
 		var e = outlaws[id]

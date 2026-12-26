@@ -55,6 +55,7 @@ static func apply(root: Node3D, log_it := false) -> int:
 					var basis := xf.basis.orthonormalized()
 					body.add_child(cs)
 					cs.global_transform = Transform3D(basis, cpos)
+					cs.set_meta("stands_for", mi)
 					_tie(cs, mi)
 					added += 1
 					if log_it:
@@ -66,11 +67,66 @@ static func apply(root: Node3D, log_it := false) -> int:
 ## A box lasts as long as the thing it stands for: taken, burnt or hidden, the way is clear again.
 static func _tie(cs: CollisionShape3D, mi: MeshInstance3D) -> void:
 	mi.tree_exiting.connect(func() -> void:
-		if is_instance_valid(cs):
+		if not is_instance_valid(cs):
+			return
+		# Joined with the rest of its prop to save drawing it apart: the box now stands for the whole.
+		var whole = mi.get_meta("joined_into") if mi.has_meta("joined_into") else null
+		if whole != null and is_instance_valid(whole):
+			cs.set_meta("stands_for", whole)
+			_tie(cs, whole)
+		else:
 			cs.queue_free())
 	mi.visibility_changed.connect(func() -> void:
 		if is_instance_valid(cs):
 			cs.set_deferred("disabled", not mi.is_visible_in_tree()))
+
+
+static var _shapes := {}
+
+## What a bullet or a pair of eyes meets first. The boxes above are for walking into: a line that
+## passes through one without touching the thing itself (a doorway, a wheel, the gap over a broken
+## wall) carries on as if the box were not there.
+static func line_of_fire(space: PhysicsDirectSpaceState3D, q: PhysicsRayQueryParameters3D) -> Dictionary:
+	var dir := (q.to - q.from).normalized()
+	for step in 24:
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or not hit.collider is CollisionObject3D:
+			return hit
+		var body := hit.collider as CollisionObject3D
+		var owner_node := body.shape_owner_get_owner(body.shape_find_owner(hit.shape)) as Node
+		if owner_node == null or not owner_node.has_meta("stands_for"):
+			return hit
+		var mi = owner_node.get_meta("stands_for")
+		if not is_instance_valid(mi):
+			return hit
+		var real := _touch(mi as MeshInstance3D, hit.position - dir * 0.05, q.to)
+		if not real.is_empty():
+			# Something else may stand inside the box, in front of the part that was touched.
+			var inside := PhysicsRayQueryParameters3D.create(hit.position + dir * 0.002, real.position, q.collision_mask, q.exclude)
+			var before := space.intersect_ray(inside)
+			if not before.is_empty() and before.collider != body:
+				return before
+			hit.position = real.position
+			hit.normal = real.normal
+			return hit
+		q.from = hit.position + dir * 0.01      # a ray that starts inside a box does not hit it again
+		if (q.to - q.from).dot(dir) <= 0.0:
+			return {}
+	return {}
+
+
+static func _touch(mi: MeshInstance3D, from: Vector3, to: Vector3) -> Dictionary:
+	if not _shapes.has(mi.mesh):
+		_shapes[mi.mesh] = mi.mesh.generate_triangle_mesh()
+	var tm: TriangleMesh = _shapes[mi.mesh]
+	if tm == null:
+		return {}
+	var inv := mi.global_transform.affine_inverse()
+	var h := tm.intersect_segment(inv * from, inv * to)
+	if h.is_empty():
+		return {}
+	var n: Vector3 = (mi.global_basis.inverse().transposed() * (h.normal as Vector3)).normalized()
+	return {"position": mi.global_transform * (h.position as Vector3), "normal": n if n.dot(to - from) < 0.0 else -n}
 
 
 static func _in_body(n: Node, root: Node) -> bool:

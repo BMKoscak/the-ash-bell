@@ -669,3 +669,123 @@ static func smoulder_tick(scene: Node, at: Vector3) -> void:
 	p.global_position = at + Vector3(0, 1.0, 0)
 	p.emitting = true
 	p.finished.connect(p.queue_free)
+
+
+# ----------------------------------------------------------------- special rounds
+static var _blast_sfx: AudioStream
+
+## A powderhead bursting: a white flash, a rolling fireball that turns to smoke, dirt and embers thrown out.
+static func explosion(scene: Node, at: Vector3, size := 1.0) -> void:
+	var root := Node3D.new()
+	root.name = "Explosion"
+	scene.add_child(root)
+	root.global_position = at
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.62, 0.28)
+	light.light_energy = 14.0 * size
+	light.omni_range = 16.0 * size
+	light.light_volumetric_fog_energy = 0.4
+	root.add_child(light)
+	var tw := root.create_tween()
+	tw.tween_property(light, "light_energy", 0.0, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+	var emit := func(amount: int, life: float, mat: Material, quad: float, v: Vector2, grav: Vector3, damp: Vector2, scale_c: Array, ramp: Array, spread := 180.0) -> void:
+		var p := GPUParticles3D.new()
+		p.amount = amount
+		p.lifetime = life
+		p.one_shot = true
+		p.explosiveness = 0.96
+		p.randomness = 0.3
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.visibility_aabb = AABB(Vector3.ONE * -9.0, Vector3.ONE * 18.0)
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		pm.emission_sphere_radius = 0.25 * size
+		pm.direction = Vector3.UP
+		pm.spread = spread
+		pm.initial_velocity_min = v.x * size
+		pm.initial_velocity_max = v.y * size
+		pm.gravity = grav
+		pm.damping_min = damp.x
+		pm.damping_max = damp.y
+		pm.angle_max = 360.0
+		pm.angular_velocity_min = -60.0
+		pm.angular_velocity_max = 60.0
+		pm.anim_offset_max = 1.0
+		pm.scale_min = 0.7
+		pm.scale_max = 1.3
+		pm.scale_curve = _curve_tex(scale_c)
+		pm.color_ramp = _ramp(ramp)
+		p.process_material = pm
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * quad * size
+		q.material = mat
+		p.draw_pass_1 = q
+		root.add_child(p)
+		p.emitting = true
+	emit.call(26, 0.62, flame_material(4.2), 1.5, Vector2(2.0, 6.5), Vector3(0, 2.0, 0), Vector2(7, 11), [Vector2(0, 0.35), Vector2(0.3, 1.0), Vector2(1, 0.5)], [[0.0, Color(1, 1, 1, 1)], [0.7, Color(1, 0.8, 0.6, 0.8)], [1.0, Color(1, 0.5, 0.3, 0)]])
+	emit.call(22, 2.6, smoke_material(Color(0.20, 0.18, 0.16, 0.62)), 1.9, Vector2(1.6, 5.0), Vector3(0.1, 0.9, 0), Vector2(3, 5), [Vector2(0, 0.3), Vector2(0.3, 0.9), Vector2(1, 1.0)], [[0.0, Color(1, 0.7, 0.45, 0)], [0.12, Color(0.9, 0.7, 0.55, 0.9)], [0.5, Color(0.7, 0.68, 0.66, 0.5)], [1.0, Color(0.6, 0.6, 0.6, 0)]])
+	var ember := _glow_material(Color(1.0, 0.42, 0.12), 5.0)
+	ember.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	ember.albedo_texture = soft_tex()
+	emit.call(60, 1.5, ember, 0.07, Vector2(4.0, 13.0), Vector3(0, -9.0, 0), Vector2(0.5, 1.5), [Vector2(0, 1), Vector2(1, 0.2)], [[0.0, Color(1, 1, 0.9, 1)], [0.4, Color(1, 0.7, 0.4, 1)], [1.0, Color(1, 0.3, 0.1, 0)]], 95.0)
+	_chips(root, Vector3.UP, Color(0.24, 0.19, 0.15), 22, "stone")
+	if _blast_sfx == null:
+		_blast_sfx = load("res://audio/sfx/powder_burst.ogg") if ResourceLoader.exists("res://audio/sfx/powder_burst.ogg") else load("res://audio/sfx/firework_boom_0.ogg")
+	var a := AudioStreamPlayer3D.new()
+	a.stream = _blast_sfx
+	a.bus = "SFX"
+	a.unit_size = 14.0
+	a.max_db = 4.0
+	a.volume_db = 2.0
+	a.max_distance = 160.0
+	a.pitch_scale = randf_range(0.94, 1.05)
+	root.add_child(a)
+	a.play()
+	scene.get_tree().create_timer(4.0).timeout.connect(root.queue_free)
+
+
+## Rock salt leaving the barrel: a short white cone, grains skittering on ahead of it.
+static func salt_cone(scene: Node, at: Vector3, dir: Vector3) -> void:
+	var grain := StandardMaterial3D.new() if _salt_mat == null else _salt_mat
+	if _salt_mat == null:
+		grain.albedo_color = Color(0.93, 0.90, 0.85)
+		grain.roughness = 0.6
+		_salt_mat = grain
+	for k in 2:
+		var p := GPUParticles3D.new()
+		p.amount = 90 if k == 0 else 14
+		p.lifetime = 0.45 if k == 0 else 1.1
+		p.one_shot = true
+		p.explosiveness = 0.97
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.visibility_aabb = AABB(Vector3.ONE * -12.0, Vector3.ONE * 24.0)
+		var pm := ParticleProcessMaterial.new()
+		pm.direction = Vector3(0, 0, -1)
+		pm.spread = 9.0
+		pm.initial_velocity_min = 16.0 if k == 0 else 3.0
+		pm.initial_velocity_max = 30.0 if k == 0 else 9.0
+		pm.damping_min = 6.0
+		pm.damping_max = 9.0
+		pm.gravity = Vector3(0, -6.0, 0) if k == 0 else Vector3(0, 0.2, 0)
+		pm.angle_max = 360.0
+		pm.scale_min = 0.5
+		pm.scale_max = 1.4
+		p.process_material = pm
+		if k == 0:
+			var b := BoxMesh.new()
+			b.size = Vector3.ONE * 0.012
+			b.material = grain
+			p.draw_pass_1 = b
+		else:
+			pm.color_ramp = _ramp([[0.0, Color(1, 1, 1, 0)], [0.1, Color(1, 1, 1, 0.5)], [1.0, Color(1, 1, 1, 0)]])
+			pm.scale_curve = _curve_tex([Vector2(0, 0.25), Vector2(1, 1.0)])
+			var q := QuadMesh.new()
+			q.size = Vector2.ONE * 0.9
+			q.material = smoke_material(Color(0.85, 0.83, 0.80, 0.30))
+			p.draw_pass_1 = q
+		scene.add_child(p)
+		p.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.98 else Vector3.RIGHT), at)
+		p.emitting = true
+		p.finished.connect(p.queue_free)
+
+static var _salt_mat: StandardMaterial3D

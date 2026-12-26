@@ -62,6 +62,11 @@ var collision_exclude: CollisionObject3D
 
 # chamber state
 var chambers: Array[int] = [LIVE, LIVE, LIVE, LIVE, LIVE, LIVE]
+var loads: Array[String] = ["belt", "belt", "belt", "belt", "belt", "belt"]   # what kind of round sits in each
+var fired_kind := "belt"         # the one that just went off
+var _want := ""                  # a kind he is thumbing in by hand, and how many are still to go
+var _want_n := 0
+var _first := -1                 # the chamber the first of them went into
 var cyl_angle := 0.0             # clockwise seen from behind; a chamber j is under the hammer when j*STEP + cyl_angle ≡ 0
 var _cyl_shown := 0.0
 var hammer := HAMMER_COCKED      # target hammer angle
@@ -175,6 +180,9 @@ func can_act() -> bool:
 func reset_full() -> void:
 	for i in 6:
 		chambers[i] = LIVE
+		loads[i] = "belt"
+	_want = ""
+	remove_meta("reload_state")
 	busy = ""
 	_seq_w = 0.0
 	_left_free_w = 0.0
@@ -200,6 +208,7 @@ func request_fire() -> void:
 	_hammer_shown = 0.0
 	if chambers[j] == LIVE:
 		chambers[j] = SPENT
+		fired_kind = loads[j]
 		_update_rounds()
 		_discharge(0.55 - ads * 0.5, 34)
 	else:
@@ -217,7 +226,46 @@ func request_reload() -> void:
 	if chambers.count(SPENT) == 0 and not _reserve_peek():
 		return
 	_abort_reload = false
+	_want = ""
 	_start("reload")
+
+
+## Thumbs up to three rounds of `kind` in where the next shots will come from. Live rounds in the
+## way go back on the belt. "belt" takes the special ones out again.
+func request_load(kind: String) -> void:
+	if busy != "" and busy != "recock":
+		return
+	if kind == "belt":
+		if not loads.any(func(k): return k != "belt"):
+			return
+		_want_n = 6
+	else:
+		_want_n = mini(3, Cartridges.count(kind))
+		if _want_n <= 0:
+			_play("dry", 1.1, 1.2)
+			return
+	_want = kind
+	_first = -1
+	_abort_reload = false
+	_start("reload")
+
+
+func next_kind() -> String:
+	var j := _chamber_at(0.0)
+	return loads[j] if chambers[j] == LIVE else "belt"
+
+
+## [state, kind] of the six chambers, the one under the hammer first, in the order they will fire.
+func drum() -> Array:
+	var out := []
+	for i in 6:
+		var j := posmod(_chamber_at(0.0) - i, 6)
+		out.append([chambers[j], loads[j]])
+	return out
+
+
+func _swap_out(j: int) -> bool:
+	return _want != "" and _want_n > 0 and chambers[j] == LIVE and loads[j] != _want
 
 
 func request_fan() -> void:
@@ -291,23 +339,11 @@ func _build_gun() -> void:
 		_parts[k] = n
 		n.set_meta("rest", n.transform)
 	_muzzle = _colt.find_child("Muzzle", true, false) as Node3D
-	# Worn blued steel rather than showroom nickel: darker, a touch blue, a little rougher.
-	var steel: StandardMaterial3D
 	for mi in _colt.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if steel == null:
-			steel = (m.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
-			steel.albedo_color = Color(0.50, 0.53, 0.60)
-			steel.roughness = 1.0
-			steel.metallic_specular = 0.45
-			steel.clearcoat_enabled = true
-			steel.clearcoat = 0.25
-			steel.clearcoat_roughness = 0.35
-		m.material_override = steel
-	_materials["steel"] = steel
-	if Journal.has("winter_gift") or Journal.has_upgrade("winter_colt"):
-		wear_finish()
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_to_group("hero_colt")
+	Journal.keep_colt()
+	refit()
 	# Six cartridges in the chambers; they ride with the cylinder.
 	var cyl := _parts["Cylinder"] as Node3D
 	for j in 6:
@@ -489,6 +525,7 @@ func _update_rounds() -> void:
 		var r := _chamber_rounds[j]
 		r.visible = chambers[j] != EMPTY
 		(r.get_node("Bullet") as Node3D).visible = chambers[j] == LIVE
+		_dress_round(r, loads[j])
 		(r.get_node("Primer") as MeshInstance3D).material_override = _mat("primer", Color(0.72, 0.58, 0.40), 1.0, 0.4) if chambers[j] == LIVE else _mat("primer_spent", Color(0.16, 0.12, 0.09), 0.6, 0.7)
 
 
@@ -643,7 +680,7 @@ func _physics_process(_delta: float) -> void:
 
 func _tick_pose(delta: float) -> void:
 	var ads_target := 1.0 if want_ads and (busy == "" or busy == "recock") and not sprinting else 0.0
-	ads = move_toward(ads, ads_target, delta * (5.5 if ads_target > ads else 6.5))
+	ads = move_toward(ads, ads_target, delta * (5.5 * ColtKit.stat("aim") if ads_target > ads else 6.5))
 	var s := ads * ads * (3.0 - 2.0 * ads)
 	sprint_w = move_toward(sprint_w, 1.0 if sprinting and busy == "" and ads < 0.1 else 0.0, delta * 6.0)
 	wall_w = move_toward(wall_w, _wall_target, delta * 4.5)
@@ -684,6 +721,11 @@ func _tick_pose(delta: float) -> void:
 	# authored sequences
 	pos += _seq_pos * _seq_w
 	rot += _seq_rot * _seq_w
+	# both hands wanted elsewhere: the Colt goes down to the holster and comes back up after
+	stow_w = move_toward(stow_w, 1.0 if not grip_r.is_empty() or stowed else 0.0, delta * 5.0)
+	var sw := smoothstep(0.0, 1.0, stow_w)
+	pos += Vector3(0.05, -0.42, 0.12) * sw
+	rot += Vector3(deg_to_rad(-52), deg_to_rad(14), 0.0) * sw
 
 	var off := Transform3D(Basis.from_euler(rot), pos)
 	# Rotations happen about the grip, not the pivot's far-away origin.
@@ -698,7 +740,59 @@ func _tick_pose(delta: float) -> void:
 		_left_free_w = move_toward(_left_free_w, 1.0 - s, delta * 5.0)
 	var sup := _left_support.global_transform
 	_left_mix.global_transform = sup.interpolate_with(_left_free.global_transform, clampf(_left_free_w, 0.0, 1.0))
-	_tick_reach(delta)
+	_tick_grip_r()
+	if not _tick_swig(delta):
+		_tick_reach(delta)
+		if grip_l.size() == 3 and busy != "reload" and busy != "fan":
+			var sh := _skel.global_transform * _skel.get_bone_global_pose(_l_arm_bone).origin
+			var fist := TonicSwig.fist_on(grip_l[0], grip_l[1], sh, global_basis)
+			_left_mix.global_transform = _left_mix.global_transform.interpolate_with(fist, grip_l[2])
+
+
+## A hand on something: [where the middle of the fist is, the way the bar runs through it towards the
+## thumb, how firmly 0..1], in world space. Set every frame by whoever wants it; [] lets go.
+var grip_l: Array = []
+var grip_r: Array = []
+var stowed := false             # the Colt in its holster and the right hand empty
+var stow_w := 0.0
+var _right_free: Node3D
+
+func _tick_grip_r() -> void:
+	if _right_free == null:
+		_right_free = Node3D.new()
+		_right_free.name = "RightFree"
+		add_child(_right_free)
+	var hold := grip_r.size() == 3 and stow_w > 0.55
+	_gun.visible = stow_w < 0.80
+	_ik.reach_weight = 0.0 if stow_w > 0.5 else 1.0
+	_ik.chains[0].target = _right_free if hold else _right_target
+	if hold:
+		# The right hand closed as it is on the Colt, that grip laid along the bar instead.
+		var y := (grip_r[1] as Vector3).normalized()
+		var sh := _skel.global_transform * _skel.get_bone_global_pose(_skel.find_bone("R_arm_024")).origin
+		var rel := _right_target.transform          # wrist in the gun's space
+		var bar := COLT_IN_ANCHOR.basis * COLT_BUTT_UP
+		var q := Basis(ViewArmIK._arc(bar.normalized(), y))
+		var hand := q * rel.basis
+		var off := q * (rel.origin - COLT_IN_ANCHOR * COLT_BUTT)
+		var fore := (hand * TonicSwig.FOREARM)
+		var want := sh - (grip_r[0] as Vector3)
+		fore = (off - y * off.dot(y)).normalized()
+		want = (want - y * want.dot(y)).normalized()
+		var turn := Basis(y, fore.signed_angle_to(want, y))
+		var goal := Transform3D(turn * hand, (grip_r[0] as Vector3) + turn * off)
+		_right_free.global_transform = _right_target.global_transform.interpolate_with(goal, float(grip_r[2]) * smoothstep(0.55, 0.95, stow_w))
+
+
+## In the Colt's own space: the middle of the grip and the way it runs, butt to hammer.
+const COLT_BUTT := Vector3(0.0, -0.045, 0.075)
+const COLT_BUTT_UP := Vector3(0.0, 0.92, -0.38)
+
+
+## Drops whatever the hands were doing with the gate, keeping every round that is already in.
+func abort_reload() -> void:
+	if busy == "reload":
+		_abort_reload = true
 
 
 const REACH_OUT := 0.20       # s: hip to the thing
@@ -716,7 +810,7 @@ var _held_grip := Vector3.ZERO   # where the hand holds the thing, in the thing'
 ## The free hand goes out to `at` and does something there: "take" closes on it, "push" leans on it,
 ## "pull" hauls it down. Never interrupts a reload.
 func reach(at: Vector3, kind := "take") -> void:
-	if busy in ["reload", "fan"] or _reach_kind == "drink" and _reach_t >= 0.0:
+	if busy in ["reload", "fan"] or is_instance_valid(_swig):
 		return
 	_drop_held()
 	_reach_at = at
@@ -759,18 +853,41 @@ func hold(copy: Node3D, from: Transform3D, box: AABB) -> void:
 	_held_grip = box.get_center()
 
 
-## The bottle comes up out of the coat, tips, and goes away again.
-func drink(bottle: Node3D, secs: float) -> void:
+## A swallow from the bottle (see TonicSwig), both hands busy until it is stowed.
+func drink(bottle: Node3D) -> void:
 	_drop_held()
-	_reach_kind = "drink"
-	_reach_t = 0.0
-	_drink_secs = secs
-	bottle.top_level = true
-	add_child(bottle)
-	_held = bottle
-	_held_grip = Vector3(0, 0.07, 0)
+	_reach_t = -1.0
+	_reach_kind = ""
+	if is_instance_valid(_swig):
+		_swig.queue_free()
+	_swig = TonicSwig.new()
+	_swig.name = "Swig"
+	_swig.top_level = true
+	add_child(_swig)
+	_swig.setup(bottle)
 
-var _drink_secs := 1.5
+
+func knock_bottle() -> void:
+	if is_instance_valid(_swig):
+		_swig.knock()
+
+
+var _swig: TonicSwig
+
+
+func _tick_swig(delta: float) -> bool:
+	if not is_instance_valid(_swig):
+		return false
+	var sh := _skel.global_transform * _skel.get_bone_global_pose(_l_arm_bone).origin
+	var wrist = _swig.step(delta, global_transform, sh)
+	if wrist == null or busy in ["reload", "fan"]:
+		_swig.queue_free()
+		_swig = null
+		return false
+	_set_left_shape("", 0.0)
+	var w := smoothstep(0.0, 0.14, _swig.t) * (1.0 - smoothstep(TonicSwig.DONE - 0.12, TonicSwig.DONE, _swig.t))
+	_left_mix.global_transform = _left_mix.global_transform.interpolate_with(wrist, w)
+	return true
 
 
 func _drop_held() -> void:
@@ -790,42 +907,32 @@ func _tick_reach(delta: float) -> void:
 	var cam := global_transform
 	var hold_s := {"push": 0.26, "pull": 0.62, "clasp": 9.0}.get(_reach_kind, REACH_HOLD) as float
 	var out := REACH_OUT
-	if _reach_kind == "drink":
-		hold_s = maxf(0.3, _drink_secs - REACH_OUT - REACH_BACK)
 	var w := smoothstep(0.0, out, _reach_t) * (1.0 - smoothstep(out + hold_s, out + hold_s + REACH_BACK, _reach_t))
 	var mid := clampf((_reach_t - out) / hold_s, 0.0, 1.0)
 	var at := _reach_at
-	if _reach_kind == "drink":
-		at = cam * Vector3(-0.055, -0.135 + 0.035 * sin(mid * PI), -0.27)
-	else:
-		# Kept inside the arm's length and in front of him, whatever the thing's real place.
-		var p := cam.affine_inverse() * at
-		p.z = minf(p.z, -0.30)
-		var from := SHOULDERS + Vector3(-0.17, 0, 0)
-		var d := p - from
-		p = from + d.normalized() * minf(d.length(), ARM_LENGTH)
-		p.x = clampf(p.x, -0.36, 0.10)
-		p.y = clampf(p.y, -0.34, 0.12)
-		if _reach_kind == "pull":
-			p.y += 0.05 - 0.26 * smoothstep(0.1, 0.75, mid)
-		elif _reach_kind == "push":
-			p.z -= 0.07 * smoothstep(0.0, 0.8, mid)
-		at = cam * p
+	# Kept inside the arm's length and in front of him, whatever the thing's real place.
+	var p := cam.affine_inverse() * at
+	p.z = minf(p.z, -0.30)
+	var from := SHOULDERS + Vector3(-0.17, 0, 0)
+	var d := p - from
+	p = from + d.normalized() * minf(d.length(), ARM_LENGTH)
+	p.x = clampf(p.x, -0.36, 0.10)
+	p.y = clampf(p.y, -0.34, 0.12)
+	if _reach_kind == "pull":
+		p.y += 0.05 - 0.26 * smoothstep(0.1, 0.75, mid)
+	elif _reach_kind == "push":
+		p.z -= 0.07 * smoothstep(0.0, 0.8, mid)
+	at = cam * p
 	_set_left_shape("load" if _reach_kind == "take" else "eject", w)
 	var goal := _left_for("load" if _reach_kind == "take" else "eject", at, 0.0)
 	_left_mix.global_transform = _left_mix.global_transform.interpolate_with(goal, w)
 	if is_instance_valid(_held):
 		var tip := _left_mix.global_transform * (_poses["load"]["tip"] as Vector3)
-		if _reach_kind == "drink":
-			var tilt := smoothstep(0.05, 0.3, mid) * (1.0 - smoothstep(0.8, 1.0, mid))
-			var b := cam.basis * Basis(Vector3(0, 0, 1), -0.25) * Basis(Vector3(1, 0, 0), 0.25 + 1.45 * tilt)
-			_held.global_transform = Transform3D(b, tip - b * _held_grip)
-		else:
-			var k := smoothstep(0.0, out + 0.05, _reach_t)
-			var size_k := lerpf(1.0, 0.72, k)
-			var b := _held_from.basis.scaled(Vector3.ONE * size_k)
-			var c := (_held_from * _held_grip).lerp(tip + cam.basis * Vector3(0.0, -0.015, -0.02), k)
-			_held.global_transform = Transform3D(b, c - b * _held_grip)
+		var k := smoothstep(0.0, out + 0.05, _reach_t)
+		var size_k := lerpf(1.0, 0.72, k)
+		var b := _held_from.basis.scaled(Vector3.ONE * size_k)
+		var c := (_held_from * _held_grip).lerp(tip + cam.basis * Vector3(0.0, -0.015, -0.02), k)
+		_held.global_transform = Transform3D(b, c - b * _held_grip)
 	if _reach_t >= out + hold_s + REACH_BACK:
 		_reach_t = -1.0
 		_reach_kind = ""
@@ -873,10 +980,12 @@ func _tick_sequence(delta: float) -> void:
 		return
 	var prev := _seq_t
 	var speed := 1.0
-	if busy in ["recock", "fan"] and Journal.has_upgrade("hammer"):
-		speed = 1.4
-	elif busy == "reload" and Journal.has_upgrade("loader"):
-		speed = 1.35
+	if busy == "recock":
+		speed = ColtKit.stat("cock")
+	elif busy == "fan":
+		speed = ColtKit.stat("fan")
+	elif busy == "reload":
+		speed = ColtKit.stat("reload")
 	_seq_t += delta * speed
 	match busy:
 		"recock": _seq_recock(prev)
@@ -971,15 +1080,17 @@ func _seq_reload(prev: float, _delta: float) -> void:
 	var gate_world := _gate_point()
 	match st["step"]:
 		"next":
-			var done := chambers.count(LIVE) == 6 or (chambers.count(SPENT) == 0 and not _reserve_peek()) or int(st["turns"]) >= 7
+			var done := _want_n <= 0 if _want != "" else chambers.count(LIVE) == 6 or (chambers.count(SPENT) == 0 and not _reserve_peek()) or int(st["turns"]) >= 7
+			if int(st["turns"]) >= 7:
+				done = true
 			if _abort_reload and live_count() > 0:
 				done = true
 			if done:
 				st["step"] = "close"; st["t"] = 0.0
-			elif chambers[j] == SPENT:
+			elif chambers[j] == SPENT or _swap_out(j):
 				st["step"] = "eject"; st["t"] = 0.0
 				_play("eject", 0.95, 1.05)
-			elif chambers[j] == EMPTY and _reserve_peek():
+			elif chambers[j] == EMPTY and _has_next():
 				st["step"] = "load"; st["t"] = 0.0
 			else:
 				st["step"] = "turn"; st["t"] = 0.0
@@ -990,18 +1101,25 @@ func _seq_reload(prev: float, _delta: float) -> void:
 			_set_left_shape("eject", 1.0)
 			var head := (_parts["Ejector"] as Node3D).global_transform * Vector3(0.0, 0.0, -0.035)
 			_left_free.global_transform = _left_for("eject", head, LOAD_TURN)
-			if e >= 0.45 and chambers[j] == SPENT:
+			if e >= 0.45 and chambers[j] != EMPTY:
+				if chambers[j] == LIVE:
+					var o: Object = reserve_provider.get_object()
+					if o and o.has_method("put_back"):
+						o.call("put_back", loads[j])
+				else:
+					_spawn_casing(gate_world, j)
 				chambers[j] = EMPTY
 				_update_rounds()
-				_spawn_casing(gate_world, j)
+				chambers_changed.emit(live_count())
 			if e >= 1.0:
 				ejector = 0.0
-				st["step"] = "load" if _reserve_peek() else "turn"
+				st["step"] = "load" if _has_next() else "turn"
 				st["t"] = 0.0
 		"load":
 			var l := float(st["t"]) / 0.30
 			_left_free_w = 1.0
 			_set_left_shape("load", 1.0)
+			_dress_round(_hand_round, _want if _want != "" else "belt")
 			var belt := global_transform * Vector3(-0.16, -0.26, -0.18)
 			var hand_pos: Vector3
 			if l < 0.45:
@@ -1012,8 +1130,13 @@ func _seq_reload(prev: float, _delta: float) -> void:
 			_hand_round.global_transform = Transform3D(_gun.global_basis * COLT_IN_ANCHOR.basis, hand_pos + (_gun.global_basis * COLT_IN_ANCHOR.basis) * Vector3(0, 0, 0.03 * (1.0 - smoothstep(0.45, 0.85, l))))
 			_left_free.global_transform = _left_for("load", hand_pos, LOAD_TURN)
 			if l >= 0.85 and chambers[j] == EMPTY:
-				if reserve_provider.is_valid() and reserve_provider.call():
+				if _take_next():
 					chambers[j] = LIVE
+					loads[j] = _want if _want != "" else "belt"
+					if _want != "":
+						_want_n -= 1
+						if _first < 0:
+							_first = j
 					_play("insert", 0.95, 1.06)
 					_update_rounds()
 					chambers_changed.emit(live_count())
@@ -1035,6 +1158,10 @@ func _seq_reload(prev: float, _delta: float) -> void:
 			if c >= 0.05 and gate_open > 0.5:
 				gate_open = 0.0
 				cyl_angle = _nearest_step(cyl_angle - STEP * 0.5)
+				if _want not in ["", "belt"] and _first >= 0:
+					# He turns the drum round to the first one he put in.
+					cyl_angle += posmod(_chamber_at(0.0) - _first, 6) * STEP
+					_play("spin", 1.2, 1.3)
 				_play("gate_close")
 			if c >= 0.22 and hammer < HAMMER_COCKED:
 				hammer = HAMMER_COCKED
@@ -1044,6 +1171,7 @@ func _seq_reload(prev: float, _delta: float) -> void:
 				remove_meta("reload_state")
 				busy = ""
 				_abort_reload = false
+				_want = ""
 				chambers_changed.emit(live_count())
 				return
 	set_meta("reload_state", st)
@@ -1149,15 +1277,16 @@ func _discharge(spread: float, damage: int) -> void:
 	_flash_timer = 0.048
 	_powder_smoke()
 	_sparks()
-	if Journal.has_upgrade("barrel"):
-		spread *= 0.6
-	if Journal.has_upgrade("blessed"):
-		damage = int(round(damage * 1.35))
+	spread *= ColtKit.stat("spread")
+	var harm := damage * ColtKit.stat("damage")
+	if not chambers.has(LIVE):
+		harm *= ColtKit.stat("last")
+	damage = int(round(harm))
 	discharged.emit(spread, damage)
 
 
 func _kick(power: float) -> void:
-	var a := (1.0 - ads * 0.45) * (0.7 if Journal.has_upgrade("grips") else 1.0)
+	var a := (1.0 - ads * 0.45) * ColtKit.stat("recoil")
 	_rec_pv += Vector3(_rng.randf_range(-0.05, 0.05), 0.12, 0.55) * power * a
 	_rec_rv += Vector3(_rng.randf_range(9.5, 11.5), _rng.randf_range(-1.5, 1.5), _rng.randf_range(-2.5, 1.0)) * power * a
 
@@ -1311,6 +1440,29 @@ func _nearest_step(a: float) -> float:
 	return round(a / STEP) * STEP
 
 
+func _has_next() -> bool:
+	return Cartridges.count(_want) > 0 if _want not in ["", "belt"] else _reserve_peek()
+
+
+func _take_next() -> bool:
+	if _want not in ["", "belt"]:
+		if Cartridges.count(_want) <= 0:
+			return false
+		Cartridges.add(_want, -1)
+		return true
+	return reserve_provider.is_valid() and reserve_provider.call()
+
+
+## The ball in the mouth of a case, for what kind of round it is.
+func _dress_round(r: Node3D, kind: String) -> void:
+	var b := r.get_node("Bullet") as MeshInstance3D
+	match kind:
+		"silver": b.material_override = _mat("ball_silver", Color(0.92, 0.93, 0.97), 1.0, 0.18)
+		"salt": b.material_override = _mat("ball_salt", Color(0.86, 0.82, 0.74), 0.0, 0.9)
+		"powder": b.material_override = _mat("ball_powder", Color(0.62, 0.12, 0.05), 0.3, 0.45)
+		_: b.material_override = _mat("lead", Color(0.42, 0.42, 0.44), 0.55, 0.55)
+
+
 func _reserve_peek() -> bool:
 	if reserve_provider.is_valid():
 		var o: Object = reserve_provider.get_object()
@@ -1422,20 +1574,11 @@ func _ramp(cols: Array, offs: Array) -> Gradient:
 	return g
 
 
-## The Winter Colt, the town's thanks for the tree: silver plate with holly cut into it.
+## What is fitted at the bench, on the gun in his hand. Mara's present turns it silver the same way.
+func refit() -> void:
+	ColtKit.dress(_colt)
+
+
 func wear_finish() -> void:
-	var steel: StandardMaterial3D = _materials.get("steel")
-	if steel == null:
-		return
-	steel.albedo_texture = null
-	steel.albedo_color = Color(0.93, 0.93, 0.95)
-	steel.metallic = 1.0
-	steel.roughness = 0.42
-	steel.metallic_specular = 0.7
-	steel.clearcoat = 0.6
-	steel.clearcoat_roughness = 0.12
-	var cut := ShaderMaterial.new()
-	cut.shader = load("res://shaders/holly_engraving.gdshader")
-	for mi in _colt.find_children("*", "MeshInstance3D", true, false):
-		if (mi as MeshInstance3D).material_override == steel:
-			(mi as MeshInstance3D).material_overlay = cut
+	Journal.keep_colt()
+	ColtKit.fit("finish", "winter")

@@ -229,12 +229,29 @@ static func grave(site: Node3D, variant: String, x: float, z: float, yaw := 0.0)
 	return kit(site, variant, x, z, yaw, PropKit.BOOT_HILL, 0.02)
 
 
+## Solid exactly where it looks solid, for things with doorways and arches to walk and shoot through.
+static func solid_as_seen(prop: Node3D, body_name: String) -> void:
+	prop.set_meta("no_auto_collide", true)
+	for mi: MeshInstance3D in prop.find_children("*", "MeshInstance3D", true, false):
+		if mi.name.to_lower().contains("bell"):
+			continue
+		var body := StaticBody3D.new()
+		body.name = body_name
+		var cs := CollisionShape3D.new()
+		var shape := mi.mesh.create_trimesh_shape()
+		shape.backface_collision = true
+		cs.shape = shape
+		body.add_child(cs)
+		mi.add_child(body)
+
+
 # ---------------------------------------------------------------- San Bartolo
 static func _mission() -> void:
 	var s := _site("san_bartolo")
 	# The facade faces Red Hollow (north); the nave runs south up the rise.
 	var ruin := kit(s, "mission_ruin", 0.0, -12.0, PI)
 	ruin.name = "Mission ruin"
+	solid_as_seen(ruin, "Mission stone")
 	var bell := ruin.find_child("MissionBell", true, false)
 	if bell:
 		bell.add_to_group("mission_bell")
@@ -419,14 +436,7 @@ static func _mine() -> void:
 		scan(s, "namaqualand_boulder_04" if k == 0 else "namaqualand_boulder_05", q.x, q.y, yaw + k * 1.7, 1.7, 0.25)
 	# The hill itself: solid rock all round the mouth (tools/blender/build_chapel.py, "mine_hill").
 	var hill := PropKit.place(s, "mine_hill", portal.position + Vector3(0, -0.1, 0), yaw, Chapel.KIT)
-	hill.set_meta("no_auto_collide", true)
-	for mi: MeshInstance3D in hill.find_children("*", "MeshInstance3D", true, false):
-		var solid := StaticBody3D.new()
-		solid.name = "Mine hill rock"
-		var cs := CollisionShape3D.new()
-		cs.shape = mi.mesh.create_trimesh_shape()
-		solid.add_child(cs)
-		mi.add_child(solid)
+	solid_as_seen(hill, "Mine hill rock")
 	p = at.call(-2.0, 13.0)
 	kit(s, "headframe", p.x, p.y, yaw + 0.2).name = "Headframe"
 	p = at.call(6.0, 20.0)

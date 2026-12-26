@@ -50,7 +50,7 @@ void fragment() {
 	if mode == "death":
 		m.set_shader_parameter("tint", Vector3(0.12, 0.02, 0.015))
 		m.set_shader_parameter("darken", 0.7)
-	if open_on == "gunsmith":     # the Colt on the bench stays sharp
+	if open_on in ["gunsmith", "range"]:     # the Colt on the bench stays sharp
 		m.set_shader_parameter("amount", 0.0)
 		m.set_shader_parameter("darken", 0.12)
 	_blur.material = m
@@ -65,7 +65,7 @@ void fragment() {
 	else:
 		_build_pause()
 	modulate.a = 0.0
-	if open_on == "journal" or open_on == "gunsmith":
+	if open_on == "journal" or open_on in ["gunsmith", "range"]:
 		_content.visible = false
 		modulate.a = 1.0
 	else:
@@ -128,8 +128,10 @@ func _build_pause() -> void:
 	(_list.get_child(0) as Button).grab_focus()
 	if open_on == "journal":
 		_open_panel.call_deferred(JOURNAL_PANEL.new())
-	elif open_on == "gunsmith":
-		_open_panel.call_deferred(GUNSMITH_PANEL.new())
+	elif open_on in ["gunsmith", "range"]:
+		var bench := GUNSMITH_PANEL.new()
+		bench.lending = open_on == "range"
+		_open_panel.call_deferred(bench)
 
 
 func _build_death() -> void:
