@@ -124,6 +124,8 @@ func set_active(value: bool) -> void:
 		if wheel:
 			wheel.close(false)
 		velocity = Vector3.ZERO
+		if body and body.busy():
+			body.hide_limbs()
 		if _heartbeat and _heartbeat.playing:
 			_heartbeat.stop()
 			_heartbeat.volume_db = -40.0
@@ -245,6 +247,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, wish_dir.z * speed, accel * delta)
 
 	if is_on_floor():
+		_ground_y = global_position.y
 		if not _was_on_floor and _last_air_vy < -3.0:
 			_land_vel = clampf(_last_air_vy * 0.025, -0.35, -0.05)
 		if Input.is_key_pressed(KEY_SPACE):
@@ -254,6 +257,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.y = 0.0
 	else:
+		if velocity.y < 2.5 and _ledge_ahead(true):      # a jump that falls just short: he catches the edge
+			return
 		velocity.y -= GRAVITY * delta
 		_last_air_vy = velocity.y
 	_was_on_floor = is_on_floor()
@@ -305,14 +310,17 @@ func _ride(delta: float) -> void:
 	var spd := absf(float(mount.get("speed")))
 	var gallop := clampf((spd - 6.0) / 8.5, 0.0, 1.0)
 	var turn_vel := float(mount.get("turn_vel"))
-	var target_y := BodyMove.RIDE_EYE.y - 1.40 + absf(sin(motion_time * (7.2 + gallop * 6.5))) * (0.018 + gallop * 0.048) * clampf(spd / 2.0, 0.0, 1.0)
+	# He goes where the saddle goes, less what his back takes up.
+	var sway: Vector3 = mount.call("seat_sway", delta) * (0.62 if bool(Settings.get_value("head_bob")) else 0.25)
+	var target_y := BodyMove.RIDE_EYE.y - Horse.SADDLE.y + sway.y
 	_ride_cam_y = lerpf(_ride_cam_y, target_y, minf(1.0, delta * 14.0))
 	_ride_roll = lerpf(_ride_roll, clampf(turn_vel * 0.025, -0.045, 0.045), minf(1.0, delta * 8.0))
 	var land_dip: float = float(mount.get("land_bump"))
-	camera.position.x = sin(motion_time * 31.0) * camera_shake * 0.035
+	camera.position.x = lerpf(camera.position.x, sway.x * 0.6, minf(1.0, delta * 10.0)) + sin(motion_time * 31.0) * camera_shake * 0.035
 	camera.position.y = _ride_cam_y - land_dip + cos(motion_time * 37.0) * camera_shake * 0.045
 	camera.rotation.z = _ride_roll + sin(motion_time * 29.0) * camera_shake * 0.10
-	hero.move_speed = minf(spd, WALK_SPEED)
+	hero.move_speed = minf(spd, WALK_SPEED) * 0.4
+	hero.ride_sway = Vector3(sway.x, sway.y, 0.0) * 0.55
 	hero.sprinting = false
 	hero.grounded = true
 	hero.want_ads = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -325,7 +333,9 @@ func _ride(delta: float) -> void:
 
 ## Something to climb straight in front of him, knee to chest high, with room to stand on it or just
 ## past it: up he goes. True if he has started.
-func _ledge_ahead() -> bool:
+var _ground_y := 0.0          # where he last stood: no climbing the side of a house jump by jump
+
+func _ledge_ahead(air := false) -> bool:
 	var ahead := -global_basis.z
 	if Input.get_vector("move_left", "move_right", "move_forward", "move_back").y > -0.3 or dash_timer > 0.0:
 		return false
@@ -333,17 +343,18 @@ func _ledge_ahead() -> bool:
 	var feet := global_position
 	var ex := [get_rid()]
 	var ray := func(a: Vector3, b: Vector3) -> Dictionary:
-		var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+		var q := PhysicsRayQueryParameters3D.create(a, b, 3)      # 2: the rails that keep him in a level
 		q.exclude = ex
 		return space.intersect_ray(q)
-	var face: Dictionary = ray.call(feet + Vector3(0, 0.52, 0), feet + Vector3(0, 0.52, 0) + ahead * 0.95)
+	var knee := Vector3(0, 0.18 if air else 0.52, 0)
+	var face: Dictionary = ray.call(feet + knee, feet + knee + ahead * (0.62 if air else 0.95))
 	if face.is_empty() or absf(face.normal.y) > 0.4 or face.normal.dot(ahead) > -0.55:
 		return false
 	if (face.collider as Node).has_meta("no_climb") or not (face.collider is StaticBody3D):
 		return false
 	var past: Vector3 = face.position + ahead * 0.10
-	var lip: Dictionary = ray.call(Vector3(past.x, feet.y + 1.55, past.z), Vector3(past.x, feet.y + 0.40, past.z))
-	if lip.is_empty() or lip.normal.y < 0.7:
+	var lip: Dictionary = ray.call(Vector3(past.x, feet.y + 1.55, past.z), Vector3(past.x, feet.y + (0.15 if air else 0.40), past.z))
+	if lip.is_empty() or lip.normal.y < 0.7 or lip.position.y - _ground_y > 1.80 or (lip.collider as Node).has_meta("no_climb"):
 		return false
 	var room := PhysicsShapeQueryParameters3D.new()
 	var cap := CapsuleShape3D.new()
@@ -351,11 +362,11 @@ func _ledge_ahead() -> bool:
 	cap.height = 1.6
 	room.shape = cap
 	room.exclude = ex
-	room.collision_mask = 1
+	room.collision_mask = 3
 	for d: float in [1.05, 0.52]:          # over it if it is thin, else onto it
 		var at: Vector3 = face.position + ahead * d
 		var land: Dictionary = ray.call(Vector3(at.x, lip.position.y + 0.5, at.z), Vector3(at.x, feet.y - 0.6, at.z))
-		if land.is_empty() or land.normal.y < 0.7 or absf(land.position.y - feet.y) > 1.25:
+		if land.is_empty() or land.normal.y < 0.7 or land.position.y - _ground_y > 1.80 or land.position.y - feet.y > 1.60 or feet.y - land.position.y > 1.25 or (land.collider as Node).has_meta("no_climb"):
 			continue
 		room.transform = Transform3D(Basis(), land.position + Vector3(0, 0.95, 0))
 		if not space.intersect_shape(room, 1).is_empty():
@@ -369,6 +380,7 @@ func _ledge_ahead() -> bool:
 
 
 func reset_view() -> void:
+	body.cancel()
 	rotation = Vector3.ZERO
 	camera.rotation = Vector3.ZERO
 	camera.position.y = 1.62
@@ -765,6 +777,7 @@ func take_damage(amount: int) -> void:
 	if amount < 900:      # a fall under the wheels is a fall under the wheels
 		amount = maxi(1, roundi(amount * Settings.by_difficulty(Settings.DAMAGE_TAKEN)))
 	hurt_cooldown = 0.65
+	body.knock_loose()
 	if drink_left > 0.0:
 		hero.knock_bottle()
 		(sfx_players["drink"] as AudioStreamPlayer).stop()
@@ -809,6 +822,7 @@ func _dash() -> void:
 	_play_sfx("dash", 0.96, 1.04)
 
 func revive() -> void:
+	body.cancel()
 	health = MAX_HEALTH
 	stamina = MAX_STAMINA
 	_exhausted = false

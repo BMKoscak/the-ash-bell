@@ -736,9 +736,13 @@ func _answer() -> void:
 
 func _depart() -> void:
 	stage = "aboard"
-	_shut_the_gate()
 	var p: Node3D = main.player
-	p.global_position = Vector3(0.2, 0.05, 65.0)
+	# Left hand to the hood post, right boot on the plank, and up.
+	p.body.board(Vector3(1.12, 1.12, 65.42), Vector3(1.42, 0.02, 65.02), Vector3(0.1, 0.05, 65.0))
+	await get_tree().create_timer(1.5, false).timeout
+	if p.global_position.x > 0.9:         # broken off half way: he is aboard all the same
+		p.global_position = Vector3(0.1, 0.05, 65.0)
+	_shut_the_gate()
 	main.play_sfx_at(_sfx("train_whistle"), NumberNine.STACK, -1.0, 1.0, 40.0)
 	await get_tree().create_timer(1.2, false).timeout
 	if not is_instance_valid(train):

@@ -12,6 +12,9 @@ class Chain:
 	var target: Node3D
 	var pole: Node3D
 	var weight := 1.0
+	var miss := 0.0        # how far the hand ended from what it was sent to
+	var slid := 0.0        # how far the shoulder went, in the skeleton's units
+	var slide := false      # his shoulder goes after a hold the arm alone is short of
 
 var chains: Array[Chain] = []
 ## bone index -> Quaternion added to that bone's local rotation (trigger squeeze, thumb on hammer)
@@ -99,6 +102,14 @@ func _solve(sk: Skeleton3D, inv: Transform3D, c: Chain) -> void:
 	var a := pu.distance_to(gl.origin)
 	var b := gl.origin.distance_to(gh.origin)
 	var to_t := t.origin - pu
+	c.slid = 0.0
+	if c.slide and to_t.length() > (a + b) * 0.97:
+		c.slid = minf(to_t.length() - (a + b) * 0.97, (a + b) * 0.9)
+		pu += to_t.normalized() * c.slid
+		gu.origin = pu
+		gl.origin = pu + (gl.origin - sk.get_bone_global_pose(c.upper).origin)
+		gh.origin = pu + (gh.origin - sk.get_bone_global_pose(c.upper).origin)
+		to_t = t.origin - pu
 	var d := clampf(to_t.length(), absf(a - b) + 0.0001, (a + b) * 0.9995)
 	var dir := to_t.normalized()
 	var cos_a := clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0)
@@ -110,6 +121,7 @@ func _solve(sk: Skeleton3D, inv: Transform3D, c: Chain) -> void:
 	bend = bend.normalized()
 	var elbow := pu + dir * (a * cos_a) + bend * (a * sin_a)
 	var hand_p := pu + dir * d
+	c.miss = hand_p.distance_to(t.origin) * sk.global_basis.get_scale().x
 
 	var from_u := (gl.origin - pu).normalized()
 	var to_u := (elbow - pu).normalized()

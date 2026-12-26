@@ -68,6 +68,9 @@ func _process(delta: float) -> void:
 		if d.length() > 0.004:
 			target = d.limit_length(0.035)
 		_last_basis = b
+	var who := _camera.get_parent() if is_instance_valid(_camera) else null
+	if who and who.get("body") and who.body.kind != "":
+		target *= 0.3          # his own hands and feet are the thing to see
 	_blur = _blur.lerp(target, clampf(delta * 18.0, 0.0, 1.0))
 	mat.set_shader_parameter("blur_dir", _blur)
 	_hurt = maxf(0.0, _hurt - delta * 1.4)

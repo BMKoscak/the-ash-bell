@@ -81,7 +81,7 @@ static func build_rider(under: Node) -> Node3D:
 	under.add_child(root)
 	root.rotation.y = 0.0
 	var h := Horse.MODEL.instantiate() as Node3D
-	h.scale = Vector3.ONE * Horse.SCALE
+	h.scale = Vector3.ONE * 0.12        # what RiderPose is measured for
 	root.add_child(h)
 	for ap in h.find_children("*", "AnimationPlayer", true, false):
 		for a in ap.get_animation_list():

@@ -7,13 +7,13 @@ extends CharacterBody3D
 const MODEL := preload("res://assets/models/sk/horse/horse.glb")
 const NEIGH_SFX := preload("res://audio/sfx/horse_neigh.wav")
 const SNORT_SFX := preload("res://audio/sfx/horse_snort.wav")
-const SCALE := 0.12
+const SCALE := 0.100            # sixteen hands at the withers
 const WALK := 3.4
 const TROT := 7.2
 const GALLOP := 14.5
 const TURN_SLOW := 2.6          # rad/s at standstill/walk
 const TURN_FAST := 1.55         # rad/s at gallop
-const SADDLE := Vector3(0.0, 1.40, 0.14)   # where Eli's feet sit, local
+const SADDLE := Vector3(0.0, 1.23, -0.10)   # where Eli's node rides, local
 const MOUNT_RANGE := 2.8
 const ONE_SHOT_ANIMS := ["Skeleton|Jump", "Skeleton|Jump_Run", "Skeleton|Jump_Land", "Skeleton|Run_Stop"]
 
@@ -45,6 +45,7 @@ var _braking := false
 var _pitch := 0.0
 var _roll := 0.0
 var _dust: GPUParticles3D
+var gaze: HorseGaze
 
 
 func _ready() -> void:
@@ -73,6 +74,7 @@ func _ready() -> void:
 		if String(a).contains("Jump"):
 			_hold_in_place(_anim.get_animation(a))
 	_play("Skeleton|1 Ilde")
+	_anim.seek(0.5, true)      # the pose the saddle was measured in
 	_steps = AudioStreamPlayer3D.new()
 	_steps.bus = "SFX"
 	_steps.unit_size = 8.0
@@ -89,6 +91,11 @@ func _ready() -> void:
 	add_child(_voice)
 	_build_dust()
 	_build_reins()
+	_find_tack()
+	gaze = HorseGaze.new()
+	gaze.name = "Gaze"
+	_rein_sk.add_child(gaze)
+	gaze.setup(self)
 
 
 ## The jump clips carry the whole body up and forward by themselves. The physics already does that, and
@@ -118,7 +125,57 @@ var _reins: ImmediateMesh
 var _rein_sk: Skeleton3D
 var _rein_head := -1
 var _rein_mat: StandardMaterial3D
-const REIN_HORN := Vector3(0.0, 1.98, -0.16)
+
+## The parts of the saddle a man takes hold of. Each rides on the bone that carries it, so a hand on the
+## horn or a boot in the stirrup stays there whatever the horse does. Measured standing, facing -Z.
+const TACK := {
+	"horn": ["BN_Spine_02", Vector3(0.0, 1.765, -0.375)],
+	"swell": ["BN_Spine_02", Vector3(0.0, 1.690, -0.300)],
+	"cantle": ["BN_Spine_01", Vector3(0.0, 1.640, 0.045)],
+	"seat": ["BN_Spine_01", Vector3(0.0, 1.574, -0.113)],
+	"neck": ["BN_Neck_01", Vector3(0.0, 1.66, -0.80)],
+}
+const TREAD := Vector3(0.0, -51.7, 0.2)      # from the stirrup bone down to the iron, in its own units
+var _tack := {}                  # name -> [bone, place in that bone's space]
+var _stirrup := {}               # side -> bone
+var _bit := -1
+
+func _bone(prefix: String) -> int:
+	for i in _rein_sk.get_bone_count():
+		if _rein_sk.get_bone_name(i).begins_with(prefix):
+			return i
+	return -1
+
+
+func _find_tack() -> void:
+	var inv := (_model.transform * _model.global_transform.affine_inverse() * _rein_sk.global_transform).affine_inverse()
+	for id in TACK:
+		var b := _bone(TACK[id][0])
+		_tack[id] = [b, _rein_sk.get_bone_global_pose(b).affine_inverse() * (inv * (TACK[id][1] as Vector3))]
+	_stirrup = {-1.0: _bone("BN_L_Stirrup"), 1.0: _bone("BN_R_Stirrup")}
+	_bit = _bone("BN_Head_01")
+
+
+## Where a part of the saddle is this moment, in the world.
+func tack(id: String) -> Vector3:
+	var t: Array = _tack[id]
+	return _rein_sk.global_transform * (_rein_sk.get_bone_global_pose(t[0]) * (t[1] as Vector3))
+
+
+## The middle of the stirrup iron, -1 left, 1 right.
+func stirrup(side: float) -> Vector3:
+	return _rein_sk.global_transform * (_rein_sk.get_bone_global_pose(_stirrup[side]) * TREAD)
+
+
+var _sway_mean := Vector3.INF
+
+## How far the gait has the saddle off its usual place just now: what a rider's back feels.
+func seat_sway(delta: float) -> Vector3:
+	var p := global_transform.affine_inverse() * tack("seat")
+	if not _sway_mean.is_finite():
+		_sway_mean = p
+	_sway_mean = _sway_mean.lerp(p, minf(1.0, delta * 1.6))
+	return (p - _sway_mean).limit_length(0.14)
 
 func _build_reins() -> void:
 	_rein_sk = _model.find_children("*", "Skeleton3D", true, false)[0]
@@ -143,17 +200,20 @@ func _process(_delta: float) -> void:
 	_reins.clear_surfaces()
 	if rider == null:
 		return
-	var head := global_transform.affine_inverse() * (_rein_sk.global_transform * _rein_sk.get_bone_global_pose(_rein_head))
-	var poll := head.origin
-	var horn := rein_hand if rein_hand.is_finite() else _model.transform.basis.orthonormalized() * Basis(Vector3.UP, PI) * REIN_HORN
-	for side in [-1.0, 1.0]:
-		var bit: Vector3 = poll + Vector3(0.11 * side, -0.42, -0.42)
+	var inv := global_transform.affine_inverse() * _rein_sk.global_transform
+	var poll := inv * _rein_sk.get_bone_global_pose(_rein_head).origin
+	var nose := inv * _rein_sk.get_bone_global_pose(_bit).origin
+	var across := (nose - poll).cross(Vector3.UP).normalized()
+	var mouth := nose.lerp(poll, 0.22) + Vector3(0, -0.05, 0)
+	var horn := rein_hand if rein_hand.is_finite() else global_transform.affine_inverse() * tack("horn")
+	for side: float in [-1.0, 1.0]:
+		var bit := mouth + across * 0.062 * side
 		_reins.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _rein_mat)
 		for i in 15:
 			var t := i / 14.0
 			var p := bit.lerp(horn, t)
-			p.x += side * 0.13 * sin(PI * t)
-			p.y -= 0.20 * sin(PI * t) + 0.012 * sin(PI * t) * sin(Time.get_ticks_msec() * 0.012 + side)
+			p.x += side * 0.15 * sin(PI * minf(t * 1.15, 1.0))     # round either side of his neck
+			p.y -= 0.11 * sin(PI * t) + 0.012 * sin(PI * t) * sin(Time.get_ticks_msec() * 0.012 + side)
 			_reins.surface_set_normal(Vector3(side, 0.3, 0).normalized())
 			_reins.surface_add_vertex(p + Vector3(0, 0.011, 0))
 			_reins.surface_set_normal(Vector3(side, 0.3, 0).normalized())
@@ -229,12 +289,42 @@ func whistle(to: Vector3) -> void:
 
 
 func can_mount(p: Vector3) -> bool:
-	return rider == null and not _held and global_position.distance_to(p) < MOUNT_RANGE + 0.6
+	if rider != null or _held or absf(speed) > 1.2 or absf(p.y - global_position.y) > 1.5:
+		return false
+	var at := global_transform.affine_inverse() * p
+	return absf(at.x) < 1.9 and absf(at.z) < 2.1
+
+
+## True if he is looking at the neck or the head rather than the saddle.
+func neck_in_view(eye: Vector3, ahead: Vector3) -> bool:
+	var neck := tack("neck")
+	if neck.distance_to(eye) > 1.75:
+		return false
+	return ahead.dot((neck - eye).normalized()) > maxf(0.80, ahead.dot((tack("seat") - eye).normalized()) + 0.02)
+
+
+## A hand on his neck: he turns to see who it is and blows.
+func patted(by: Vector3) -> void:
+	# He leans into the hand first; only when it is gone does he bring his head round.
+	gaze.look(by + Vector3(0, 1.35, 0), 1.5, 0.22)
+	get_tree().create_timer(1.5, false).timeout.connect(func() -> void:
+		if rider == null:
+			gaze.look(by + Vector3(0, 1.35, 0), 2.4))
+	_idle_t = 0.0
+	get_tree().create_timer(0.55, false).timeout.connect(func() -> void:
+		if rider == null:
+			_voice.stream = SNORT_SFX
+			_voice.pitch_scale = randf_range(0.88, 0.98)
+			_voice.volume_db = -7.0
+			_voice.play())
+	_snort_t = 9.0
 
 
 ## Holds still while somebody climbs on or off.
 func stand_for(p: Node3D) -> void:
 	_held = p != null
+	if p:         # an ear and an eye for whoever is at his side
+		gaze.look(p.global_position + Vector3(0, 1.4, 0), 0.7, 0.30)
 	_called = false
 	target_speed = 0.0
 	speed = 0.0
@@ -249,7 +339,7 @@ func mount(p: Node3D) -> void:
 	_called = false
 	turn_vel = 0.0
 	last_turn_delta = 0.0
-	_neigh()
+	_sway_mean = Vector3.INF
 
 
 func dismount() -> Vector3:
@@ -257,25 +347,44 @@ func dismount() -> Vector3:
 	target_speed = 0.0
 	turn_vel = 0.0
 	last_turn_delta = 0.0
-	return step_off(1.0)
+	rein_hand = Vector3.INF
+	return global_position
 
 
-## Where a man getting down on that side ends: open ground beside him, the other side if this is blocked.
+## Where a man getting down on that side ends: open, level ground beside him, else the other side, else
+## behind. Vector3.INF if he is wedged in so tight there is nowhere.
 func step_off(side := -1.0) -> Vector3:
 	var space := get_world_3d().direct_space_state
-	var best := global_position + global_basis.x * side * 1.15
-	for s: float in [side, -side]:
-		var spot := global_position + global_basis.x * s * 1.15
-		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.0, 0), spot + global_basis.x * s * 0.35 + Vector3(0, 1.0, 0), 1)
-		q.exclude = [get_rid()]
-		if space.intersect_ray(q).is_empty():
-			best = spot
-			break
-	var q2 := PhysicsRayQueryParameters3D.create(best + Vector3(0, 1.0, 0), best - Vector3(0, 1.4, 0), 1)
-	q2.exclude = [get_rid()]
-	var hit := space.intersect_ray(q2)
-	var y: float = hit.position.y if not hit.is_empty() else (Frontier.height(best.x, best.z) if Frontier.enabled else global_position.y)
-	return Vector3(best.x, y + 0.02, best.z)
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.36
+	cap.height = 1.70
+	var room := PhysicsShapeQueryParameters3D.new()
+	room.shape = cap
+	room.collision_mask = 3
+	room.exclude = [get_rid()]
+	var from := global_position + Vector3(0, 1.45, 0)
+	for off: Vector3 in [Vector3(side * 1.12, 0, 0.0), Vector3(side * 1.12, 0, 0.55), Vector3(-side * 1.12, 0, 0.0), Vector3(-side * 1.12, 0, 0.55), Vector3(side * 1.12, 0, -0.6), Vector3(-side * 1.12, 0, -0.6), Vector3(0, 0, 1.95)]:
+		var spot := global_transform * off
+		var y := global_position.y
+		var down := PhysicsRayQueryParameters3D.create(Vector3(spot.x, y + 1.3, spot.z), Vector3(spot.x, y - 1.5, spot.z), 1)
+		down.exclude = [get_rid()]
+		var hit := space.intersect_ray(down)
+		var land: float = Frontier.height(spot.x, spot.z) if Frontier.enabled else -INF
+		if not hit.is_empty():
+			if hit.normal.y < 0.6:
+				continue
+			land = maxf(land, hit.position.y)
+		if absf(land - y) > 1.0:
+			continue
+		var across := PhysicsRayQueryParameters3D.create(from, Vector3(spot.x, maxf(land, y) + 1.2, spot.z), 3)
+		across.exclude = [get_rid()]
+		if not space.intersect_ray(across).is_empty():
+			continue
+		room.transform = Transform3D(Basis(), Vector3(spot.x, land + 1.0, spot.z))
+		if not space.intersect_shape(room, 1).is_empty():
+			continue
+		return Vector3(spot.x, land + 0.02, spot.z)
+	return Vector3.INF
 
 
 func saddle_position() -> Vector3:
@@ -378,8 +487,10 @@ func _physics_process(delta: float) -> void:
 		floor_snap_length = 0.35
 	else:
 		velocity.y -= 20.0 * delta
-	move_and_slide()
-	_find_ground()
+	# Left standing he stands: nothing bumping into him shifts him off his feet.
+	if rider != null or _called or absf(speed) > 0.02 or not grounded_now:
+		move_and_slide()
+		_find_ground()
 	var on_floor_after := _grounded
 	# Rough ground at a gallop lifts it for a tick or two; only a real drop is a landing.
 	if on_floor_after and not _was_on_floor and _air_t > 0.28:

@@ -179,14 +179,14 @@ func _furnish(coat: bool) -> void:
 			var yaw := rng.randf_range(-0.03, 0.03)
 			if not alive and (k + int(s)) % 3 == 1:       # a hundred years of nobody straightening them
 				yaw = rng.randf_range(-0.5, 0.5)
-			var p := _put("pew", at, yaw)
+			var p := _put("pew", at, yaw + PI)      # backs to the door
 			if not alive and k == 2 and s > 0.0:
 				p.rotation = Vector3(-1.45, 0.2, 0)
 				p.position += Vector3(0, 0.26, 0.2)
 			_solid(Vector3(2.4, 0.95, 0.6), at, yaw)
 	for k in 2:
 		for s in [-1.0, 1.0]:
-			_put("pew", Vector3(s * 2.95, FLOOR, -9.4 - k * 1.25), 0.0).scale.x = 0.82
+			_put("pew", Vector3(s * 2.95, FLOOR, -9.4 - k * 1.25), PI).scale.x = 0.82
 			_solid(Vector3(2.0, 0.95, 0.6), Vector3(s * 2.95, FLOOR, -9.4 - k * 1.25))
 	_put("altar", Vector3(0, CHANCEL, -14.75))
 	_solid(Vector3(2.4, 1.05, 0.9), Vector3(0, CHANCEL, -14.75))

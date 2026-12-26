@@ -201,6 +201,9 @@ func _ready() -> void:
 	if not Game.epilogue:
 		lootables.setup(self)
 		habits.setup(self)
+	climbs = Climbs.new()
+	add_child(climbs)
+	climbs.setup(self)
 	var added := AutoCollide.apply(level_root, OS.has_environment("ASHBELL_LOG_COLLIDE"))
 	print("AutoCollide: %d prop boxes" % added)
 	Nav.bake(level_root)
@@ -1678,7 +1681,7 @@ func _update_checkpoint(delta: float) -> void:
 		return
 	_cp_t = 0.5
 	var st := Checkpoint.stage(self)
-	if st == _cp_stage or st in ["", "-"] or player.health <= 0 or player.mount != null or not player.is_on_floor():
+	if st == _cp_stage or st in ["", "-"] or player.health <= 0 or player.mount != null or player.body.busy() or not player.is_on_floor():
 		return
 	_cp_stage = st
 	Game.checkpoint = Checkpoint.snapshot(self, st)
@@ -1718,10 +1721,12 @@ func _reveal_boss() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if discovery and event.is_action_pressed("journal") and pause_menu == null:
 		_toggle_pause("journal")
-	elif horse and event.is_action_pressed("whistle") and game_started and not _reveal_running and player.mount == null:
-		horse.whistle(player.global_position)
+	elif horse and event.is_action_pressed("whistle") and game_started and not _reveal_running and player.mount == null and not player.body.hands_full():
+		player.hero.reach(player.camera.global_position, "whistle")
 		hud.show_message("Eli whistles for his horse.", 2.0)
-		play_sfx_at(load("res://audio/sfx/whistle.wav"), player.global_position + Vector3(0, 1.6, 0), -3.0, randf_range(0.97, 1.03), 20.0)
+		get_tree().create_timer(0.26, false).timeout.connect(func() -> void:
+			horse.whistle(player.global_position)
+			play_sfx_at(load("res://audio/sfx/whistle.wav"), player.global_position + Vector3(0, 1.6, 0), -3.0, randf_range(0.97, 1.03), 20.0))
 
 
 var _hud_was := true
@@ -1925,7 +1930,7 @@ func _use_hand() -> void:
 	var words: String = hud.prompt_words()
 	if words == "":
 		return
-	for w in ["talk", "speak", "hear ", "stand with", "mount", "descend", "silence", "lay the colt", "listen", "sit "]:
+	for w in ["talk", "speak", "hear ", "stand with", "mount", "pat his", "descend", "silence", "lay the colt", "listen", "sit ", "climb", "lean on"]:
 		if words.contains(w):
 			return
 	var kind := "take"
@@ -2094,6 +2099,7 @@ var touch := Touch.new()
 var lootables := Lootables.new()
 var doors := Doors.new()
 var habits := Habits.new()
+var climbs: Climbs           # ladders, and the places to sit
 
 ## Shows the nearest find's prompt when nothing more urgent has one, and takes it on E.
 ## The felt mat on the bench in Wren's shop.
@@ -2128,9 +2134,13 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 				_get_down()
 	elif prompt == "" and horse and horse.can_mount(player.global_position):
 		key = "E"
-		prompt = "Mount up"
+		var pat: bool = horse.neck_in_view(player.camera.global_position, -player.camera.global_basis.z)
+		prompt = "Pat his neck" if pat else "Mount up"
 		if Input.is_action_just_pressed("interact"):
-			_mount_up()
+			if pat:
+				_pat_horse()
+			else:
+				_mount_up()
 	elif prompt == "" and touch.prompt()[1] != "":
 		key = "E"
 		prompt = touch.prompt()[1]
@@ -2178,6 +2188,11 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 				prompt = "Try the piano"
 				if Input.is_action_just_pressed("interact"):
 					r.play_piano()
+	if prompt == "" and player.mount == null and climbs.seats.prompt()[1] != "":
+		key = "E"
+		prompt = climbs.seats.prompt()[1]
+		if Input.is_action_just_pressed("interact"):
+			climbs.seats.interact()
 	hud.set_prompt(key, prompt)
 
 
@@ -2191,9 +2206,26 @@ func _mount_up() -> void:
 		_saddlebag())
 
 
+func _pat_horse() -> void:
+	var eye: Vector3 = player.camera.global_position
+	var neck: Vector3 = horse.tack("neck")
+	var out: Vector3 = eye - neck
+	out.y = 0.0
+	player.hero.reach(neck + out.normalized() * 0.13, "pat")
+	get_tree().create_timer(0.16, false).timeout.connect(func() -> void: play_sfx_at(preload("res://audio/sfx/horse_pat.ogg"), neck, -9.0))
+	horse.patted(player.global_position)
+	if ResourceLoader.exists("res://audio/sfx/horse_pat.ogg"):
+		play_sfx_at(load("res://audio/sfx/horse_pat.ogg"), neck, -8.0, randf_range(0.96, 1.04))
+
+
 func _get_down() -> void:
+	# Down on the side he is looking to; the near side if he looks ahead.
+	var turned := wrapf(player.rotation.y - horse.rotation.y, -PI, PI)
+	var to: Vector3 = horse.step_off(1.0 if turned < -0.5 and turned > -2.6 else -1.0)
+	if not to.is_finite():
+		hud.show_message("No room to get down here.", 2.0)
+		return
 	horse.speed = 0.0
-	var to: Vector3 = horse.step_off(-1.0)
 	player.set_mount(null)
 	horse.dismount()
 	horse.stand_for(player)
@@ -2726,7 +2758,7 @@ func _open_crypt() -> void:
 
 
 func _go_under() -> void:
-	if game_won:
+	if game_won or climbs.through_crypt_gate(_go_under):
 		return
 	game_won = true
 	_end_play()
@@ -2819,7 +2851,7 @@ func _ring_bell() -> void:
 
 
 func _enter_tolland_mine() -> void:
-	if not ch1_ride_to_mine or game_won:
+	if not ch1_ride_to_mine or game_won or climbs.into_the_adit(_enter_tolland_mine):
 		return
 	ch1_ride_to_mine = false
 	_end_play()
@@ -3542,13 +3574,20 @@ func _setup_mine() -> void:
 	_set_ambience_track(MINE_AMBIENCE_PATH)
 
 func _rescue_mara() -> void:
+	if player.body.busy():
+		return
+	climbs.throw_cage_lever(_lift_mara)
+
+
+func _lift_mara() -> void:
 	_end_play()
 	game_won = true
 	Game.save_progress(3)
+	_set_ambience_track("")
+	await climbs.raise_cage(mara_actor)
+	await Game.fade_to(1.0, 1.4)
 	if is_instance_valid(mara_actor):
 		mara_actor.position = Vector3(1.0, 0.0, mine_cage_position.z + 2.5)
-	_set_ambience_track("")
-	await Game.fade_to(1.0, 1.4)
 	if Game.has_cutscene("ending"):
 		var d := _cine_start("ending")
 		_stage_ending(d)
