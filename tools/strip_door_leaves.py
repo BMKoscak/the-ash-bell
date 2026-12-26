@@ -32,6 +32,9 @@ for f in ("red_hollow_town.glb", "rooms.glb"):
                     b = keep.tobytes(); raw[off:off + len(b)] = b; a["count"] = len(keep)
                     print(f, name, nd["name"], j["materials"][pr["material"]]["name"], "took", int(gone.sum()), "of", len(tri))
     for m in j["meshes"]: m["primitives"] = [p for p in m["primitives"] if j["accessors"][p["indices"]]["count"]]
+    for a in j["accessors"]:      # nobody reads these any more, but an importer turns an empty one away
+        if a["count"] == 0:
+            a["count"] = 1; [a.pop(k, None) for k in ("bufferView", "byteOffset", "min", "max")]
     js = json.dumps(j, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4)
     body = bytes(raw[20 + n:]); out = struct.pack("<4sII", b"glTF", 2, 20 + len(js) + len(body) - 0) + struct.pack("<I4s", len(js), b"JSON") + js + body
     open(P + f, "wb").write(out)
