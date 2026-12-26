@@ -56,6 +56,7 @@ var _tower: Node3D
 func setup(m: Node) -> void:
 	super(m)
 	name = "Tales"
+	add_child(Warmer.new())
 	m.player.hero.discharged.connect(func(_s, _d) -> void: _shot = true)
 	for id in CLUES:
 		_clue_spot(id)
