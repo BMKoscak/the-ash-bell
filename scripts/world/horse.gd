@@ -92,6 +92,7 @@ func _ready() -> void:
 	_build_dust()
 	_build_reins()
 	_find_tack()
+	HorseGear.dress(_model)
 	gaze = HorseGaze.new()
 	gaze.name = "Gaze"
 	_rein_sk.add_child(gaze)
@@ -429,7 +430,7 @@ func _physics_process(delta: float) -> void:
 		var steer := Input.get_axis("move_right", "move_left") # +1 = left (CCW), -1 = right (CW)
 		var want_sprint := Input.is_action_pressed("sprint") if InputMap.has_action("sprint") else Input.is_key_pressed(KEY_SHIFT)
 		if fwd:
-			target_speed = GALLOP if want_sprint else TROT
+			target_speed = GALLOP * HorseGear.stat("ear", 1.0) if want_sprint else TROT
 		elif back:
 			if speed > 5.0:
 				_braking = true
@@ -456,7 +457,7 @@ func _physics_process(delta: float) -> void:
 			target_speed = 0.0
 			turn_vel = 0.0
 		else:
-			target_speed = TROT if to.length() > 11.0 else WALK
+			target_speed = TROT * HorseGear.stat("call", 1.0) if to.length() > 11.0 else WALK
 			var desired_yaw := atan2(-to.x, -to.z)
 			var diff := wrapf(desired_yaw - rotation.y, -PI, PI)
 			turn_vel = clampf(diff * 3.0, -TURN_SLOW, TURN_SLOW)

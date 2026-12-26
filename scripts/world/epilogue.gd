@@ -83,6 +83,7 @@ static func build_rider(under: Node) -> Node3D:
 	var h := Horse.MODEL.instantiate() as Node3D
 	h.scale = Vector3.ONE * 0.12        # what RiderPose is measured for
 	root.add_child(h)
+	HorseGear.dress(h)
 	for ap in h.find_children("*", "AnimationPlayer", true, false):
 		for a in ap.get_animation_list():
 			if "Walk" in a and not "Back" in a:

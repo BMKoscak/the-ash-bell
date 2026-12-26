@@ -237,7 +237,7 @@ func _take(p: Dictionary) -> void:
 			if is_instance_valid(f.node):
 				f.node.queue_free())
 		return
-	if f.find[0] == "tonic" and main.player.tonics >= main.player.MAX_TONICS:
+	if f.find[0] == "tonic" and main.player.tonics >= main.player.tonics_most():
 		main.hud.show_message("Eli can't carry another bottle.", 2.0)
 		return
 	p.in.erase(f)

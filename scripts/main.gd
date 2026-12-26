@@ -1754,15 +1754,15 @@ func _toggle_pause(open_on := "") -> void:
 	canvas.add_child(pause_menu)
 	_hud_was = hud.visible
 	hud.visible = false
-	if open_on in ["gunsmith", "range"]:
-		_at_bench(true)
+	if open_on in ["gunsmith", "range", "stable"]:
+		_at_bench(true, open_on == "stable")
 
 func _resume() -> void:
 	if pause_menu == null:
 		return
 	UISound.play("back", -6.0)
-	if pause_menu.open_on in ["gunsmith", "range"]:
-		_at_bench(false)
+	if pause_menu.open_on in ["gunsmith", "range", "stable"]:
+		_at_bench(false, pause_menu.open_on == "stable")
 	pause_menu.queue_free()
 	pause_menu = null
 	game_paused = false
@@ -1855,10 +1855,10 @@ var _bag_at := -999.0
 
 func _saddlebag() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
-	if player.clip_ammo + player.reserve_ammo > 9 or now - _bag_at < 150.0:
+	if player.clip_ammo + player.reserve_ammo > 9 or now - _bag_at < (150.0 if HorseGear.fitted("bags") == "none" else 90.0):
 		return
 	_bag_at = now
-	hud.show_message("%d cartridges out of the saddlebag." % player.find_cartridges(12), 3.0)
+	hud.show_message("%d cartridges out of the saddlebag." % player.find_cartridges(int(HorseGear.stat("box", 12.0))), 3.0)
 	play_sfx_at(AMMO_PICKUP_SFX, player.global_position + Vector3(0, 1.0, 0), -3.0)
 
 
@@ -2084,16 +2084,28 @@ func _build_gunsmith_bench() -> void:
 	_bench = BenchColt.new()
 	_bench.position = GUNSMITH_BENCH + Vector3(0, 0.945, 0)
 	level_root.add_child(_bench)
+	# Emmett's yard before the livery doors: the horse stood up to be looked over, and the board of prices.
+	_stall = BenchHorse.new()
+	level_root.add_child(_stall)
+	_stall.position = LIVERY_YARD
+	_stall.rotation.y = -PI * 0.5
+	touch.add(LIVERY_YARD + Vector3(4.3, 1.25, 2.6), func() -> String: return "" if player.mount else "Trade at the livery", func() -> void: _toggle_pause.call_deferred("stable"), 2.4, 0.55)
 
 
-func _at_bench(on: bool) -> void:
-	_bench.open(on)
+func _at_bench(on: bool, stable := false) -> void:
+	if stable:
+		_stall.open(on)
+		horse.visible = not on
+	else:
+		_bench.open(on)
 	player.gun_root.visible = not on
 	if not on:
 		player.camera.current = true
 
 
 var _bench: BenchColt
+var _stall: BenchHorse
+const LIVERY_YARD := Vector3(-29.5, 0.02, -27.4)
 var shooting_range: ShootingRange
 var touch := Touch.new()
 var lootables := Lootables.new()
@@ -2793,7 +2805,7 @@ func _take_ammo(index: int) -> void:
 	if ammo_cache_taken[index]:
 		return
 	play_sfx_at(AMMO_PICKUP_SFX, ammo_cache_positions[index] + Vector3(0, 1, 0), -2.0)
-	var found: int = player.find_cartridges(12)
+	var found: int = player.find_cartridges(int(HorseGear.stat("box", 12.0)))
 	_hide_ammo(index)
 	# A box of cartridges comes out of the crate; the crate stays where it stood.
 	var at: Vector3 = ammo_cache_positions[index] + Vector3(0, 0.45, 0)

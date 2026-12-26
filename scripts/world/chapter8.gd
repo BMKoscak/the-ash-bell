@@ -169,6 +169,7 @@ func _build_yard() -> void:
 	h.position = Vector3(-6.3, -0.06, 75.4)
 	h.rotation.y = 0.6
 	main.level_root.add_child(h)
+	HorseGear.dress(h)
 	var ap := ActorRig.player_of(h)
 	if ap:
 		ap.get_animation("Skeleton|2 Ilde").loop_mode = Animation.LOOP_LINEAR

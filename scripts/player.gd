@@ -312,7 +312,7 @@ func _ride(delta: float) -> void:
 	var gallop := clampf((spd - 6.0) / 8.5, 0.0, 1.0)
 	var turn_vel := float(mount.get("turn_vel"))
 	# He goes where the saddle goes, less what his back takes up.
-	var sway: Vector3 = mount.call("seat_sway", delta) * (0.62 if bool(Settings.get_value("head_bob")) else 0.25)
+	var sway: Vector3 = mount.call("seat_sway", delta) * (0.62 if bool(Settings.get_value("head_bob")) else 0.25) * HorseGear.stat("steady", 1.0)
 	var target_y := BodyMove.RIDE_EYE.y - Horse.SADDLE.y + sway.y
 	_ride_cam_y = lerpf(_ride_cam_y, target_y, minf(1.0, delta * 14.0))
 	_ride_roll = lerpf(_ride_roll, clampf(turn_vel * 0.025, -0.045, 0.045), minf(1.0, delta * 8.0))
@@ -330,6 +330,15 @@ func _ride(delta: float) -> void:
 	reloading = hero.is_reloading()
 	body.ride(mount)
 	_update_heartbeat(delta)
+	# A blanket under him and nobody shooting: he comes back a little at a time.
+	_mend += delta
+	if hurt_cooldown > 0.0:
+		_mend = -7.0
+	elif _mend > 0.8 and health > 0 and health < int(HorseGear.stat("mend", 0.0)):
+		_mend = 0.0
+		restore_health(1)
+
+var _mend := 0.0
 
 
 ## Something to climb straight in front of him, knee to chest high, with room to stand on it or just
@@ -595,10 +604,15 @@ func drink_tonic() -> void:
 	tonics_changed.emit(tonics, 1.0)
 
 
+## Three in the coat, and what the saddlebags hold.
+static func tonics_most() -> int:
+	return MAX_TONICS + int(HorseGear.stat("tonics", 0.0))
+
+
 func add_tonic(n := 1) -> bool:
-	if tonics >= MAX_TONICS:
+	if tonics >= tonics_most():
 		return false
-	tonics = mini(MAX_TONICS, tonics + n)
+	tonics = mini(tonics_most(), tonics + n)
 	tonics_changed.emit(tonics, 0.0)
 	return true
 
@@ -624,6 +638,9 @@ func _fire() -> void:
 
 func _on_discharged(spread_deg: float, damage: int) -> void:
 	var kick := (0.05 if hero.ads > 0.5 else 0.075) * ColtKit.stat("recoil")
+	if mount:
+		kick *= HorseGear.stat("kick", 1.0)
+		spread_deg *= HorseGear.stat("steady", 1.0)
 	recoil_pitch = maxf(recoil_pitch - kick, -0.24)
 	camera_shake = maxf(camera_shake, 0.05)
 	var from := camera.global_position
