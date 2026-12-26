@@ -77,7 +77,7 @@ static func shots() -> Dictionary:
 				var b := box(r, "saloon_till")
 				if b.is_empty(): b = box(r, "depot_trunk")
 				var at: Vector3 = r.m.touch.where(b.s)
-				stand(r, Vector3(at.x, b.n.global_position.y + 0.05, at.z) - b.n.global_basis.z * 0.95, at + Vector3(0, -0.1, 0)),
+				stand(r, Vector3(at.x, 0.42, at.z) + b.n.global_basis.z * 0.62 - b.n.global_basis.x * 0.12, at + Vector3(0, -0.02, 0)),
 			"ev": [[0.0, "do", tap]]},
 		"x_street": {"ch": 1, "len": 5.0, "husks": "hide", "bait": Vector3(0, 0, 6), "settle": 9.0,
 			"cam": [[0.0, "folk+2.5,1.4,1.3", "folk+0,1.3,0", 38.0], [5.0, "folk+1.9,1.45,0.7", "folk+0,1.42,0", 32.0]],
@@ -107,7 +107,7 @@ static func shots() -> Dictionary:
 				r.m._bench.look_at_slot("finish"),
 			"ev": [[0.6, "part", "finish", "case"], [1.2, "part", "finish", "nickel"], [1.8, "part", "finish", "gold"], [2.4, "part", "barrel", "octagon"], [3.0, "part", "stock", "pearl"],
 				[3.6, "part", "engraving", "bells"], [4.2, "part", "wrap", "rosary"], [4.8, "part", "charm", "star"]]},
-		"x_range": {"ch": 1, "len": 5.0, "husks": "hide", "fp": true, "bait": Vector3(29.8, 0, 9.4), "settle": 2.5, "aim_at": Vector3(34, 1.2, 9.4),
+		"x_range": {"ch": 1, "len": 5.0, "husks": "hide", "fp": true, "bait": Vector3(31.7, 0, 9.4), "settle": 2.5, "aim_at": Vector3(34, 1.2, 9.4),
 			"go": func(r):
 				dressed()
 				r.shot.aim_fn = func():
@@ -175,7 +175,7 @@ static func shots() -> Dictionary:
 				foes(r, [Vector3(0.4, 0, 3.6), Vector3(-1.1, 0, 1.0)], false),
 			"ev": [[0.0, "do", on], [0.45, "vault", Vector3(0, 0.95, 12.0), Vector3(0, 0.05, 10.4)], [1.3, "do", off], [1.7, "fire"], [2.2, "fire"]]},
 		"x_ash": {"ch": 3, "len": 4.0, "husks": "hide", "bait": Vector3(0.2, 0, 11), "settle": 2.0,
-			"cam": [[0.0, "foe+1.3,0.9,2.2", "foe+0,1.15,0", 44.0], [1.5, "foe+1.2,0.8,2.1", "foe+0,1.0,0", 44.0], [2.6, "foe+1.0,0.7,2.0", "foe+0,0.35,0", 42.0]],
+			"cam": [[0.0, "foe+1.3,0.9,-2.2", "foe+0,1.15,0", 44.0], [1.5, "foe+1.2,0.8,-2.1", "foe+0,1.0,0", 44.0], [2.6, "foe+1.0,0.7,-2.0", "foe+0,0.35,0", 42.0]],
 			"go": func(r):
 				r.foe = foes(r, [Vector3(0, 0, 3.0)], false)[0]
 				r.foe.rotation.y = PI,

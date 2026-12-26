@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the online installer: ../ashbell_build/TheAshBell-<version>-Setup.exe (a few MB) and the game data it
 # downloads: ../ashbell_build/online/TheAshBell-<version>-data-N.bin, which go on the GitHub release v<version>.
-#   bash tools/installer/custom/build.sh 3.0.0           (add "keep" to reuse data that is already packed)
+#   bash tools/installer/custom/build.sh 3.1.0           (add "keep" to reuse data that is already packed)
 # Needs .NET Framework 4 csc.exe, Python 3 with Pillow, ffmpeg.
 set -euo pipefail
 VER="${1:?version}"
