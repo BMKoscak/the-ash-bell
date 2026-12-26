@@ -2088,9 +2088,6 @@ func _process(_delta: float) -> void:
 				_rescue_mara()
 	elif cache_near >= 0 and Input.is_action_just_pressed("interact"):
 		_take_ammo(cache_near)
-	elif not marshal.dead and boss_visible and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
-		key = "Q"
-		prompt = "Pistol-whip his swing aside"
 	_discovery_prompt(key, prompt)
 
 ## The Colt under the lamp on Wren's bench, and the camera that leans over it while she works.
@@ -2219,6 +2216,9 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 		prompt = climbs.seats.prompt()[1]
 		if Input.is_action_just_pressed("interact"):
 			climbs.seats.interact()
+	if prompt == "" and marshal and is_instance_valid(marshal) and not marshal.dead and bool(marshal.get("active")) and player.mount == null and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
+		key = "Q"      # last, or it would hide a ladder or a door from him with the boss at his back
+		prompt = "Pistol-whip his swing aside"
 	hud.set_prompt(key, prompt)
 
 
@@ -2364,9 +2364,6 @@ func _chapter3_prompt() -> void:
 		prompt = "Take ammunition"
 		if Input.is_action_just_pressed("interact"):
 			_take_ammo(cache_near)
-	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
-		key = "Q"
-		prompt = "Pistol-whip his swing aside"
 	_discovery_prompt(key, prompt)
 
 
@@ -2442,9 +2439,6 @@ func _chapter4_prompt() -> void:
 		prompt = "Take ammunition"
 		if Input.is_action_just_pressed("interact"):
 			_take_ammo(cache_near)
-	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
-		key = "Q"
-		prompt = "Pistol-whip his swing aside"
 	_discovery_prompt(key, prompt)
 
 
@@ -2573,9 +2567,6 @@ func _chapter5_prompt() -> void:
 		prompt = "Take ammunition"
 		if Input.is_action_just_pressed("interact"):
 			_take_ammo(cache_near)
-	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
-		key = "Q"
-		prompt = "Pistol-whip his swing aside"
 	_discovery_prompt(key, prompt)
 
 
@@ -4026,9 +4017,6 @@ func _chapter6_prompt() -> void:
 		prompt = "Take ammunition"
 		if Input.is_action_just_pressed("interact"):
 			_take_ammo(cache_near)
-	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
-		key = "Q"
-		prompt = "Pistol-whip his swing aside"
 	_discovery_prompt(key, prompt)
 
 
@@ -4210,9 +4198,6 @@ func _chapter7_prompt() -> void:
 		prompt = "Take ammunition"
 		if Input.is_action_just_pressed("interact"):
 			_take_ammo(cache_near)
-	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
-		key = "Q"
-		prompt = "Pistol-whip his swing aside"
 	_discovery_prompt(key, prompt)
 
 
@@ -4278,7 +4263,4 @@ func _late_prompt() -> void:
 		prompt = "Take ammunition"
 		if Input.is_action_just_pressed("interact"):
 			_take_ammo(cache_near)
-	elif not marshal.dead and bool(marshal.get("active")) and player.global_position.distance_to(marshal.global_position) < 4.2 and Settings.get_value("show_hints"):
-		key = "Q"
-		prompt = "Pistol-whip his swing aside"
 	_discovery_prompt(key, prompt)

@@ -49,17 +49,27 @@ static func apply(root: Node3D, log_it := false) -> int:
 						root.add_child(body)
 						bodies[key] = body
 					var cs := CollisionShape3D.new()
-					var sh := BoxShape3D.new()
-					sh.size = Vector3(maxf(size.x, 0.08), maxf(size.y, 0.08), maxf(size.z, 0.08))
-					cs.shape = sh
 					var basis := xf.basis.orthonormalized()
+					if mi.has_meta("true_shape"):
+						# A cliff face leans and bellies: a box round it would stand metres out in front of the stone.
+						var faces := mi.mesh.get_faces()
+						var to_box := Transform3D(basis, cpos).affine_inverse() * xf
+						for i in faces.size():
+							faces[i] = to_box * faces[i]
+						var stone := ConcavePolygonShape3D.new()
+						stone.set_faces(faces)
+						cs.shape = stone
+					else:
+						var sh := BoxShape3D.new()
+						sh.size = Vector3(maxf(size.x, 0.08), maxf(size.y, 0.08), maxf(size.z, 0.08))
+						cs.shape = sh
 					body.add_child(cs)
 					cs.global_transform = Transform3D(basis, cpos)
 					cs.set_meta("stands_for", mi)
 					_tie(cs, mi)
 					added += 1
 					if log_it:
-						print("COLLIDE ", mi.get_path(), " ", sh.size)
+						print("COLLIDE ", mi.get_path(), " ", size)
 		for child in cur.get_children():
 			stack.push_back(child)
 	return added

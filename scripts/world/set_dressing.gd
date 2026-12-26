@@ -312,6 +312,7 @@ static func dress_mine(root: Node3D, seed_value: int = 1892) -> void:
 				_darken(c, tint)
 				for mi in c.find_children("*", "MeshInstance3D", true, false):
 					(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					mi.set_meta("true_shape", true)
 			z -= rng.randf_range(6.0, 9.0)
 	for i in 72:
 		rng.randf()      # the old roof slabs drew from here; the log roof hides them now, and the rubble stays put
