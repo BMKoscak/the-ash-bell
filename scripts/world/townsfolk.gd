@@ -199,7 +199,7 @@ func _talk(who: String) -> void:
 	main.hud.show_line("%s: %s" % [NAMES[who], says[i]], secs + 0.5)
 	if f.rest != "p_sit":
 		ActorRig.player_of(f.body).play("p_talk", 0.35)
-	get_tree().create_timer(secs).timeout.connect(func() -> void:
+	get_tree().create_timer(secs, false).timeout.connect(func() -> void:
 		if is_instance_valid(self) and is_instance_valid(f.node):
 			ActorRig.player_of(f.body).play(f.rest, 0.5)
 			_speaker = "")

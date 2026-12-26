@@ -13,7 +13,6 @@ var clock := 0.0
 ## `_foes = [self]` holds a fight open until the next wave is really out: this node is never dead.
 var dead := false
 var _foes: Array = []
-var _voice: AudioStreamPlayer
 var _said := {}
 var _env: Environment
 var _q := 2
@@ -70,25 +69,9 @@ func say(id: String, delay := 0.0, once := true) -> float:
 		return 0.0
 	_said[id] = true
 	var secs := length(id)
-	_speak(id, delay, secs)
-	return delay + secs
-
-
-func _speak(id: String, delay: float, secs: float) -> void:
-	if delay > 0.0:
-		await get_tree().create_timer(delay, false).timeout
-	if not is_instance_valid(main) or not main.game_started:
-		return
-	if _voice == null:
-		_voice = AudioStreamPlayer.new()
-		_voice.bus = "Voice"
-		add_child(_voice)
-	var path := "res://audio/vo/%s.ogg" % id
-	if ResourceLoader.exists(path):
-		_voice.stream = load(path)
-		_voice.play()
 	var l := line(id)
-	main.hud.show_message("%s: %s" % [l.get("who", ""), l.get("text", "")], secs + 0.5)
+	main.speech.say(id, "%s: %s" % [l.get("who", ""), l.get("text", "")], delay)
+	return delay + secs
 
 
 ## Several lines one after another; returns the whole length.

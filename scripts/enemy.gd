@@ -659,7 +659,7 @@ func rise_up() -> float:
 	scripted = true
 	_play_anim("rise", 1.0, true)
 	var len := anim.get_animation(anim_names["rise"]).length
-	get_tree().create_timer(len).timeout.connect(func() -> void:
+	get_tree().create_timer(len, false).timeout.connect(func() -> void:
 		scripted = false
 		_anim_now = "")
 	return len
@@ -772,7 +772,7 @@ func _flash_hurt() -> void:
 	for mesh in character_meshes:
 		if is_instance_valid(mesh):
 			mesh.material_overlay = hurt_overlay
-	get_tree().create_timer(0.13).timeout.connect(func():
+	get_tree().create_timer(0.13, false).timeout.connect(func():
 		if flash_id != _hurt_flash_id:
 			return
 		for mesh in character_meshes:

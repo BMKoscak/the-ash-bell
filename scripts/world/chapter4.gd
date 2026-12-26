@@ -35,7 +35,6 @@ var _wave: Array = []
 var _candle_lights: Array[OmniLight3D] = []
 var _candle_flames: Array[Node3D] = []
 var _markers := {}
-var _voice: AudioStreamPlayer
 var _glint: Texture2D
 var _t := 0.0
 var mara: Node3D
@@ -57,6 +56,27 @@ func setup(m: Node) -> void:
 		_place_marker(mk)
 	mara = main._spawn_street_mara(MARA_SPOT, STAIR_FOOT + Vector3(0, 0, -10), "Idle_Torch")
 	mara.name = "Mara (mapping)"
+
+
+## The nearest thing still to be done, for the needle.
+func active_waypoint() -> Dictionary:
+	if stage == 0:
+		return _nearest(MARKERS, read, {"sign": "The town sign", "ledger": "The saloon", "mould": "Below the chapel"})
+	if stage == 3:
+		var at: Vector3 = main.chapel.to_global(Chapel.COAT)
+		return {"active": true, "pos": Vector2(at.x, at.z), "label": "The old chapel"}
+	return {"active": false, "pos": Vector2.ZERO, "label": ""}
+
+
+func _nearest(things: Array, done: Dictionary, names: Dictionary) -> Dictionary:
+	var out := {"active": false, "pos": Vector2.ZERO, "label": ""}
+	var best := INF
+	for it in things:
+		var d: float = main.player.global_position.distance_to(it.at)
+		if not done.has(it.id) and d < best:
+			best = d
+			out = {"active": true, "pos": Vector2(it.at.x, it.at.z), "label": names[it.id]}
+	return out
 
 
 func objective_text() -> String:
@@ -532,7 +552,7 @@ func _candles_light() -> void:
 		f.visible = true
 	main.chapel.set_lit(true)
 	_say("mara_rest_candles", "Mara: Eli. Somebody lit those. Somebody's down here with us.", 2.4)
-	get_tree().create_timer(6.0).timeout.connect(func() -> void: _start_wave(0))
+	get_tree().create_timer(6.0, false).timeout.connect(func() -> void: _start_wave(0))
 
 
 func _start_wave(i: int) -> void:
@@ -612,15 +632,4 @@ func door_in_reach(pos: Vector3) -> bool:
 
 
 func _say(id: String, text: String, delay: float) -> void:
-	get_tree().create_timer(delay).timeout.connect(func() -> void:
-		if not is_instance_valid(main):
-			return
-		main.hud.show_message(text, 4.8)
-		var path := "res://audio/vo/%s.ogg" % id
-		if ResourceLoader.exists(path):
-			if _voice == null:
-				_voice = AudioStreamPlayer.new()
-				_voice.bus = "Voice"
-				add_child(_voice)
-			_voice.stream = load(path)
-			_voice.play())
+	main.speech.say(id, text, delay)

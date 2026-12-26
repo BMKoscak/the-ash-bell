@@ -314,13 +314,13 @@ func _tell(id: String) -> void:
 		var stream: AudioStream = load(path) if ResourceLoader.exists(path) else null
 		if stream:
 			dur = stream.get_length()
-		get_tree().create_timer(t).timeout.connect(func() -> void:
+		get_tree().create_timer(t, false).timeout.connect(func() -> void:
 			if stream:
 				_voice.stream = stream
 				_voice.play()
 			hud.show_line(String(TEXT[line]), dur + 0.4))
 		t += dur + 0.7
-	get_tree().create_timer(t).timeout.connect(func() -> void: _finish(id))
+	get_tree().create_timer(t, false).timeout.connect(func() -> void: _finish(id))
 
 
 func _finish(id: String) -> void:

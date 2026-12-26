@@ -133,7 +133,7 @@ func _hit_plate(p: Dictionary, at: Vector3) -> void:
 	if course != "":
 		_points(2.0 if head else 1.0, head)
 	if course == "":            # shot at for the pleasure of it: it gets up again
-		get_tree().create_timer(2.2).timeout.connect(func() -> void:
+		get_tree().create_timer(2.2, false).timeout.connect(func() -> void:
 			if course == "" and is_instance_valid(self):
 				_raise(p))
 	elif course == "runner":
@@ -220,7 +220,7 @@ static func shatter(parent: Node, at: Vector3, m: Node) -> void:
 		r.global_position = at + Vector3(randf_range(-0.03, 0.03), 0.04 + k * 0.022, randf_range(-0.03, 0.03))
 		r.linear_velocity = Vector3(randf_range(0.3, 2.6), randf_range(0.4, 2.6), randf_range(-1.6, 1.6))
 		r.angular_velocity = Vector3(randf_range(-20, 20), randf_range(-20, 20), randf_range(-20, 20))
-		m.get_tree().create_timer(9.0 + randf() * 3.0).timeout.connect(func() -> void:
+		m.get_tree().create_timer(9.0 + randf() * 3.0, false).timeout.connect(func() -> void:
 			if is_instance_valid(r):
 				r.queue_free())
 
@@ -285,7 +285,7 @@ func _finish() -> void:
 	for s in _slates:
 		_write(_slates[s], s)
 	_set_bottles(false)
-	get_tree().create_timer(1.5).timeout.connect(func() -> void:
+	get_tree().create_timer(1.5, false).timeout.connect(func() -> void:
 		if course == "" and is_instance_valid(self):
 			for p in _plates:
 				_raise(p))
