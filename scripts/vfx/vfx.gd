@@ -223,6 +223,18 @@ static func flame_material(intensity: float) -> ShaderMaterial:
 	return m
 
 
+static var _fireball: ShaderMaterial
+
+## The rolling ball of a powderhead: yellow heart, orange folds, soot on the outside.
+static func fireball_material() -> ShaderMaterial:
+	if _fireball == null:
+		_fireball = ShaderMaterial.new()
+		_fireball.shader = preload("res://shaders/fireball.gdshader")
+		_fireball.set_shader_parameter("puff", smoke_tex())
+		_fireball.set_shader_parameter("noise_tex", noise_tex())
+	return _fireball
+
+
 ## The same fire in another colour: blue for the grave, red for the railway.
 static func tinted_flame(intensity: float, tint: Color) -> ShaderMaterial:
 	var key := "%.1f %s" % [intensity, tint.to_html(false)]
@@ -671,14 +683,14 @@ static func smoulder_tick(scene: Node, at: Vector3) -> void:
 static var _blast_sfx: AudioStream
 
 ## A powderhead bursting: a white flash, a rolling fireball that turns to smoke, dirt and embers thrown out.
-static func explosion(scene: Node, at: Vector3, size := 1.0) -> void:
+static func explosion(scene: Node, at: Vector3, size := 1.0, quiet := false) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Explosion"
 	scene.add_child(root)
 	root.global_position = at
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.62, 0.28)
-	light.light_energy = 14.0 * size
+	light.light_energy = 9.0 * size
 	light.omni_range = 16.0 * size
 	light.light_volumetric_fog_energy = 0.4
 	root.add_child(light)
@@ -718,7 +730,7 @@ static func explosion(scene: Node, at: Vector3, size := 1.0) -> void:
 		p.draw_pass_1 = q
 		root.add_child(p)
 		p.emitting = true
-	emit.call(26, 0.62, flame_material(4.2), 1.5, Vector2(2.0, 6.5), Vector3(0, 2.0, 0), Vector2(7, 11), [Vector2(0, 0.35), Vector2(0.3, 1.0), Vector2(1, 0.5)], [[0.0, Color(1, 1, 1, 1)], [0.7, Color(1, 0.8, 0.6, 0.8)], [1.0, Color(1, 0.5, 0.3, 0)]])
+	emit.call(34, 0.95, fireball_material(), 1.45, Vector2(1.4, 5.2), Vector3(0, 2.4, 0), Vector2(6, 10), [Vector2(0, 0.30), Vector2(0.18, 0.85), Vector2(0.6, 1.1), Vector2(1, 1.25)], [[0.0, Color(1, 1, 1, 1)], [0.18, Color(0.78, 1, 1, 1)], [0.4, Color(0.42, 1, 1, 0.9)], [0.65, Color(0.14, 1, 1, 0.6)], [1.0, Color(0, 1, 1, 0)]])
 	emit.call(22, 2.6, smoke_material(Color(0.20, 0.18, 0.16, 0.62)), 1.9, Vector2(1.6, 5.0), Vector3(0.1, 0.9, 0), Vector2(3, 5), [Vector2(0, 0.3), Vector2(0.3, 0.9), Vector2(1, 1.0)], [[0.0, Color(1, 0.7, 0.45, 0)], [0.12, Color(0.9, 0.7, 0.55, 0.9)], [0.5, Color(0.7, 0.68, 0.66, 0.5)], [1.0, Color(0.6, 0.6, 0.6, 0)]])
 	var ember := _glow_material(Color(1.0, 0.42, 0.12), 5.0)
 	ember.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -727,6 +739,9 @@ static func explosion(scene: Node, at: Vector3, size := 1.0) -> void:
 	_chips(root, Vector3.UP, Color(0.24, 0.19, 0.15), 22, "stone")
 	if _blast_sfx == null:
 		_blast_sfx = load("res://audio/sfx/powder_burst.ogg") if ResourceLoader.exists("res://audio/sfx/powder_burst.ogg") else load("res://audio/sfx/firework_boom_0.ogg")
+	scene.get_tree().create_timer(4.0).timeout.connect(root.queue_free)
+	if quiet:
+		return root
 	var a := AudioStreamPlayer3D.new()
 	a.stream = _blast_sfx
 	a.bus = "SFX"
@@ -737,7 +752,8 @@ static func explosion(scene: Node, at: Vector3, size := 1.0) -> void:
 	a.pitch_scale = randf_range(0.94, 1.05)
 	root.add_child(a)
 	a.play()
-	scene.get_tree().create_timer(4.0).timeout.connect(root.queue_free)
+	return root
+
 
 
 ## Rock salt leaving the barrel: a short white cone, grains skittering on ahead of it.

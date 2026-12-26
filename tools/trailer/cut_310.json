@@ -82,8 +82,9 @@
 {
 "at": 32.07,
 "shot": "x_loot",
-"in": 0.4,
+"in": -0.32,
 "in_fx": "cut",
+"speed": 0.8,
 "end": 33.32
 },
 {
@@ -417,10 +418,11 @@
 {
 "at": 101.28,
 "shot": "w_stair",
-"in": 0.6,
+"in": 0.5,
 "in_fx": "fade",
 "d": 0.8,
 "embers": 0,
+"speed": 0.5,
 "end": 107.18
 },
 {
@@ -813,10 +815,10 @@
 "at": 120.95,
 "for": 2.2,
 "text": "SOMETHING IS RINGING UNDER THE TOWN",
-"size": 56,
+"size": 60,
 "slam": false,
 "y": 880,
-"back": 0
+"back": 0.8
 },
 {
 "at": 135.95,
@@ -1006,6 +1008,42 @@
 -6
 ],
 [
+"sfx/revolver_shot.wav",
+50.83,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+51.334,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+52.034,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+52.194,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+52.354,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+52.514,
+-5,
+{}
+],
+[
 "../tools/trailer/audio/whoosh.mp3",
 53.1,
 -8
@@ -1024,7 +1062,7 @@
 ],
 [
 "sfx/revolver_shot.wav",
-55.288,
+55.284,
 -5,
 {}
 ],
@@ -1087,7 +1125,7 @@
 ],
 [
 "sfx/revolver_shot.wav",
-62.688,
+62.686,
 -5,
 {}
 ],
@@ -1095,6 +1133,24 @@
 "../tools/trailer/audio/whoosh.mp3",
 63.1,
 -8
+],
+[
+"sfx/revolver_shot.wav",
+65.897,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+66.697,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+67.497,
+-5,
+{}
 ],
 [
 "../tools/trailer/audio/whoosh.mp3",
@@ -1109,7 +1165,7 @@
 ],
 [
 "sfx/revolver_shot.wav",
-70.197,
+70.184,
 -5,
 {}
 ],
@@ -1124,9 +1180,21 @@
 -6
 ],
 [
+"sfx/revolver_shot.wav",
+72.139,
+-5,
+{}
+],
+[
 "../tools/trailer/audio/whoosh.mp3",
 72.475,
 -8
+],
+[
+"sfx/revolver_shot.wav",
+72.539,
+-5,
+{}
 ],
 [
 "../tools/trailer/audio/impact.mp3",
@@ -1134,14 +1202,38 @@
 -6
 ],
 [
+"sfx/revolver_shot.wav",
+74.014,
+-5,
+{}
+],
+[
 "../tools/trailer/audio/whoosh.mp3",
 74.35,
 -8
 ],
 [
+"sfx/revolver_shot.wav",
+74.414,
+-5,
+{}
+],
+[
 "../tools/trailer/audio/impact.mp3",
 75.78,
 -6
+],
+[
+"sfx/revolver_shot.wav",
+75.889,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+76.289,
+-5,
+{}
 ],
 [
 "../tools/trailer/audio/impact.mp3",
@@ -1154,9 +1246,21 @@
 -6
 ],
 [
+"sfx/revolver_shot.wav",
+77.764,
+-5,
+{}
+],
+[
 "../tools/trailer/audio/whoosh.mp3",
 78.1,
 -8
+],
+[
+"sfx/revolver_shot.wav",
+78.164,
+-5,
+{}
 ],
 [
 "../tools/trailer/audio/impact.mp3",
@@ -1164,14 +1268,38 @@
 -6
 ],
 [
+"sfx/revolver_shot.wav",
+79.639,
+-5,
+{}
+],
+[
 "../tools/trailer/audio/whoosh.mp3",
 79.975,
 -8
 ],
 [
+"sfx/revolver_shot.wav",
+80.039,
+-5,
+{}
+],
+[
 "../tools/trailer/audio/impact.mp3",
 81.405,
 -6
+],
+[
+"sfx/revolver_shot.wav",
+81.514,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+81.914,
+-5,
+{}
 ],
 [
 "../tools/trailer/audio/impact.mp3",
@@ -1184,9 +1312,21 @@
 -6
 ],
 [
+"sfx/revolver_shot.wav",
+83.389,
+-5,
+{}
+],
+[
 "../tools/trailer/audio/whoosh.mp3",
 83.725,
 -8
+],
+[
+"sfx/revolver_shot.wav",
+83.789,
+-5,
+{}
 ],
 [
 "../tools/trailer/audio/impact.mp3",
@@ -1194,9 +1334,21 @@
 -6
 ],
 [
+"sfx/revolver_shot.wav",
+85.264,
+-5,
+{}
+],
+[
 "../tools/trailer/audio/whoosh.mp3",
 85.6,
 -8
+],
+[
+"sfx/revolver_shot.wav",
+85.664,
+-5,
+{}
 ],
 [
 "../tools/trailer/audio/impact.mp3",
@@ -1309,6 +1461,42 @@
 -6
 ],
 [
+"sfx/revolver_shot.wav",
+133.913,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+134.586,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+135.086,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+135.246,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+135.406,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+135.566,
+-5,
+{}
+],
+[
 "../tools/trailer/audio/impact.mp3",
 135.78,
 -6
@@ -1332,13 +1520,37 @@
 ],
 [
 "sfx/revolver_shot.wav",
-138.197,
+138.184,
 -5,
 {}
 ],
 [
 "sfx/revolver_shot.wav",
 139.082,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+139.739,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+139.899,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+140.059,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+140.219,
 -5,
 {}
 ],
@@ -1353,6 +1565,30 @@
 -6
 ],
 [
+"sfx/revolver_shot.wav",
+142.239,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+142.399,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+142.559,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+142.719,
+-5,
+{}
+],
+[
 "../tools/trailer/audio/whoosh.mp3",
 143.1,
 -8
@@ -1365,7 +1601,7 @@
 ],
 [
 "sfx/revolver_shot.wav",
-144.088,
+144.084,
 -5,
 {}
 ],
@@ -1389,6 +1625,30 @@
 "../tools/trailer/audio/whoosh.mp3",
 148.1,
 -8
+],
+[
+"sfx/revolver_shot.wav",
+149.739,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+149.899,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+150.059,
+-5,
+{}
+],
+[
+"sfx/revolver_shot.wav",
+150.219,
+-5,
+{}
 ],
 [
 "../tools/trailer/audio/whoosh.mp3",

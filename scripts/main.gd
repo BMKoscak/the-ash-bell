@@ -1574,8 +1574,10 @@ func _warm_the_dead() -> void:
 		stand.append(e)
 	var fx := cam.global_transform * Vector3(0, -0.6, -3.0)
 	Vfx.ash_burst(self, fx, 0.4)
+	var blast := Vfx.explosion(self, fx, 0.3, true)
 	for f in 3:
 		await RenderingServer.frame_post_draw
+	blast.queue_free()
 	if chapter == 7:
 		await ch7.warm()
 	elif late:

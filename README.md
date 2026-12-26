@@ -55,7 +55,7 @@ Version 3.1 puts more in your hands. The Colt comes apart on Wren's bench, there
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/v31_bench.jpg" alt="The gunsmith's bench in The Ash Bell 3.1, with an engraved gold Colt turning in the lamplight"></td>
+    <td width="50%"><img src="docs/media/v31_bench.jpg" alt="The gunsmith's bench in The Ash Bell 3.1, with a nickel Colt and ivory grips in the lamplight"></td>
     <td width="50%"><img src="docs/media/v31_mount.jpg" alt="Climbing into the saddle in first person, both hands on the horn"></td>
   </tr>
   <tr>

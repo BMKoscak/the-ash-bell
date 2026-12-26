@@ -455,8 +455,8 @@ def sound():
 
 
 def mux():
-    out = BUILD / "the-ash-bell-trailer-3.0.mp4"
-    web = BUILD / "the-ash-bell-trailer-3.0-web.mp4"
+    out = BUILD / "the-ash-bell-trailer-3.1.mp4"
+    web = BUILD / "the-ash-bell-trailer-3.1-web.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(WORK / "picture.mp4"), "-i", str(WORK / "mix.wav"), "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", str(out)], check=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(out), "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-maxrate", "5200k", "-bufsize", "10400k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(web)], check=True)
     print(out, out.stat().st_size >> 20, "MB;", web.stat().st_size >> 20, "MB")
