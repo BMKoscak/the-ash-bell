@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _t < 0.5:
 		return
-	if (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton) and event.is_pressed():
+	if (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
 		_leave()
 
 

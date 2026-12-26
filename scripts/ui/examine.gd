@@ -99,8 +99,8 @@ func _exit_tree() -> void:
 func words() -> String:
 	var o := ""
 	if THINGS[piece].has("open"):
-		o = "   ·   Click to " + ("shut" if _open else "open")
-	return "Keep it   ·   Mouse to turn" + o
+		o = "   ·   " + Pad.words("Click", "{A}") + " to " + ("shut" if _open else "open")
+	return "Keep it   ·   " + Pad.words("Mouse", "{RS}") + " to turn" + o
 
 
 func turn(rel: Vector2) -> void:

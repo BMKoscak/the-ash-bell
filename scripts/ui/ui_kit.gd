@@ -213,18 +213,16 @@ static func action_button(text: String, primary: bool = false, silent: bool = fa
 
 
 ## Key cap glyph, e.g. [E] or [ESC], for prompts and footers.
-static func key_cap(key: String, size: int = 15) -> PanelContainer:
-	var p := PanelContainer.new()
+static func key_cap(key: String, size: int = 15, pad := "") -> KeyCap:
 	var s := _flat(Color(0.93, 0.88, 0.78, 0.92), Color.TRANSPARENT, 0, 3)
 	s.content_margin_left = 7
 	s.content_margin_right = 7
 	s.content_margin_top = 1
 	s.content_margin_bottom = 1
-	p.add_theme_stylebox_override("panel", s)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := label(key.to_upper(), size, INK, CONDENSED_BOLD)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	p.add_child(l)
+	var p := KeyCap.new(key, size, s, l)
+	p.pad = pad
 	return p
 
 

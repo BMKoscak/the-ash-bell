@@ -255,13 +255,22 @@ func _register_inputs() -> void:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 		var event := InputEventKey.new()
+		event.device = -1              # his keyboard, or the controller speaking for it
 		event.physical_keycode = bindings[action]
 		if not InputMap.action_has_event(action, event):
 			InputMap.action_add_event(action, event)
+	for stick in [["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0], ["move_forward", JOY_AXIS_LEFT_Y, -1.0], ["move_back", JOY_AXIS_LEFT_Y, 1.0]]:
+		var push := InputEventJoypadMotion.new()
+		push.device = -1
+		push.axis = stick[1]
+		push.axis_value = stick[2]
+		if not InputMap.action_has_event(stick[0], push):
+			InputMap.action_add_event(stick[0], push)
 	if not InputMap.has_action("quickstep"):
 		InputMap.add_action("quickstep")
 	for kc in [KEY_CTRL, KEY_ALT]:
 		var ev := InputEventKey.new()
+		ev.device = -1
 		ev.physical_keycode = kc
 		if not InputMap.action_has_event("quickstep", ev):
 			InputMap.action_add_event("quickstep", ev)
@@ -2903,7 +2912,7 @@ func _ring_bell() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 	_set_objective("Ride north-east to the Tolland Silver Mine")
-	hud.show_message("Press [H] to whistle for your horse  ·  [J] for Map", 5.5)
+	hud.show_message(Pad.words("Press [H] to whistle for your horse  ·  [J] for Map", "{DL} to whistle for your horse  ·  {DR} for the map"), 5.5)
 	Game.busy = false
 	Game.fade_to(0.0, 0.9)
 

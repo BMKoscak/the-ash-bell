@@ -3,7 +3,7 @@ extends Control
 
 signal closed
 
-const TABS := ["Gameplay", "Graphics", "Audio", "Accessibility", "Controls"]
+const TABS := ["Gameplay", "Graphics", "Audio", "Accessibility", "Controller", "Controls"]
 
 var _tab_buttons: Array[Button] = []
 var _pages: Array[Control] = []
@@ -66,7 +66,7 @@ func _ready() -> void:
 	_pages.append(_page(page_holder, [
 		["choice", "Difficulty", "difficulty", Settings.DIFFICULTY_NAMES, "Story: softer, slower blows and plenty of cartridges. Tense: the way it was made. Grim: harder, quicker blows and little brass. Change it whenever you like."],
 		["slider", "Mouse sensitivity", "mouse_sensitivity", 0.2, 3.0, 0.05, "How far the view turns for each movement of the mouse."],
-		["toggle", "Invert vertical look", "invert_y", "Push the mouse forward to look down."],
+		["toggle", "Invert vertical look", "invert_y", "Push the mouse or the stick forward to look down."],
 		["slider", "Field of view", "fov", 65.0, 100.0, 1.0, "Wider shows more of the street; narrower feels closer and more cinematic."],
 		["toggle", "Camera bob", "head_bob", "Gentle sway of the view while walking."],
 		["toggle", "Combat hints", "show_hints", "Show parry and interaction prompts near the action."],
@@ -94,6 +94,11 @@ func _ready() -> void:
 		["toggle", "Subtitles", "subtitles", "Show spoken lines in cutscenes."],
 		["choice", "HUD size", "hud_size", ["Small", "Medium", "Large"], "Size of health, ammunition and objective text."],
 		["choice", "Subtitle size", "subtitle_size", ["Small", "Medium", "Large"], "Size of subtitle text."],
+	]))
+	_pages.append(_page(page_holder, [
+		["slider", "Look speed", "pad_look", 0.4, 2.0, 0.05, "How fast the right stick turns the view. A light push is always slow."],
+		["toggle", "Aim assist", "pad_assist", "The view slows as the sights pass over one of the dead, and raising them close beside him brings them onto him. The shot is still yours."],
+		["toggle", "Vibration", "pad_rumble", "Shots, blows and hooves, felt in the hands."],
 	]))
 	_pages.append(_controls_page(page_holder))
 
@@ -217,7 +222,7 @@ func _row(r: Array) -> Control:
 			var fmt := func(x: float) -> String:
 				if key == "fov":
 					return "%d°" % int(x)
-				if key == "mouse_sensitivity":
+				if key in ["mouse_sensitivity", "pad_look"]:
 					return "%.2f" % x
 				return "%d%%" % int(round(x * 100.0))
 			v.text = fmt.call(s.value)
@@ -292,10 +297,11 @@ func _controls_page(holder: Control) -> Control:
 	list.add_theme_constant_override("separation", 4)
 	scroll.add_child(list)
 	var binds := [
-		["Move / Steer horse", "W A S D"], ["Look / Aim", "Mouse"], ["Fire", "Left mouse"], ["Aim down the sights", "Right mouse (hold)"],
-		["Sprint / Horse gallop", "Shift (hold)"], ["Quickstep dodge", "Ctrl / Alt"], ["Jump / Horse jump", "Space"],
-		["Fan the hammer", "F"], ["Pistol-whip parry", "Q"], ["Reload", "R"], ["Drink a tonic (heals 45)", "T"], ["Inspect revolver", "V"],
-		["Interact / Mount horse", "E"], ["Whistle for horse", "H"], ["Journal & Map", "J"], ["Pause", "Esc"],
+		["Move / Steer horse", "W A S D", "LS"], ["Look / Aim", "Mouse", "RS"], ["Fire", "Left mouse", "RT"], ["Aim down the sights", "Right mouse (hold)", "LT"],
+		["Sprint / Horse gallop", "Shift (hold)", "L3"], ["Quickstep dodge", "Ctrl / Alt", "B"], ["Jump / Horse jump", "Space", "A"],
+		["Fan the hammer", "F", "RB"], ["Pistol-whip parry", "Q", "Y"], ["Reload", "R", "X"], ["Choose a special round", "X (hold)", "LB"],
+		["Drink a tonic (heals 45)", "T", "DU"], ["Inspect revolver", "V", "R3"], ["Tip your hat", "G", "DD"],
+		["Interact / Mount horse", "E", "X"], ["Dismount / Leave", "E", "B"], ["Whistle for horse", "H", "DL"], ["Journal & Map", "J", "DR"], ["Pause", "Esc", "MENU"],
 	]
 	for b in binds:
 		var row := PanelContainer.new()
@@ -311,7 +317,16 @@ func _controls_page(holder: Control) -> Control:
 		var l := UIKit.label(b[0], 21, UIKit.BONE, UIKit.BODY_MEDIUM)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(l)
-		line.add_child(UIKit.key_cap(b[1], 16))
+		line.add_theme_constant_override("separation", 14)
+		var k := UIKit.key_cap(b[1], 16)
+		k.never_pad = true
+		line.add_child(k)
+		var slot := CenterContainer.new()
+		slot.custom_minimum_size.x = 64
+		var c := UIKit.key_cap("", 16, b[2])
+		c.always_pad = true
+		slot.add_child(c)
+		line.add_child(slot)
 		list.add_child(row)
 	return scroll
 

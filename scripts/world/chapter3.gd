@@ -206,7 +206,7 @@ func _build_signal_fire(at: Vector3, i: int) -> Node3D:
 
 func objective_text() -> String:
 	if prep_done.size() < PREP_ITEMS.size():
-		return "Gather fuel & crypt seal on the frontier (%d/2) — H: Horse, J: Map" % prep_done.size()
+		return "Gather fuel & crypt seal on the frontier (%d/2)" % prep_done.size() + Pad.words(" — H: Horse, J: Map", " — {DL}: Horse, {DR}: Map")
 	if not fires_done:
 		return "Light the signal fires on Main Street (%d/3)" % lit.count(true)
 	if not main.marshal.dead:

@@ -611,7 +611,7 @@ func _close_confirm() -> void:
 
 func _input(event: InputEvent) -> void:
 	if _attract.visible:
-		if (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton) and event.is_pressed():
+		if (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
 			_attract_done = true
 			UISound.play("confirm")
 			var tw := create_tween()

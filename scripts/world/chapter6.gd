@@ -173,7 +173,7 @@ func objective_text() -> String:
 		0: return "Hear Father Sandoval out"
 		1:
 			if not feeder_thrown and _feeder_node != null:
-				return "Throw the main feeder at Railroad Cut (H: Horse, J: Map)"
+				return "Throw the main feeder at Railroad Cut " + Pad.words("(H: Horse, J: Map)", "({DL}: Horse, {DR}: Map)")
 			return "Throw Wren's arc-lamp switches (%d/3)" % lit.count(true)
 		2: return "Return to Sandoval at the chapel"
 		3: return "Protect Sandoval: the Choir is coming (%d/%d)  ·  Sandoval %d%%" % [wave_index + 1, WAVES.size(), _ward_pct()]

@@ -27,7 +27,14 @@ func _wren(line: String) -> void:
 	_voice.play()
 
 
+## The right stick turns what is on the bench.
+func pad_drag(by: Vector2) -> void:
+	if _bench and not get_viewport().gui_get_focus_owner() is LineEdit:
+		_bench.drag(by)
+
+
 func _ready() -> void:
+	add_to_group("pad_drag")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	UIKit.full_rect(self)
 	theme = UIKit.theme()
@@ -189,7 +196,7 @@ func _describe_rounds(kind: String) -> void:
 	for c in _stats.get_children():
 		_stats.remove_child(c)
 		c.queue_free()
-	_stats.add_child(UIKit.label("Hold X in the field to choose what goes in the cylinder.", 19, UIKit.PARCHMENT, UIKit.BODY_MEDIUM))
+	_stats.add_child(UIKit.label(Pad.words("Hold X in the field to choose what goes in the cylinder.", "Hold {LB} in the field to choose what goes in the cylinder."), 19, UIKit.PARCHMENT, UIKit.BODY_MEDIUM))
 	_action.text = "ALL YOU CAN CARRY" if Cartridges.count(kind) >= Cartridges.MOST else "%d SILVER FOR THREE" % info.cost
 
 
@@ -329,6 +336,8 @@ func _letters() -> void:
 	_edit.text_submitted.connect(func(_t): _letters_done(true))
 	_edit.grab_focus.call_deferred()
 	_edit.select_all.call_deferred()
+	if Pad.on:
+		_detail.text = Pad.words("", "Up and down turn the letter. Right cuts another, left takes one away. {A} when it's done.")
 
 
 func _letters_done(keep: bool) -> void:

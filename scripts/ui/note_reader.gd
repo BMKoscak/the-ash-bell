@@ -119,7 +119,7 @@ void fragment() {
 func _unhandled_input(event: InputEvent) -> void:
 	if _closing:
 		return
-	var close := event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact")
+	var close := event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept") or event.is_action_pressed("interact")
 	close = close or (event is InputEventMouseButton and event.pressed)
 	if close:
 		get_viewport().set_input_as_handled()

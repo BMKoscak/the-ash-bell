@@ -73,6 +73,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	collision_mask |= 2      # rails, and people
 	_rng.randomize()
+	Pad.player = self
 	floor_snap_length = 0.2
 	floor_max_angle = deg_to_rad(48.0)
 	var capsule := CapsuleShape3D.new()
@@ -259,6 +260,8 @@ func _physics_process(delta: float) -> void:
 	var speed := lerpf(WALK_SPEED, SPRINT_SPEED, _sprint_blend)
 	if hero.ads > 0.5:
 		speed = WALK_SPEED * 0.62
+	if Pad.on and wish_dir != Vector3.ZERO:      # a stick pushed half way is a slow walk
+		speed *= clampf(move_input.length() * 1.05, 0.35, 1.0)
 	if dash_timer > 0.0:
 		var dd := wish_dir if wish_dir.length_squared() > 0.01 else transform.basis.z
 		velocity.x = dd.x * 14.5

@@ -63,9 +63,9 @@ func _words() -> String:
 
 func words() -> String:
 	match state:
-		"bet": return "Leave   ·   Mouse wheel  stake %d silver of %d   ·   Click to deal" % [bet, Journal.silver]
-		"play": return "Stand on %d   ·   Click for another card" % total(_mine)
-		"end": return "Leave   ·   Click to play again"
+		"bet": return "Leave   ·   %s  stake %d silver of %d   ·   %s to deal" % [Pad.words("Mouse wheel", "{DV}"), bet, Journal.silver, Pad.words("Click", "{A}")]
+		"play": return "Stand on %d   ·   %s for another card" % [total(_mine), Pad.words("Click", "{A}")]
+		"end": return "Leave   ·   %s to play again" % Pad.words("Click", "{A}")
 	return "..."
 
 

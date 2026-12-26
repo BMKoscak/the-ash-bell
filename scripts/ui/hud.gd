@@ -43,7 +43,7 @@ var _objective_label: Label
 var _objective_kicker: Label
 var _location_label: Label
 var _prompt_row: HBoxContainer
-var _prompt_key: PanelContainer
+var _prompt_key: KeyCap
 var _prompt_text: Label
 var _message: Label
 var _message_timer := 0.0
@@ -71,6 +71,7 @@ func _ready() -> void:
 	UIKit.full_rect(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UIKit.theme()
+	Pad.hud = self
 
 	_objective_box = VBoxContainer.new()
 	_objective_box.position = Vector2(64, 52)
@@ -268,13 +269,18 @@ func prompt_words() -> String:
 	return _prompt_text.text.to_lower() if _prompt_text.text != "" and _prompt_key.visible else ""
 
 
+## The key a prompt is asking for, or nothing.
+func prompt_key() -> String:
+	return _prompt_key.key if _prompt_text.text != "" and _prompt_key.visible else ""
+
+
 func set_prompt(key: String, text: String) -> void:
 	if text == "" or (not Settings.get_value("show_hints") and key == ""):
 		_prompt_text.text = ""
 		return
 	_prompt_key.visible = key != ""
 	if key != "":
-		(_prompt_key.get_child(0) as Label).text = key
+		_prompt_key.key = key
 	_prompt_text.text = text.to_upper()
 
 
@@ -485,7 +491,14 @@ func _draw() -> void:
 		draw_rect(Rect2(hx, sy, hw * 0.72 * sf, 3), Color(UIKit.BRASS, 0.88 * _stamina_alpha))
 	# Frontier key hint (subtle, bottom-left above vitality).
 	if _frontier_hints and Settings.get_value("show_hints"):
-		draw_string(UIKit.CONDENSED_BOLD, Vector2(hx, hy - 44.0), "H  ·  HORSE     J  ·  MAP & JOURNAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UIKit.PARCHMENT, 0.55))
+		var hint := Color(UIKit.PARCHMENT, 0.55)
+		if Pad.on:
+			Pad.draw_button(self, Vector2(hx, hy - 49.0), "DL", 18.0, 0.7)
+			draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + 25.0, hy - 44.0), "HORSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hint)
+			Pad.draw_button(self, Vector2(hx + 78.0, hy - 49.0), "DR", 18.0, 0.7)
+			draw_string(UIKit.CONDENSED_BOLD, Vector2(hx + 103.0, hy - 44.0), "MAP & JOURNAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hint)
+		else:
+			draw_string(UIKit.CONDENSED_BOLD, Vector2(hx, hy - 44.0), "H  ·  HORSE     J  ·  MAP & JOURNAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, hint)
 
 	# Minimal top-centre compass & brass objective waypoint when exploring frontier.
 	if _waypoint_active or _frontier_hints:
@@ -550,7 +563,10 @@ func _draw() -> void:
 	if _reloading:
 		draw_string(UIKit.CONDENSED_BOLD, Vector2(s.x - 330.0, s.y - 112.0), "RELOADING", HORIZONTAL_ALIGNMENT_CENTER, 160, 15, Color(UIKit.BRASS, 0.6 + 0.4 * sin(_t * 9.0)))
 	elif _clip == 0 and _reserve > 0:
-		draw_string(UIKit.CONDENSED_BOLD, Vector2(s.x - 330.0, s.y - 112.0), "R  ·  RELOAD", HORIZONTAL_ALIGNMENT_CENTER, 160, 15, Color(UIKit.EMBER, 0.6 + 0.4 * sin(_t * 6.0)))
+		var empty := Color(UIKit.EMBER, 0.6 + 0.4 * sin(_t * 6.0))
+		if Pad.on:
+			Pad.draw_button(self, Vector2(s.x - 290.0, s.y - 117.0), "X", 20.0, empty.a)
+		draw_string(UIKit.CONDENSED_BOLD, Vector2(s.x - 330.0, s.y - 112.0), "      RELOAD" if Pad.on else "R  ·  RELOAD", HORIZONTAL_ALIGNMENT_CENTER, 160, 15, empty)
 
 	# Boss bar, bottom-centre: long hairline with ornamental ends.
 	if _boss_alpha > 0.01:
@@ -582,6 +598,9 @@ func _keycap(at: Vector2, letter: String, alpha: float, glow: float) -> void:
 	var r := Rect2(at, Vector2(28, 28))
 	if glow > 0.0:
 		draw_rect(r.grow(3.0 + glow * 2.0), Color(UIKit.BRASS, 0.35 * glow))
+	if Pad.on:
+		Pad.draw_button(self, at + Vector2(0, 14), Pad.button_for(letter), 28.0, alpha)
+		return
 	draw_rect(r, Color(0.06, 0.05, 0.045, 0.8 * alpha))
 	draw_rect(r, Color(UIKit.BRASS, alpha), false, 1.6)
 	draw_string(UIKit.CONDENSED_BOLD, at + Vector2(0, 21), letter, HORIZONTAL_ALIGNMENT_CENTER, 28, 20, Color(UIKit.BONE, alpha))

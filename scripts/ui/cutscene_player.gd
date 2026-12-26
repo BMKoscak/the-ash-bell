@@ -181,7 +181,7 @@ func _build_skip() -> void:
 	_skip_ring.draw.connect(_draw_ring)
 	_skip_row.add_child(_skip_ring)
 	_skip_row.add_child(UIKit.caps("Hold", 15, UIKit.PARCHMENT, 3))
-	_skip_row.add_child(UIKit.key_cap("Space", 13))
+	_skip_row.add_child(UIKit.key_cap("Space", 13, "A"))
 	_skip_row.add_child(UIKit.caps("to skip", 15, UIKit.PARCHMENT, 3))
 	_skip_row.modulate.a = 0.0
 	add_child(_skip_row)
@@ -292,7 +292,7 @@ func _process(delta: float) -> void:
 		_sub_bg.modulate.a = move_toward(_sub_bg.modulate.a, 0.0, delta * 5.0)
 	# Skip.
 	var holding := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_ESCAPE) \
-		or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+		or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	if holding and _t > 0.4:
 		_skip_hold += delta
 		_skip_visible_t = _t
@@ -314,7 +314,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:
+	if event is InputEventKey or event is InputEventMouseButton:
 		if event.is_pressed():
 			_skip_visible_t = _t
 		get_viewport().set_input_as_handled()

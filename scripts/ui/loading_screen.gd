@@ -2,10 +2,10 @@ extends Control
 ## Chapter loading screen: art, chapter name, a line of story or a tip, a thin progress rule.
 
 const TIPS := [
-	"Hurt? Press T to drink a tonic. It heals 45, takes a moment, and a blow will knock it out of your hand.",
+	"Hurt? Press [T|{DU}] to drink a tonic. It heals 45, takes a moment, and a blow will knock it out of your hand.",
 	"Tonics are the small brown bottles. You can carry three: check the shelves in the saloon and the store.",
-	"Every boss telegraphs its strike. Pistol-whip (Q) the moment the swing begins and it staggers.",
-	"Hold right mouse to aim down the iron sights. Press F to fan the hammer: all six, fast and wild.",
+	"Every boss telegraphs its strike. Pistol-whip ([Q|{Y}]) the moment the swing begins and it staggers.",
+	"Hold [right mouse|{LT}] to aim down the iron sights. Press [F|{RB}] to fan the hammer: all six, fast and wild.",
 	"Six rounds in the cylinder. Firing interrupts a reload if something gets too close.",
 	"A quickstep through an attack is safer than running from it.",
 	"Ammunition caches are marked with a lantern. Take them before the fight starts.",
@@ -77,7 +77,7 @@ func _ready() -> void:
 	tip_row.add_theme_constant_override("separation", 14)
 	tip_row.alignment = BoxContainer.ALIGNMENT_END
 	add_child(tip_row)
-	var tip := UIKit.label(TIPS[randi() % TIPS.size()], 16, UIKit.MUTED, UIKit.BODY_FONT)
+	var tip := UIKit.label(Pad.either(TIPS[randi() % TIPS.size()]), 16, UIKit.MUTED, UIKit.BODY_FONT)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tip.custom_minimum_size.x = 420

@@ -395,7 +395,7 @@ class SafeDial extends Node:
 			dial.add_child(n)
 			_figures.append(n)
 		main.player.hero.reach(dial.global_position + dial.global_basis.z * 0.03, "clasp")
-		main.hud.show_message("Turn it with the mouse. Right, then left, then right.", 4.0)
+		main.hud.show_message(Pad.words("Turn it with the mouse. Right, then left, then right.", "Turn it with the right stick. Right, then left, then right."), 4.0)
 
 	func words() -> String:
 		return "Leave it   ·   %02d" % posmod(roundi(at), MARKS)

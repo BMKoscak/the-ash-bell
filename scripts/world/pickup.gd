@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 				_full_said = _t
 				main.hud.show_message("Eli can't carry another bottle.", 2.0)
 			return
-		main.hud.show_message("A bottle of Wren's bitters. Press [T] to drink.", 3.0)
+		main.hud.show_message(Pad.words("A bottle of Wren's bitters. Press [T] to drink.", "A bottle of Wren's bitters. Press {DU} to drink."), 3.0)
 	else:
 		main.hud.show_message("%d rounds." % main.player.find_cartridges(amount), 1.4)
 	main.player.hero.take(get_child(0))

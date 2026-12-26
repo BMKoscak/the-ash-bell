@@ -70,25 +70,36 @@ static func shots() -> Dictionary:
 				var at: Vector3 = r.m.touch.where(s)
 				var room: Node3D = r.m.rooms[2]
 				var way: Vector3 = room.global_basis.z
-				stand(r, Vector3(at.x, 0.3, at.z) + way * 1.5, at - way * 1.0),
-			"ev": [[0.1, "do", tap], [0.75, "do", on]]},
+				stand(r, Vector3(at.x, 0.3, at.z) + way * 1.5, Vector3(at.x, 1.35, at.z) - way * 9.0),
+			"ev": [[0.1, "do", tap], [0.75, "do", on], [1.9, "do", off]]},
 		"x_loot": {"ch": 1, "len": 4.0, "husks": "hide", "fp": true, "bait": Vector3(0, 0, 10), "settle": 3.0,
 			"go": func(r):
-				var b := box(r, "depot_trunk")
-				if b.is_empty(): b = box(r, "store_trunk")
+				var b := box(r, "saloon_till")
+				if b.is_empty(): b = box(r, "depot_trunk")
 				var at: Vector3 = r.m.touch.where(b.s)
-				stand(r, Vector3(at.x, b.n.global_position.y + 0.05, at.z) + b.n.global_basis.z * 0.95, at + Vector3(0, -0.1, 0)),
-			"ev": [[0.0, "do", tap], [1.0, "do", tap]]},
+				stand(r, Vector3(at.x, b.n.global_position.y + 0.05, at.z) - b.n.global_basis.z * 0.95, at + Vector3(0, -0.1, 0)),
+			"ev": [[0.0, "do", tap]]},
 		"x_street": {"ch": 1, "len": 5.0, "husks": "hide", "bait": Vector3(0, 0, 6), "settle": 9.0,
-			"cam": [[0.0, "folk+1.5,1.45,2.6", "folk+0,1.35,0", 40.0], [5.0, "folk+0.9,1.5,2.1", "folk+0,1.45,0", 34.0]],
+			"cam": [[0.0, "folk+2.5,1.4,1.3", "folk+0,1.3,0", 38.0], [5.0, "folk+1.9,1.45,0.7", "folk+0,1.42,0", 32.0]],
 			"go": func(r):
 				r.m.marshal.dead = true
 				r.m.siege_state = 4
-				r.folk = func(): return r.m.street.who.values()[0].f if not r.m.street.who.is_empty() else null},
+				r.folk = func():
+					if not r.m.street.who.has("odette"): return null
+					r.m.street.who.odette.wait = 99.0
+					return r.m.street.who.odette.f},
 		"x_dog": {"ch": 1, "len": 5.0, "husks": "hide", "fp": true, "bait": Vector3(0, 0, 10), "settle": 3.0,
 			"go": func(r):
 				var d: Node3D = r.get_tree().get_nodes_in_group("dog")[0]
-				stand(r, d.global_position + d.global_basis.z * 1.0 + Vector3(0, 0.1, 0), d.global_position + Vector3(0, 0.45, 0)),
+				var at: Vector3 = r.m._ground_at(Vector3(1.5, 0, 14)) + Vector3(0, 0.03, 0)
+				stand(r, at + Vector3(0, 0.1, 1.25), at + Vector3(0, 0.5, 0))
+				r.shot.aim_fn = func():
+					if d.state != "petted":
+						d.state = "sit"
+						d._t = 0.0
+						d.global_position = at
+						d.rotation = Vector3.ZERO
+					return at + Vector3(0, 0.5, 0),
 			"ev": [[0.0, "do", tap]]},
 		"x_bench": {"ch": 1, "len": 6.5, "husks": "hide", "bait": gone, "free": true, "settle": 3.0,
 			"go": func(r):
@@ -96,13 +107,13 @@ static func shots() -> Dictionary:
 				r.m._bench.look_at_slot("finish"),
 			"ev": [[0.6, "part", "finish", "case"], [1.2, "part", "finish", "nickel"], [1.8, "part", "finish", "gold"], [2.4, "part", "barrel", "octagon"], [3.0, "part", "stock", "pearl"],
 				[3.6, "part", "engraving", "bells"], [4.2, "part", "wrap", "rosary"], [4.8, "part", "charm", "star"]]},
-		"x_range": {"ch": 1, "len": 5.0, "husks": "hide", "fp": true, "bait": Vector3(24.3, 0, 12), "settle": 2.5, "aim_at": Vector3(45, 1.0, 12),
+		"x_range": {"ch": 1, "len": 5.0, "husks": "hide", "fp": true, "bait": Vector3(29.8, 0, 9.4), "settle": 2.5, "aim_at": Vector3(34, 1.2, 9.4),
 			"go": func(r):
 				dressed()
 				r.shot.aim_fn = func():
-					var b: Array = r.m.shooting_range._bottles
-					return b[0].global_position + Vector3(0, 0.14, 0) if not b.is_empty() and r.m.shooting_range.course != "" else Vector3(45, 1.0, 12)
-				r.m.shooting_range.start("bottles"),
+					var b: Array = r.m.shooting_range._bottles.filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion())
+					return b[0].global_position + Vector3(0, 0.14, 0) if not b.is_empty() else Vector3(34, 1.2, 9.4)
+				r.m.shooting_range._set_bottles(true),
 			"ev": [[0.7, "fire"], [1.2, "fire"], [1.7, "fire"], [2.2, "fire"]]},
 		"x_wheel": {"ch": 1, "len": 5.0, "husks": "hide", "fp": true, "bait": Vector3(0, 0, 26), "aim_at": Vector3(0, 1.4, 0),
 			"go": func(r): Journal.rounds = {"silver": 9, "salt": 9, "powder": 9},
@@ -147,7 +158,7 @@ static func shots() -> Dictionary:
 		"x_horse_fight": {"ch": 1, "len": 6.0, "husks": "hide", "fp": true, "bait": Vector3(98, 0, -2), "ride": true, "aim_at": Vector3(400, 26, -80),
 			"go": func(r):
 				dressed()
-				foes(r, [Vector3(124, 0, -8.5), Vector3(134, 0, -17), Vector3(145, 0, -13), Vector3(154, 0, -23), Vector3(165, 0, -18)], true, 30),
+				foes(r, [Vector3(113, 0, -3.4), Vector3(119, 0, -9.6), Vector3(126, 0, -6.4), Vector3(132, 0, -12.8), Vector3(139, 0, -9.4), Vector3(147, 0, -16.4), Vector3(155, 0, -13.2)], true, 30),
 			"ev": [[0.0, "ride"], [1.5, "fire"], [2.4, "fire"], [3.3, "fire"], [4.1, "fire"], [4.9, "fire"]]},
 		"x_train_climb": {"ch": 7, "len": 5.0, "husks": "hide", "fp": true, "bait": Vector3(2.7, 0, 65.0), "settle": 3.0, "aim_at": Vector3(-1.5, 1.4, 65.0),
 			"go": func(r):
@@ -160,17 +171,20 @@ static func shots() -> Dictionary:
 				for x in [-0.95, 0.0, 0.95]:
 					var c: Node3D = SetDressing.place(r.m.level_root, "wooden_crate_02", Vector3(x, 0, 11.6), 0.0, 1.0, true)
 					r.fit(c, 0.95)
-				foes(r, [Vector3(0.4, 0, 4.5), Vector3(-0.9, 0, 3.0)], false),
-			"ev": [[0.0, "do", on], [0.45, "vault", Vector3(0, 0.95, 12.0), Vector3(0, 0.05, 10.4)], [1.7, "fire"], [2.2, "fire"]]},
+				r.p.health = 9999
+				foes(r, [Vector3(0.4, 0, 3.6), Vector3(-1.1, 0, 1.0)], false),
+			"ev": [[0.0, "do", on], [0.45, "vault", Vector3(0, 0.95, 12.0), Vector3(0, 0.05, 10.4)], [1.3, "do", off], [1.7, "fire"], [2.2, "fire"]]},
 		"x_ash": {"ch": 3, "len": 4.0, "husks": "hide", "bait": Vector3(0.2, 0, 11), "settle": 2.0,
-			"cam": [[0.0, "foe+1.3,0.9,2.0", "foe+0,1.2,0", 44.0], [4.0, "foe+0.9,0.7,1.6", "foe+0,0.8,0", 38.0]],
-			"go": func(r): r.foe = foes(r, [Vector3(0, 0, 3.0)], false)[0],
+			"cam": [[0.0, "foe+1.3,0.9,2.2", "foe+0,1.15,0", 44.0], [1.5, "foe+1.2,0.8,2.1", "foe+0,1.0,0", 44.0], [2.6, "foe+1.0,0.7,2.0", "foe+0,0.35,0", 42.0]],
+			"go": func(r):
+				r.foe = foes(r, [Vector3(0, 0, 3.0)], false)[0]
+				r.foe.rotation.y = PI,
 			"ev": [[0.9, "do", func(r): r.foe.take_damage(45)], [1.35, "do", func(r): r.foe.take_damage(400)]]},
 		"x_campfire": {"ch": 3, "len": 9.0, "husks": "hide", "bait": gone, "settle": 2.5,
 			"cam": [[0.0, "seat+2.3,0.9,2.2", "seat+0,0.95,0.2", 36.0], [9.0, "seat+1.5,1.0,1.9", "seat+0,1.0,0.1", 30.0]],
 			"go": func(r):
 				var c: Vector2 = Frontier.SITES.harlan_homestead.pos + Vector2(4.0, 2.0)
-				var s: Vector2 = c + Vector2(cos(2.6), sin(2.6)) * 1.75
+				var s: Vector2 = c + Vector2(cos(2.6), sin(2.6)) * 1.22
 				r.sit_eli(Vector3(s.x, Frontier.height(s.x, s.y), s.y), Vector3(c.x, 0, c.y))},
 		"x_mount_fight": {"ch": 1, "len": 5.0, "husks": "hide", "fp": true, "bait": Vector3(98, 0, -2), "ride": true, "aim_at": Vector3(400, 10, -80), "settle": 2.0,
 			"go": func(r):
@@ -186,7 +200,7 @@ static func shots() -> Dictionary:
 				stand(r, r.m._ground_at(n.global_transform * Vector3(0.1, 0, 3.9)) + Vector3(0, 0.05, 0), n.global_transform * Vector3(0, 1.6, 2.66)),
 			"ev": [[0.0, "do", tap], [0.5, "do", on]]},
 		"x_jump": {"ch": 1, "len": 5.0, "husks": "hide", "fp": true, "bait": Vector3(98, 0, -2), "ride": true, "aim_at": Vector3(400, 10, -80),
-			"go": func(r): foes(r, [Vector3(128, 0, -10), Vector3(130, 0, -15)], true, 30),
+			"go": func(r): foes(r, [Vector3(122, 0, -5.5), Vector3(128, 0, -13)], true, 30),
 			"ev": [[0.0, "ride"], [0.6, "key", KEY_SPACE, true], [0.85, "key", KEY_SPACE, false], [1.25, "fire"]]},
 		"x_last_shot": {"ch": 3, "len": 4.0, "husks": "hide", "fp": true, "bait": Vector3(0.2, 0, 13), "settle": 2.0,
 			"go": func(r):

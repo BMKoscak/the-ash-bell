@@ -17,7 +17,14 @@ var _bench: Node
 var _dragging := false
 
 
+## The right stick turns what is on the bench.
+func pad_drag(by: Vector2) -> void:
+	if _bench and not get_viewport().gui_get_focus_owner() is LineEdit:
+		_bench.drag(by)
+
+
 func _ready() -> void:
+	add_to_group("pad_drag")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	UIKit.full_rect(self)
 	theme = UIKit.theme()

@@ -25,6 +25,7 @@ config/windows_native_icon="res://assets/brand/the_ash_bell.ico"
 Settings="*res://scripts/autoload/settings.gd"
 UISound="*res://scripts/autoload/ui_sound.gd"
 Game="*res://scripts/autoload/game.gd"
+Pad="*res://scripts/autoload/pad.gd"
 
 [display]
 

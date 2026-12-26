@@ -2,7 +2,7 @@
   The Ash Bell: free first-person occult Western horror shooter for Windows, made in Godot 4.8.
   Keywords: western horror game, weird west FPS, supernatural western, haunted train, ghost train game, New Year horror game,
   free indie horror game, Godot 4 game, open world desert, revolver shooter, boss fights,
-  Christmas horror game, spaghetti western, gunsmith, weapon customization, bounty hunter game, horse riding game, multiple endings, story-driven indie game, free PC game.
+  Christmas horror game, spaghetti western, gunsmith, weapon customization, controller support, bounty hunter game, horse riding game, multiple endings, story-driven indie game, free PC game.
 -->
 
 <p align="center">
@@ -69,6 +69,7 @@ Version 3.1 puts more in your hands. The Colt comes apart on Wren's bench, there
 </table>
 
 - **Build your own Colt.** Barrels, cylinders, hammers, grips, sights and loads change how it shoots. Finishes, grip panels, engraving, charms, wraps and your own name along the barrel change how it looks. The bench shows the real gun as you choose. Some parts can't be bought, only found.
+- **Full controller support.** Play the whole game on a controller, menus included. Prompts switch to its buttons as soon as you touch it, with Xbox or PlayStation symbols. Look speed, aim assist and vibration are in Settings.
 - **Three special rounds.** Silver goes through one body and into the next, rock salt stops them where they stand, and powderheads burst. Hold <kbd>X</kbd> to pick, and Eli loads them by hand.
 - **Six bounties.** Dell Ruskin keeps the papers at the way station. Each of the wanted fights in a way of their own.
 - **Three new side jobs** in Red Hollow and on the road, each paying with a part you can't get elsewhere.
@@ -276,6 +277,7 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | 🎻 **An original score** | Twenty-seven tracks, playable in the game and included as MP3s you can keep. |
 | 🎥 **A filmic image** | Volumetric fog, global illumination, reflections and a camera finish, scaled by presets from Low to Ultra. |
 | 🚪 **A town you can walk into** | Chapel, crypt, saloon, hotel, store, gunsmith and depot, with people in them for as long as they last. |
+| 🎮 **Controller or keyboard** | Switch at any moment. The prompts follow your hands. |
 | 📦 **Its own installer** | 5 MB, drawn in the game's style, with a matching uninstaller. No administrator rights needed. |
 
 ## Screenshots
@@ -313,18 +315,20 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
   <img src="docs/media/installer_finished.jpg" alt="The Ash Bell custom installer: ready to play" width="32%">
 </p>
 
-| Action | Key |
-|---|---|
-| Move · Look | <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Mouse |
-| Fire · Reload | Left click · <kbd>R</kbd> |
-| Parry (during a boss wind-up) | Right click |
-| Fan the hammer · Drink a tonic | <kbd>F</kbd> · <kbd>T</kbd> |
-| Pick a special round | Hold <kbd>X</kbd> or the middle mouse button |
-| Pistol-whip a husk · Inspect the revolver | <kbd>Q</kbd> · <kbd>V</kbd> |
-| Sprint · Quickstep · Jump | <kbd>Shift</kbd> · <kbd>Ctrl</kbd> / <kbd>Alt</kbd> · <kbd>Space</kbd> |
-| Take ammo, read, punch a ticket, listen to a spirit, take a cultist down from behind | <kbd>E</kbd> |
-| Whistle for your horse · Journal | <kbd>H</kbd> · <kbd>J</kbd> |
-| Pause | <kbd>Esc</kbd> |
+| Action | Keyboard and mouse | Controller (Xbox names) |
+|---|---|---|
+| Move · Look | <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Mouse | Left stick · Right stick |
+| Fire · Aim down the sights | Left click · Right click | <kbd>RT</kbd> · <kbd>LT</kbd> |
+| Reload · Fan the hammer | <kbd>R</kbd> · <kbd>F</kbd> | <kbd>X</kbd> · <kbd>RB</kbd> |
+| Pistol-whip, which parries a boss mid-swing | <kbd>Q</kbd> | <kbd>Y</kbd> |
+| Pick a special round | Hold <kbd>X</kbd> or the middle mouse button | Hold <kbd>LB</kbd> |
+| Drink a tonic · Inspect the revolver | <kbd>T</kbd> · <kbd>V</kbd> | D-pad up · Click the right stick |
+| Sprint · Quickstep · Jump | <kbd>Shift</kbd> · <kbd>Ctrl</kbd> / <kbd>Alt</kbd> · <kbd>Space</kbd> | Click the left stick · <kbd>B</kbd> · <kbd>A</kbd> |
+| Use, talk, mount, climb, take | <kbd>E</kbd> | <kbd>X</kbd> |
+| Dismount, or leave what you're looking at | <kbd>E</kbd> | <kbd>B</kbd> |
+| Whistle for your horse · Journal and map | <kbd>H</kbd> · <kbd>J</kbd> | D-pad left · D-pad right |
+| Tip your hat | <kbd>G</kbd> | D-pad down |
+| Pause | <kbd>Esc</kbd> | <kbd>Menu</kbd> |
 
 Every boss telegraphs its attacks. A well-timed parry staggers them and deals heavy damage. Ammunition caches are scattered around town and in the mine.
 
