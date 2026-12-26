@@ -68,6 +68,7 @@ var variant := ""
 var _poise := 0.0
 ## Share of a bullet that gets through. The Smelter wears a crust until somebody puts water on it.
 var armor := 1.0
+var body: AshBody         # how he takes a round, how he falls, what is left
 var fury: BossFury        # bosses only: what he turns into as he is worn down
 var _slow := 1.0
 var _special_cd := 3.5
@@ -151,7 +152,7 @@ var _boss_audio_pool: Array[AudioStreamPlayer3D] = []
 var _boss_audio_idx := 0
 var _loop_modes_set := false
 var _head_lift_node: Node = null
-var _weathered_mat_cache := {}
+static var _weathered_mat_cache := {}     # shared, so every drover draws with the same few materials
 
 var _rng := RandomNumberGenerator.new()
 
@@ -261,6 +262,7 @@ func _ready() -> void:
 	_build_marshal()
 	_create_attack_telegraph()
 	fury = BossFury.attach(self)
+	body = AshBody.attach(self)
 
 func setup(target: CharacterBody3D) -> void:
 	player = target
@@ -270,6 +272,8 @@ func set_active(value: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not active or dead or _climbing or not is_instance_valid(player) or player.health <= 0:
+		return
+	if body and body.holds(delta):
 		return
 	var flat_to_player := player.global_position - global_position
 	flat_to_player.y = 0.0
@@ -630,8 +634,14 @@ func hit_zone(from: Vector3, dir: Vector3, point: Vector3) -> String:
 	return "leg" if point.y - global_position.y < 0.72 else "body"
 
 
-func take_shot(amount: int, from: Vector3, dir: Vector3, point: Vector3) -> String:
+func take_shot(amount: int, from: Vector3, dir: Vector3, point: Vector3, kind := "belt") -> String:
 	var zone := hit_zone(from, dir, point)
+	if dead or (fury and fury.changing()):
+		return zone
+	if body:
+		var met := body.aim(from, dir, zone == "head")
+		if not met.is_empty():
+			zone = "head" if met.zone == "head" else ("leg" if String(met.zone).begins_with("leg") else "body")
 	var boss := archetype != "husk" and archetype != "choir"
 	var dealt := float(amount)
 	if zone == "head":
@@ -640,8 +650,30 @@ func take_shot(amount: int, from: Vector3, dir: Vector3, point: Vector3) -> Stri
 		dealt *= 0.6
 		if not boss:
 			_slow = 0.5
+	if body:
+		body.shot(dealt * armor, kind)
+	_shot_now = true
 	take_damage(int(dealt), zone)
+	_shot_now = false
+	if body and not dead:
+		body.tell()
 	return zone
+
+var _shot_now := false     # the harm being counted has a place on him already
+
+
+## Hurt by something without a line to it: a blast, a cone of salt, the barrel across the jaw, fire.
+## `from` is where it came from.
+func take_blow(amount: int, from: Vector3, kind: String) -> void:
+	if dead or (fury and fury.changing()):
+		return
+	if body:
+		var to := global_position + Vector3(0, 1.45 if kind == "whip" else 1.15, 0)
+		body.aim(from, (to - from).normalized() if from.distance_to(to) > 0.1 else -global_basis.z, kind == "whip")
+		body.shot(float(amount), kind)
+	_shot_now = true
+	take_damage(amount, "body")
+	_shot_now = false
 
 
 ## Plays the attack so its blow lands as the wind-up ends.
@@ -694,6 +726,9 @@ func stun(seconds: float) -> void:
 func take_damage(amount: int, zone := "body") -> void:
 	if dead or (fury and fury.changing()):
 		return
+	if body and not _shot_now:
+		body.met = {}
+		body._round = "fire"
 	var before := health
 	if armor != 1.0:
 		amount = maxi(1, int(amount * armor))
@@ -713,8 +748,10 @@ func take_damage(amount: int, zone := "body") -> void:
 		if state in ["windup", "aim", "throw", "slam", "charge", "cord"]:
 			_end_special(1.5, 3.5, 0.9 if boss else 0.35)
 			pivot.rotation.x = 0.0
-	if health > 0 and anim_names.has("hit") and (archetype == "husk" or _rng.randf() < 0.35):
-		_play_anim("hit", 1.3, true)
+	if health > 0 and anim_names.has("hit") and (archetype == "husk" or _rng.randf() < 0.35) and not (body and body.busy()):
+		# A hit in the arm, the leg or the head throws that part by itself (see BodyRig).
+		if body == null or body.met.get("zone", "chest") in ["chest", "gut"]:
+			_play_anim("hit", 1.3, true)
 		if archetype == "husk":
 			state = "recover"
 			timer = maxf(timer, 0.45)
@@ -763,6 +800,10 @@ func _evolve() -> void:
 
 func _flash_hurt() -> void:
 	if character_meshes.is_empty():
+		return
+	if body and not body.skin.meshes.is_empty():
+		if body.met.is_empty():
+			body.skin.flash(Vector3(0, 1.2, 0.1), 0.6)
 		return
 	if hurt_overlay == null:
 		hurt_overlay = ShaderMaterial.new()
@@ -883,6 +924,8 @@ func _die() -> void:
 			_play_boss_sound(HUSK_DEATH_SFX, 0.62, 0.7)
 	dead = true
 	state = "dead"
+	if body and body.rig.ok():
+		body.fall()
 	velocity = Vector3.ZERO
 	set_collision_layer_value(1, false)
 	set_collision_mask_value(1, false)
@@ -901,7 +944,10 @@ func _die() -> void:
 	if fury:
 		fury.finish()
 	died.emit()
-	if archetype == "choir":
+	if body and body.mode in ["dead", "ash"]:
+		if fury:
+			Vfx.ash_burst(get_tree().current_scene, global_position, 1.8)
+	elif archetype == "choir":
 		var tw := create_tween()
 		tw.tween_interval(9.0)
 		tw.tween_property(pivot, "position:y", pivot.position.y - 0.6, 2.5)
@@ -1140,7 +1186,7 @@ func _build_choir(big: bool) -> void:
 	var file := ACTORS + "choir.glb"
 	var m := ActorRig.load_character(file, 2.06 if big else _rng.randf_range(1.72, 1.84))
 	var moves := {"idle": [UAL2, "Idle_Lantern"], "walk": [UAL1, "Jog_Fwd"], "attack": [UAL1, "Sword_Attack"],
-		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "patrol": [UAL1, "Walk_Formal"]}
+		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "patrol": [UAL1, "Walk_Formal"], "rise": [UAL2, "LayToIdle"]}
 	if big:
 		moves = {"idle": [UAL1, "Spell_Simple_Idle"], "walk": [UAL1, "Walk_Formal"], "attack": [UAL2, "Sword_Regular_B"],
 			"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "taunt": [UAL1, "Spell_Simple_Enter"], "summon": [UAL1, "Spell_Simple_Shoot"]}
@@ -1164,8 +1210,11 @@ func _build_choir(big: bool) -> void:
 					tint = Color(0.72, 0.68, 0.58)
 				elif archetype == "precentor":
 					tint = Color(0.05, 0.045, 0.05)   # mourning black
-				mat = mat.duplicate() as BaseMaterial3D
-				mat.albedo_color = mat.albedo_color * tint
+				var dyed := "%d|%s" % [mat.get_instance_id(), tint.to_html()]
+				if not _weathered_mat_cache.has(dyed):
+					_weathered_mat_cache[dyed] = mat.duplicate()
+					_weathered_mat_cache[dyed].albedo_color = mat.albedo_color * tint
+				mat = _weathered_mat_cache[dyed]
 				mi.set_surface_override_material(si, mat)
 	if cinder_overlay:
 		cinder_overlay.set_shader_parameter("rim_strength", 0.0 if not big else 0.06)
@@ -1225,12 +1274,8 @@ func _build_husk() -> void:
 	var m := ActorRig.load_character(husk_model, _rng.randf_range(1.72, 1.86))
 	_give(m, husk_model, {"idle": [UAL2, "Zombie_Idle"], "walk": [UAL2, "Zombie_Walk_Fwd"], "attack": [UAL2, "Zombie_Scratch"],
 		"hit": [UAL1, "Hit_Chest"], "death": [UAL1, "Death01"], "rise": [UAL2, "LayToIdle"], "aim": [UAL1, "Pistol_Aim_Neutral"],
-		"sit": [UAL1, "Sitting_Idle"], "stand": [UAL1, "Sitting_Exit"]})
+		"sit": [UAL1, "Sitting_Idle"], "stand": [UAL1, "Sitting_Exit"], "crawl": [UAL1, "Swim_Fwd"]})
 	_attach_character(m, Color(1.0, 0.2, 0.05), 0.35, 2.0, Vector3(0.0, 1.4, 0.2), 0.48)
-	# Burn marks: charred patches with smouldering edges (also restored after hurt flashes).
-	cinder_overlay = _burn_overlay()
-	for mesh_node in character_meshes:
-		mesh_node.material_overlay = cinder_overlay
 	_add_eyes(m, husk_model)
 	if husk_model == MINER:
 		_attach_miner_hat(m)
@@ -1513,6 +1558,8 @@ func _process(_delta: float) -> void:
 	if _eyes:
 		_eyes.visible = not dead
 	# Pause skeleton animation & head lift when inactive and distant.
+	if body and body.mode in ["ash", "gone"]:
+		return
 	if not scripted and not active and not dead and is_instance_valid(player) and anim:
 		var far := global_position.distance_squared_to(player.global_position) > 35.0 * 35.0
 		if far:   # a cutscene may be looking at him from close by while Eli is across town

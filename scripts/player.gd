@@ -141,7 +141,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			wheel.lean(event.relative)
 			return
 	if (event is InputEventKey and event.keycode == KEY_X and not event.echo) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE):
-		if event.pressed and drink_left <= 0.0:
+		if event.pressed and drink_left <= 0.0 and not body.hands_full():
 			_open_wheel()
 		elif not event.pressed and wheel:
 			wheel.close(true)
@@ -414,6 +414,7 @@ var wheel: AmmoWheel
 func _open_wheel() -> void:
 	if wheel == null:
 		wheel = AmmoWheel.new()
+		wheel.holder = self
 		var layer := CanvasLayer.new()
 		layer.layer = 6
 		add_child(layer)
@@ -663,7 +664,8 @@ func _on_discharged(spread_deg: float, damage: int) -> void:
 		if target is Node and target.has_meta("on_shot"):
 			(target.get_meta("on_shot") as Callable).call(hit.position)
 		if kind != "powder":
-			Vfx.impact(get_tree().current_scene, hit.position, hit.normal, "flesh" if is_enemy else Vfx.surface_of(target))
+			if not is_enemy or kind == "salt" or not target.has_method("take_shot"):     # the dead show their own
+				Vfx.impact(get_tree().current_scene, hit.position, hit.normal, "flesh" if is_enemy else Vfx.surface_of(target))
 		if not is_enemy:
 			break
 		skip.append(hit.rid)
@@ -675,7 +677,7 @@ func _wound(target: Node, harm: float, from: Vector3, forward: Vector3, at: Vect
 		harm *= ColtKit.stat("far")
 	if not (String(target.get("archetype")) in ["husk", "choir"]):
 		harm *= ColtKit.stat("boss")
-	var zone: String = target.take_shot(int(round(harm)), from, forward, at) if target.has_method("take_shot") else "body"
+	var zone: String = target.take_shot(int(round(harm)), from, forward, at, hero.fired_kind) if target.has_method("take_shot") else "body"
 	enemy_hit_confirmed.emit(bool(target.get("dead")), zone == "head")
 	if ColtKit.stat("burn") > 0.0 and not bool(target.get("dead")):
 		_burn(target)
@@ -699,9 +701,8 @@ func _on_struck() -> void:
 	if best == null:
 		return
 	var husk := String(best.get("archetype")) in ["husk", "choir"]
-	best.take_damage(int((34 if husk else 8) * ColtKit.stat("whip")))
+	best.take_blow(int((34 if husk else 8) * ColtKit.stat("whip")), eye, "whip")
 	camera_shake = maxf(camera_shake, 0.12)
-	Vfx.impact(get_tree().current_scene, best.global_position + Vector3(0, 1.45, 0), (eye - best.global_position).normalized(), "flesh")
 	enemy_hit_confirmed.emit(bool(best.get("dead")), false)
 
 
