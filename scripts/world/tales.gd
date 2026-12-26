@@ -158,7 +158,7 @@ func _send_off(f: Folk) -> void:
 
 
 func _hester_words() -> String:
-	if talking or not calm():
+	if talking or not unscripted():
 		return ""
 	match stage("watch"):
 		0, 4: return "Talk to Hester Cole"
@@ -401,7 +401,7 @@ func _bench(at: Vector3) -> void:
 
 
 func _tull_words() -> String:
-	if talking or not calm():
+	if talking or not unscripted():
 		return ""
 	match stage("fair"):
 		0, 4: return "Talk to Amos Tull"
@@ -471,7 +471,7 @@ func _clue_spot(id: String) -> void:
 			Journal.collect(id)
 			main.side_jobs._read(CLUES[id], "A Fair Hanging")
 			if is_instance_valid(paper):
-				paper.queue_free()
+				paper.visible = false
 			var left := CLUES.keys().filter(func(k): return not Journal.has(k)).size()
 			if left == 0:
 				eli("eli_fair_know", "Rudd. He bought the horse and he bought the jury.", 1.2)
@@ -622,7 +622,7 @@ func _pitch_wagon() -> void:
 
 
 func _ines_words() -> String:
-	if talking or not calm():
+	if talking or not unscripted():
 		return ""
 	match stage("lamp"):
 		0, 2: return "Talk to Ines Vidal"

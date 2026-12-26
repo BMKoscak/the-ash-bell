@@ -130,7 +130,7 @@ func _clear() -> void:
 
 
 func _ruskin_words() -> String:
-	if talking or not calm():
+	if talking or not unscripted():
 		return ""
 	if stage() == 0:
 		return "Talk to Dell Ruskin"

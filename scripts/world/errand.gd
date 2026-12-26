@@ -90,7 +90,7 @@ func talk(f: Folk, lines: Array, done := Callable()) -> void:
 	f.face(player.global_position)
 	var go_on := spot(f, "Go on", func() -> void: _skip = true, 3.2, 0.5, Vector3(0, 1.4, 0))
 	for l in lines:
-		if not is_inside_tree() or not is_instance_valid(f) or far(f.global_position) > 12.0 or not calm():
+		if not is_inside_tree() or not is_instance_valid(f) or far(f.global_position) > 12.0 or not unscripted():
 			break
 		_skip = false
 		var secs := 0.0

@@ -36,7 +36,7 @@ const NEWS := [
 ]
 const AIMED := {"emmett": "Whoa, now. Whoa.", "jory": "I'm not dead! Look, I'm sweating!", "nell": "Put that down before you hurt the sheets.",
 	"dobbs": "Mister, I've got a wife somewhere.", "odette": "Point it at somebody who's dead already, honey."}
-const CROWS := [Vector3(-10.2, 0, 3.4), Vector3(-10.2, 0, 4.1), Vector3(-10.2, 0, -5.8), Vector3(10.4, 0, -14.0), Vector3(10.4, 0, -21.4), Vector3(10.4, 0, 1.2)]
+const CROWS := [Vector3(-10.0, 9.92, 3.4), Vector3(-10.0, 9.92, 2.8), Vector3(-10.0, 9.92, -4.8), Vector3(10.0, 9.92, -15.0), Vector3(10.0, 9.92, -21.0), Vector3(10.0, 9.92, -21.7)]     # along the false fronts
 
 var who := {}                # id -> {f, step, wait, scared, said, news, prop}
 var _crows: Array = []
@@ -295,20 +295,13 @@ func _birds() -> void:
 				_fly(c)
 		return
 	for at in CROWS:
-		# Whatever is under him at the edge of the roof is what he sits on.
-		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 14, 0), at + Vector3(0, 1.5, 0), 1)
-		var hit := get_world_3d().direct_space_state.intersect_ray(q)
-		if hit.is_empty():
-			continue
 		var c := PropKit.make("crow", LIFE)
 		c.set_meta("no_auto_collide", true)
 		add_child(c)
-		c.global_position = hit.position
+		c.global_position = at
 		c.rotation.y = randf() * TAU
-		c.set_meta("sat", hit.position)
+		c.set_meta("sat", at)
 		_crows.append(c)
-	if _crows.is_empty():
-		_crows.append(null)
 
 
 func _fly(c: Node3D) -> void:

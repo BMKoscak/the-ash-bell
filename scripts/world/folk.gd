@@ -253,9 +253,8 @@ func nod() -> void:
 		turn.nod()
 	face(main.player.global_position)
 	if not speaking() and randf() < 0.6 and not main.hud.speaking():
-		var g: String = "f" if who in ["hester", "ines", "nell", "odette"] else "m"
 		var n := randi() % 3
-		say("nod_%s_%d" % [g, n], ["Evening.", "Harlan.", "Mind yourself out there."][n], false)
+		say("nod_%s_%d" % [who, n], ["Evening.", "Mr. Harlan." if who in ["hester", "tull", "nell", "dobbs"] else "Harlan.", "Mind yourself out there."][n], false)
 
 
 func speaking() -> bool:
