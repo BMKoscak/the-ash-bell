@@ -305,7 +305,11 @@ func neck_in_view(eye: Vector3, ahead: Vector3) -> bool:
 
 ## A hand on his neck: he turns to see who it is and blows.
 func patted(by: Vector3) -> void:
-	gaze.look(by + Vector3(0, 1.35, 0), 3.2)
+	# He leans into the hand first; only when it is gone does he bring his head round.
+	gaze.look(by + Vector3(0, 1.35, 0), 1.5, 0.22)
+	get_tree().create_timer(1.5, false).timeout.connect(func() -> void:
+		if rider == null:
+			gaze.look(by + Vector3(0, 1.35, 0), 2.4))
 	_idle_t = 0.0
 	get_tree().create_timer(0.55, false).timeout.connect(func() -> void:
 		if rider == null:
@@ -319,6 +323,8 @@ func patted(by: Vector3) -> void:
 ## Holds still while somebody climbs on or off.
 func stand_for(p: Node3D) -> void:
 	_held = p != null
+	if p:         # an ear and an eye for whoever is at his side
+		gaze.look(p.global_position + Vector3(0, 1.4, 0), 0.7, 0.30)
 	_called = false
 	target_speed = 0.0
 	speed = 0.0

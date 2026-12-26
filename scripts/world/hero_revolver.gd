@@ -195,6 +195,9 @@ func reset_full() -> void:
 
 
 func request_fire() -> void:
+	if _lay_by > 0.0:             # trouble: the Colt comes up at once
+		_lay_by = 0.0
+		stow_w = minf(stow_w, 0.35)
 	if busy == "reload":
 		_abort_reload = true
 		return
@@ -732,7 +735,7 @@ func _tick_pose(delta: float) -> void:
 	if away != _was_away:
 		_was_away = away
 		_stow_sound(away)
-	stow_w = move_toward(stow_w, 1.0 if not grip_r.is_empty() or stowed else 0.0, delta * 5.0)
+	stow_w = move_toward(stow_w, 1.0 if not grip_r.is_empty() or stowed else (0.74 if away else 0.0), delta * 3.8)
 	var sw := smoothstep(0.0, 1.0, stow_w)
 	pos += Vector3(0.05, -0.42, 0.12) * sw
 	rot += Vector3(deg_to_rad(-52), deg_to_rad(14), 0.0) * sw
@@ -820,7 +823,7 @@ func abort_reload() -> void:
 
 
 ## Two fingers to his lips for the whistle, in the camera's space.
-const LIPS := Vector3(-0.006, -0.066, -0.118)
+const LIPS := Vector3(-0.004, -0.050, -0.128)
 
 const REACH_OUT := 0.20       # s: hip to the thing
 const REACH_HOLD := 0.16
@@ -845,7 +848,7 @@ func reach(at: Vector3, kind := "take") -> void:
 	_reach_kind = kind
 	_reach_t = 0.0
 	if kind == "pat" or kind == "whistle":
-		_lay_by = 1.35 if kind == "pat" else 0.95
+		_lay_by = 1.5 if kind == "pat" else 1.05
 
 
 ## Picks a thing up: a copy of it travels to the hand and goes down to the pocket with it, while the

@@ -191,6 +191,9 @@ func _ready() -> void:
 	var sfx_bus := AudioServer.get_bus_index("SFX")
 	if sfx_bus >= 0 and AudioServer.get_bus_effect_count(sfx_bus) > 0:
 		AudioServer.set_bus_effect_enabled(sfx_bus, 0, chapter in [2, 4, 5, 8, 10])
+	climbs = Climbs.new()
+	add_child(climbs)
+	climbs.setup(self)
 	var added := AutoCollide.apply(level_root, OS.has_environment("ASHBELL_LOG_COLLIDE"))
 	print("AutoCollide: %d prop boxes" % added)
 	Nav.bake(level_root)
@@ -1902,7 +1905,7 @@ func _use_hand() -> void:
 	var words: String = hud.prompt_words()
 	if words == "":
 		return
-	for w in ["talk", "speak", "hear ", "stand with", "mount", "pat his", "descend", "silence", "lay the colt", "listen", "sit "]:
+	for w in ["talk", "speak", "hear ", "stand with", "mount", "pat his", "descend", "silence", "lay the colt", "listen", "sit ", "climb", "lean on"]:
 		if words.contains(w):
 			return
 	var kind := "take"
@@ -2068,6 +2071,7 @@ func _at_bench(on: bool) -> void:
 var _bench: BenchColt
 var shooting_range: ShootingRange
 var touch := Touch.new()
+var climbs: Climbs           # ladders, and the places to sit
 
 ## Shows the nearest find's prompt when nothing more urgent has one, and takes it on E.
 ## The felt mat on the bench in Wren's shop.
@@ -2153,6 +2157,11 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 				prompt = "Try the piano"
 				if Input.is_action_just_pressed("interact"):
 					r.play_piano()
+	if prompt == "" and player.mount == null and climbs.seats.prompt()[1] != "":
+		key = "E"
+		prompt = climbs.seats.prompt()[1]
+		if Input.is_action_just_pressed("interact"):
+			climbs.seats.interact()
 	hud.set_prompt(key, prompt)
 
 

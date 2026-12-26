@@ -45,10 +45,12 @@ func _keep_low(delta: float) -> void:
 		sk.set_bone_global_pose(_bones[i][0], p)
 
 var _duck := 0.0
+var _most := MOST
 
 
-func look(at: Vector3, seconds: float) -> void:
+func look(at: Vector3, seconds: float, most := MOST) -> void:
 	_at = at
+	_most = most
 	_left = seconds
 
 
@@ -63,7 +65,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var head := sk.global_transform * sk.get_bone_global_pose(_bones[-1][0]).origin
 	var to := _body.global_basis.inverse() * (_at - (_body.global_transform * Vector3(0, 1.6, -0.6)))
 	var has := _body.global_basis.inverse() * (head - (_body.global_transform * Vector3(0, 1.6, -0.6)))
-	var want := clampf(wrapf(atan2(-to.x, -to.z) - atan2(-has.x, -has.z), -PI, PI), -MOST, MOST)
+	var want := clampf(wrapf(atan2(-to.x, -to.z) - atan2(-has.x, -has.z), -PI, PI), -_most, _most)
 	_turn = lerp_angle(_turn, want, minf(1.0, delta * 4.0))
 	_nod += delta
 	var up := (inv.basis * Vector3.UP).normalized()

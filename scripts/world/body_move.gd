@@ -112,6 +112,9 @@ func cancel() -> void:
 	seated = {}
 	_ladder = {}
 	_then = Callable()
+	if is_instance_valid(rocker):
+		rocker.rotation.x = 0.0
+	rocker = null
 	player.hero.stowed = false
 	_roused = false
 	_left_at = Vector3.INF
@@ -484,7 +487,12 @@ func take_ladder(foot: Vector3, top: Vector3, into: Vector3, from_top := false) 
 	var sp := f.affine_inverse()
 	var eye := _eye_here(sp)
 	var look := _look_here(sp)
-	_ladder = {"f": f, "h": h, "high": high, "top": top, "phase": h / RUNG, "last": int(h / RUNG)}
+	_ladder = {"f": f, "h": h, "high": high, "top": top, "phase": h / RUNG, "last": int(h / RUNG), "low": 0.0}
+	# The ground may lie a little higher than the ladder's own foot.
+	var down := PhysicsRayQueryParameters3D.create(f * Vector3(0, 1.0, 0.1), f * Vector3(0, -0.6, 0.1), 3, [player.get_rid()])
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(down)
+	if not hit.is_empty():
+		_ladder.low = clampf((sp * (hit.position as Vector3)).y, -0.6, 0.6)
 	_tracks = {"eye": [[0.0, eye], [_dur, Vector3(0, h + 1.55, 0.02)]], "look": [[0.0, look], [_dur, Vector3(0.10 if not from_top else -0.3, 0.0, 0.0)]]}
 	var on := _rungs(h)
 	var g := sp * player.global_position
@@ -511,8 +519,8 @@ func _climb(delta: float) -> void:
 		go *= 1.45
 	var h: float = _ladder.h
 	h += go * 1.55 * delta
-	if Input.is_key_pressed(KEY_SPACE) or h < 0.05:
-		_let_go(f * Vector3(0, maxf(h - 0.05, 0.0), 0.12))
+	if Input.is_key_pressed(KEY_SPACE) or h < float(_ladder.low) + 0.05:
+		_let_go(f * Vector3(0, maxf(h - 0.05, float(_ladder.low) + 0.02), 0.12))
 		return
 	if h > float(_ladder.high) - 0.62:
 		_top_out()
@@ -625,7 +633,7 @@ func sit(seat: Vector3, facing: Vector3, lean := false, rest := Callable()) -> v
 	if g > -0.36 and not lean:      # a low seat: legs out in front
 		_tracks["foot_l"][1][1].z = -0.66
 		_tracks["foot_r"][1][1].z = -0.54
-	_sound(_dur * 0.8, "res://audio/sfx/saddle_creak.ogg", -16.0, 0.8)
+	_sound(_dur * 0.8, "res://audio/sfx/sit_down.ogg", -9.0 if not lean else -18.0)
 	_then = func() -> void:
 		player._collider.disabled = true
 		seated = {"f": f, "eye": down, "stood": stood, "lean": lean, "rest": rest, "t": 0.0, "sec": 0.0}
@@ -633,6 +641,8 @@ func sit(seat: Vector3, facing: Vector3, lean := false, rest := Callable()) -> v
 			_roused = false
 			get_up()
 
+
+var rocker: Node3D              # the rocking chair under him, if it is one
 
 func _sit_still(delta: float) -> void:
 	var f: Transform3D = seated.f
@@ -645,9 +655,16 @@ func _sit_still(delta: float) -> void:
 	var home := _yaw_of(f)
 	player.rotation.y = home + clampf(wrapf(player.rotation.y - home, -PI, PI), -1.5, 1.5)
 	var breathe := sin(seated.t * 1.4) * 0.004
+	var at: Vector3 = seated.eye + Vector3(0, breathe, 0)
+	if is_instance_valid(rocker):
+		var a := sin(seated.t * 1.75) * 0.05 * smoothstep(0.0, 2.0, seated.t)
+		rocker.rotation.x = -a
+		at = at.rotated(Vector3.RIGHT, a)
+	if seated.lean:      # a forearm along the bar
+		player.hero.grip_l = [f * Vector3(-0.20, 0.035, -0.40), f.basis * Vector3(0.9, 0.0, -0.35), smoothstep(0.0, 0.4, seated.t) * (1.0 - player.hero.ads)]
 	var cam: Camera3D = player.camera
 	cam.position = Vector3(0, STAND, 0)
-	player.global_position = f * (seated.eye + Vector3(0, breathe, 0)) - Vector3(0, STAND, 0)
+	player.global_position = f * at - Vector3(0, STAND, 0)
 	player.recoil_pitch = move_toward(player.recoil_pitch, 0.0, delta * 0.72)
 	cam.rotation = Vector3(clampf(player.look_pitch + player.recoil_pitch, -1.35, 1.25), 0.0, 0.0)
 	player.hero.want_ads = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -673,6 +690,10 @@ func get_up() -> void:
 		"look": [[0.0, look], [0.24, look + Vector3(-0.12, 0, 0)], [0.6, look]],
 	}
 	seated = {}
+	player.hero.grip_l = []
+	if is_instance_valid(rocker):
+		rocker.rotation.x = 0.0
+	rocker = null
 
 
 ## Shaken loose by a blow: whatever he was at, he is on his feet and free to move.
