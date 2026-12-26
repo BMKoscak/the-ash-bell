@@ -19,7 +19,7 @@ const MOVES := {"idle": [U1, "Idle"], "talk": [U1, "Idle_Talking"], "walk": [U1,
 	"use": [U1, "Interact"], "jog": [U1, "Jog_Fwd"], "no": [U2, "Idle_No"], "warm": [U1, "Idle_Torch"], "rail": [U2, "Idle_Rail"],
 	"death": [U1, "Death01"], "yes": [U2, "Yes"], "rise": [U2, "LayToIdle"], "push": [U1, "Push"], "sow": [U2, "Farm_Watering"], "stiff": [U1, "Walk_Formal"]}
 ## Metres a second each walk covers for a body 1.75 m tall, measured on the planted foot.
-const PACE := {"walk": 1.19, "carry": 1.19, "jog": 6.6, "stiff": 1.16}
+const PACE := {"walk": 1.19, "carry": 0.72, "jog": 6.6, "stiff": 1.16}
 ## Upper body from the move, legs from another: the library's talking and carrying legs stand like a wrestler's.
 const HALVES := {"talk": ["idle", "Waist"], "fold": ["idle", "Waist"], "lantern": ["idle", "Waist"], "warm": ["idle", "Waist"],
 	"no": ["idle", "Waist"], "yes": ["idle", "Waist"], "use": ["idle", "Waist"], "carry": ["walk", "Clavicle"]}
@@ -67,6 +67,7 @@ static func make(m: Node, name_id: String, at: Vector3, moves := ["idle", "talk"
 
 func _build(file: String, moves: Array) -> void:
 	set_meta("no_auto_collide", true)
+	add_to_group("folk")
 	model = ActorRig.load_character(file, tall)
 	model.name = "Body"
 	model.rotation.y = PI
@@ -199,7 +200,7 @@ func settle(k: String) -> void:
 
 
 func face(at: Vector3) -> void:
-	_yaw_to = atan2(global_position.x - at.x, global_position.z - at.z)
+	_yaw_to = atan2(global_position.x - at.x, global_position.z - at.z) - (get_parent() as Node3D).global_rotation.y
 
 
 func face_now(at: Vector3) -> void:
@@ -244,6 +245,17 @@ func say(line: String, text: String, stay_put := true) -> float:
 			if is_instance_valid(self) and not _going and _now == "talk":
 				play(rest, 0.5))
 	return secs
+
+
+## Answers a hand to the hat: a dip of the head, and sometimes a word.
+func nod() -> void:
+	if turn:
+		turn.nod()
+	face(main.player.global_position)
+	if not speaking() and randf() < 0.6 and not main.hud.speaking():
+		var g: String = "f" if who in ["hester", "ines", "nell", "odette"] else "m"
+		var n := randi() % 3
+		say("nod_%s_%d" % [g, n], ["Evening.", "Harlan.", "Mind yourself out there."][n], false)
 
 
 func speaking() -> bool:

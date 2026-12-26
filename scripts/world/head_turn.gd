@@ -8,6 +8,11 @@ var head := -1
 var want := Vector3.INF
 var _yaw := 0.0
 var _pitch := 0.0
+var _nod := 0.0
+
+
+func nod() -> void:
+	_nod = 1.0
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -28,8 +33,10 @@ func _process_modification_with_delta(delta: float) -> void:
 			p = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -0.4, 0.35)
 	var k := 1.0 - exp(-delta * 4.0)
 	_yaw = lerpf(_yaw, y, k)
+	_nod = maxf(0.0, _nod - delta * 1.1)
 	_pitch = lerpf(_pitch, p, k)
-	if absf(_yaw) + absf(_pitch) < 0.004:
+	var dip := sin(_nod * PI) * 0.34
+	if absf(_yaw) + absf(_pitch) + dip < 0.004:
 		return
 	var to_sk := sk.global_basis.inverse()
 	var up := (to_sk * Vector3.UP).normalized()
@@ -40,5 +47,5 @@ func _process_modification_with_delta(delta: float) -> void:
 			continue
 		var turned := Basis(up, _yaw * float(pair[1]))
 		var pose := sk.get_bone_global_pose(b)
-		pose.basis = turned * Basis(up.cross(face).normalized(), -_pitch * float(pair[1])) * pose.basis
+		pose.basis = turned * Basis(up.cross(face).normalized(), (dip - _pitch) * float(pair[1])) * pose.basis
 		sk.set_bone_global_pose(b, pose)

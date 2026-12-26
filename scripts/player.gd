@@ -128,6 +128,9 @@ func set_active(value: bool) -> void:
 			_heartbeat.stop()
 			_heartbeat.volume_db = -40.0
 
+## What he is bent over or holding up to his eyes: it has the mouse until he lets it go.
+var study: Node = null
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not active:
 		return
@@ -140,6 +143,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open_wheel()
 		elif not event.pressed and wheel:
 			wheel.close(true)
+		return
+	if is_instance_valid(study) and not (event is InputEventKey and event.keycode == KEY_ESCAPE):
+		if event is InputEventMouseMotion:
+			study.turn(event.relative)
+		elif event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_LEFT and study.has_method("click"):
+				study.click()
+			elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and study.has_method("wheel"):
+				study.wheel(event.button_index == MOUSE_BUTTON_WHEEL_UP)
 		return
 	if body.hands_full() and not (event is InputEventKey and event.keycode == KEY_ESCAPE):
 		if event is InputEventMouseMotion and body.kind != "" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -186,6 +198,14 @@ func _physics_process(delta: float) -> void:
 	camera_shake = move_toward(camera_shake, 0.0, delta * 0.55)
 	_tick_drink(delta)
 
+	if is_instance_valid(study):
+		motion_time += delta
+		velocity = Vector3.ZERO
+		hero.move_speed = 0.0
+		hero.sprinting = false
+		hero.want_ads = false
+		_update_heartbeat(delta)
+		return
 	if body.busy():
 		motion_time += delta
 		body.tick(delta)

@@ -42,6 +42,7 @@ var _cork_rest: Array[Transform3D] = []
 var _liquid: MeshInstance3D
 var _fill := 0.86
 var _spilled := false
+var plain := false              # a glass off the bar: no cork, no neck, and its own drink in it
 
 
 func setup(bottle: Node3D) -> void:
@@ -64,6 +65,9 @@ func setup(bottle: Node3D) -> void:
 			g.rim = 0.5
 			g.render_priority = 1
 			mi.material_override = g
+	plain = _bottle.find_child("Whisky*", true, false) != null
+	if plain:
+		return
 	var body := CylinderMesh.new()
 	body.top_radius = 0.0385
 	body.bottom_radius = 0.0385
@@ -105,8 +109,11 @@ func step(delta: float, cam: Transform3D, shoulder: Vector3) -> Variant:
 	var z := y.cross(cam.basis.x).normalized()
 	var turn := Basis(y.cross(z).normalized(), y, z)
 
-	_bottle.global_transform = Transform3D(turn, grip - y * HOLD)
+	_bottle.global_transform = Transform3D(turn, grip - y * (0.045 if plain else HOLD))
 	_bottle.visible = t < 1.93
+	if plain:
+		_bottle.find_child("Whisky*", true, false).visible = t < 1.4
+		return wrist
 	_uncork()
 	if not _spilled:
 		_fill = lerpf(0.86, 0.10, smoothstep(1.02, 1.56, t))

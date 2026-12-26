@@ -198,9 +198,17 @@ func _ready() -> void:
 	var sfx_bus := AudioServer.get_bus_index("SFX")
 	if sfx_bus >= 0 and AudioServer.get_bus_effect_count(sfx_bus) > 0:
 		AudioServer.set_bus_effect_enabled(sfx_bus, 0, chapter in [2, 4, 5, 8, 10])
+	if not Game.epilogue:
+		lootables.setup(self)
+		habits.setup(self)
 	var added := AutoCollide.apply(level_root, OS.has_environment("ASHBELL_LOG_COLLIDE"))
 	print("AutoCollide: %d prop boxes" % added)
 	Nav.bake(level_root)
+	if not Game.epilogue:
+		doors.setup(self)            # after the walking map, which goes straight through them
+		for r in rooms:
+			if r.id == "sheriff" and chapter in [1, 3, 6]:
+				Dog.make(self, r.to_global(Vector3(1.9, 0.40, 5.5)))     # the jail's porch
 	FrontierScatter.lamp_shadows(self)
 	SurfaceDetail.apply(level_root)
 	DrawBudget.apply(level_root)
@@ -2083,12 +2091,18 @@ func _at_bench(on: bool) -> void:
 var _bench: BenchColt
 var shooting_range: ShootingRange
 var touch := Touch.new()
+var lootables := Lootables.new()
+var doors := Doors.new()
+var habits := Habits.new()
 
 ## Shows the nearest find's prompt when nothing more urgent has one, and takes it on E.
 ## The felt mat on the bench in Wren's shop.
 const GUNSMITH_BENCH := Vector3(14.1, 0.335, 8.02)
 
 func _discovery_prompt(key: String, prompt: String) -> void:
+	if is_instance_valid(player.study):
+		hud.set_prompt("E", player.study.words())
+		return
 	if player.body.busy():
 		var up: bool = not player.body.seated.is_empty() and player.body.kind == ""
 		hud.set_prompt("E" if up else "", "Get up" if up else "")
