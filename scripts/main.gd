@@ -84,6 +84,7 @@ var discovery: Discovery
 var side_jobs: SideJobs
 var tales: Tales
 var bounties: Bounties
+var street: StreetLife
 var spirits: Spirits
 var winter: Winter
 var horse: Horse
@@ -541,6 +542,8 @@ func _build_frontier_town_assets() -> void:
 		tales.setup(self)
 		bounties = Bounties.new()
 		bounties.setup(self)
+		street = StreetLife.new()
+		street.setup(self)
 	_place_town_building(FRONTIER_OUTHOUSE_SCENE, "Town Outhouse", Vector3(22.0, 0.0, -31.0), Vector3(1.45, 2.2, 1.45))
 	_build_ash_bell_display()
 	_build_boot_hill()

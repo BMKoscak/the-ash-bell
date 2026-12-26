@@ -31,6 +31,11 @@ func ground(x: float, z: float, from := 1.6) -> Vector3:
 
 ## No boss, no siege, no scene, nobody hunting him.
 func calm() -> bool:
+	return unscripted() and not _hunted()
+
+
+## The same, but he may be in the middle of a fight of his own.
+func unscripted() -> bool:
 	if main._cine_running or main._reveal_running or not main.game_started:
 		return false
 	if main.siege_state >= 0 and main.siege_state < main.SIEGE_DONE:
@@ -38,6 +43,26 @@ func calm() -> bool:
 	if is_instance_valid(main.marshal) and main.marshal.active and not main.marshal.dead:
 		return false
 	return true
+
+
+static var _hunt_seen := false
+static var _hunt_t := -1000
+
+## Any of the dead awake and near enough to matter (looked at three times a second for everyone).
+func _hunted() -> bool:
+	if Time.get_ticks_msec() - _hunt_t > 330:
+		_hunt_t = Time.get_ticks_msec()
+		_hunt_seen = false
+		for e in get_tree().get_nodes_in_group("enemy"):
+			if e.active and not e.dead and e.global_position.distance_to(player.global_position) < 34.0:
+				_hunt_seen = true
+				break
+	return _hunt_seen
+
+
+## The street is fit to be out in. In the first chapter not until the chapel has been held.
+func street_safe() -> bool:
+	return calm() and (main.chapter != 1 or main.siege_state >= main.SIEGE_DONE) and main.chapter in [1, 3, 6]
 
 
 func far(p: Vector3) -> float:

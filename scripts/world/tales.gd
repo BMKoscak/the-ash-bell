@@ -123,7 +123,7 @@ func _knocking() -> void:
 
 ## Who is out: Hester until her brother is seen to, then Tull. Never both.
 func _people() -> void:
-	var quiet: bool = calm() and main.chapter in [1, 3, 6]
+	var quiet: bool = street_safe()
 	var w := stage("watch")
 	var want_hester: bool = quiet and not Journal.has("watch_told")
 	if want_hester and hester == null and far(_v3(HESTER_AT)) < 60.0:
@@ -720,7 +720,7 @@ func _sweep_lamp(delta: float) -> void:
 		var to := Vector2(e.global_position.x - from.x, e.global_position.z - from.z)
 		var lit := to.normalized().dot(a) > 0.955
 		var near: bool = e.global_position.distance_to(p) < 34.0
-		var go: bool = not lit and calm() and (near or e.health < e.max_health)
+		var go: bool = not lit and unscripted() and (near or e.health < e.max_health)
 		if e.active and not go:
 			e.velocity = Vector3.ZERO
 			e.set_active(false)

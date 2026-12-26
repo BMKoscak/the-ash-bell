@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 	if _tick > 0.4:
 		_tick = 0.0
 		_lay_out()
-	if _built >= 0 and calm():
+	if _built >= 0 and unscripted():
 		call("_run_" + HUNTS[_built].id, delta)
 	_seen_shot = false
 
