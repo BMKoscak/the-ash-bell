@@ -16,6 +16,8 @@ static var rounds: Dictionary = {"silver": 4, "salt": 4, "powder": 2}   # specia
 static var range_best: Dictionary = {}   # shooting course -> best score and medal
 static var engraved := "E. HARLAN"     # what is cut along the barrel
 static var jobs: Dictionary = {}     # side job id -> stage (0 = not started)
+static var tack: Array = []          # horse gear owned, "slot:id"
+static var dressed: Dictionary = {}  # slot -> id on the horse now
 static var _loaded := false
 static var _data: Dictionary = {}
 
@@ -36,6 +38,8 @@ static func ensure() -> void:
 		rounds = cf.get_value("journal", "rounds", rounds)
 		range_best = cf.get_value("journal", "range", {})
 		engraved = cf.get_value("journal", "engraved", engraved)
+		tack = cf.get_value("journal", "tack", [])
+		dressed = cf.get_value("journal", "dressed", {})
 		ColtKit.migrate()
 
 
@@ -51,6 +55,8 @@ static func save() -> void:
 	cf.set_value("journal", "rounds", rounds)
 	cf.set_value("journal", "range", range_best)
 	cf.set_value("journal", "engraved", engraved)
+	cf.set_value("journal", "tack", tack)
+	cf.set_value("journal", "dressed", dressed)
 	cf.save(PATH)
 
 
@@ -63,6 +69,8 @@ static func reset() -> void:
 	fitted = {}
 	rounds = {"silver": 4, "salt": 4, "powder": 2}
 	range_best = {}
+	tack = []
+	dressed = {}
 	ColtKit.forget()
 	jobs = {}
 	_loaded = true

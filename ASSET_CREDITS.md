@@ -145,6 +145,7 @@ All Sketchfab models below are licensed **CC BY 4.0** (https://creativecommons.o
 - `assets/models/town/chapel.glb`: the chapel inside and out, its gallery, tower, pews, altar, windows, crypt slab, stair, passage and ossuary, built by `tools/blender/build_chapel.py` from Poly Haven CC0 textures.
 - `assets/models/town/rooms.glb`: the rooms and furniture of the saloon, hotel, general store, gunsmith's and depot, built by `tools/blender/build_rooms.py` from Poly Haven CC0 textures. The depot itself was rebuilt in `tools/blender/build_town.py`.
 - `assets/models/actors/eli*.glb`, `wren.glb` and `barkeep.glb`: dressed and re-modelled by `tools/blender/build_characters.py` on the credited Sketchfab bodies above (CC BY 4.0).
+- `assets/models/actors/`: the people of Red Hollow `tull`, `ruskin`, `emmett`, `dobbs`, `jory`, `quill`, `hester`, `ines`, `nell`, `odette` and the dead deputy `cole`, dressed and re-modelled by `tools/blender/build_townsfolk.py` on the bodies credited above: the men on "old man in coat" by Kasit Studio (CC BY 4.0), the women on .Fuse Woman 1 by Leonardo Carvalho, the deputy's skull from velesi's zombie miner.
 - `assets/credits/`: ink drawings for the closing credits, made from scenes in the game by `tools/ink_sketch.py`.
 - "What the Harmonica Knew", "One More Day", the new "Last Morning", the trailer's score, the townspeople's voices, and the rope, slab, lever, chapel door, hoof, stone footstep and pen sounds were generated with ElevenLabs for this game.
 
