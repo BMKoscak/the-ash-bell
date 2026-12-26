@@ -19,6 +19,7 @@ const ONE_SHOT_ANIMS := ["Skeleton|Jump", "Skeleton|Jump_Run", "Skeleton|Jump_La
 
 var rider: Node3D             # the player while mounted
 var target_speed := 0.0
+var fresh := 0.0              # s left of an apple and a brushing
 var speed := 0.0
 var turn_vel := 0.0
 var last_turn_delta := 0.0
@@ -421,6 +422,7 @@ func _find_ground() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	fresh = maxf(0.0, fresh - delta)
 	var prev_yaw := rotation.y
 	var jump_down := false
 	_braking = false
@@ -430,7 +432,7 @@ func _physics_process(delta: float) -> void:
 		var steer := Input.get_axis("move_right", "move_left") # +1 = left (CCW), -1 = right (CW)
 		var want_sprint := Input.is_action_pressed("sprint") if InputMap.has_action("sprint") else Input.is_key_pressed(KEY_SHIFT)
 		if fwd:
-			target_speed = GALLOP * HorseGear.stat("ear", 1.0) if want_sprint else TROT
+			target_speed = GALLOP * HorseGear.stat("ear", 1.0) * (1.06 if fresh > 0.0 else 1.0) if want_sprint else TROT
 		elif back:
 			if speed > 5.0:
 				_braking = true

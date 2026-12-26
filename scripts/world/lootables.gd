@@ -365,6 +365,7 @@ class SafeDial extends Node:
 	var _back: Transform3D
 	var _hp := 0
 	var _t := 0.0
+	var _figures: Array = []
 
 	static func begin(m: Node, b: Dictionary, d: Node3D, then: Callable) -> void:
 		var s := SafeDial.new()
@@ -379,6 +380,20 @@ class SafeDial extends Node:
 		_back = main.player.camera.transform
 		_hp = main.player.health
 		main.player.hero.stowed = true
+		for k in range(0, MARKS, 10):     # the figures cut in the plate, so a number in a letter can be used
+			var n := Label3D.new()
+			n.text = str(k)
+			n.font = preload("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
+			n.font_size = 40
+			n.pixel_size = 0.00013
+			n.modulate = Color(0.86, 0.80, 0.66)
+			n.outline_size = 0
+			n.shaded = true
+			var a := TAU * k / MARKS
+			n.position = Vector3(sin(a) * 0.0315, cos(a) * 0.0315, 0.0133)
+			n.rotation.z = -a
+			dial.add_child(n)
+			_figures.append(n)
 		main.player.hero.reach(dial.global_position + dial.global_basis.z * 0.03, "clasp")
 		main.hud.show_message("Turn it with the mouse. Right, then left, then right.", 4.0)
 

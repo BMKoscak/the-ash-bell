@@ -775,7 +775,7 @@ func _tick_pose(delta: float) -> void:
 	var sup := _left_support.global_transform
 	_left_mix.global_transform = sup.interpolate_with(_left_free.global_transform, clampf(_left_free_w, 0.0, 1.0))
 	_ik.chains[0].slide = grip_r.size() == 3
-	_ik.chains[1].slide = grip_l.size() == 3 or _reach_kind == "pat"
+	_ik.chains[1].slide = grip_l.size() == 3 or _reach_kind in ["pat", "brush"]
 	for i in _sleeves.size():
 		_sleeves[i].visible = _ik.chains[i].slide and _ik.chains[i].slid > 0.5
 	_tick_grip_r()
@@ -868,8 +868,8 @@ func reach(at: Vector3, kind := "take") -> void:
 	_reach_at = at
 	_reach_kind = kind
 	_reach_t = 0.0
-	if kind == "pat" or kind == "whistle":
-		_lay_by = 1.5 if kind == "pat" else 1.05
+	if kind in ["pat", "whistle", "brush", "feed"]:
+		_lay_by = {"pat": 1.5, "whistle": 1.05, "brush": 3.0, "feed": 1.5}[kind]
 
 
 ## Picks a thing up: a copy of it travels to the hand and goes down to the pocket with it, while the
@@ -959,7 +959,7 @@ func _tick_reach(delta: float) -> void:
 		return
 	_reach_t += delta
 	var cam := global_transform
-	var hold_s := {"push": 0.26, "pull": 0.62, "clasp": 9.0, "whistle": 0.72, "pat": 1.15}.get(_reach_kind, REACH_HOLD) as float
+	var hold_s := {"push": 0.26, "pull": 0.62, "clasp": 9.0, "whistle": 0.72, "pat": 1.15, "brush": 2.6, "feed": 1.05}.get(_reach_kind, REACH_HOLD) as float
 	var out := REACH_OUT
 	var w := smoothstep(0.0, out, _reach_t) * (1.0 - smoothstep(out + hold_s, out + hold_s + REACH_BACK, _reach_t))
 	var mid := clampf((_reach_t - out) / hold_s, 0.0, 1.0)
@@ -980,15 +980,28 @@ func _tick_reach(delta: float) -> void:
 	elif _reach_kind == "pat":          # three soft slaps and a stroke down
 		var lift := absf(cos(minf(mid / 0.62, 1.0) * PI * 3.0)) * (1.0 - smoothstep(0.55, 0.65, mid))
 		p += Vector3(-0.02, 0.05, 0.07) * lift + Vector3(-0.02, -0.10, 0.02) * smoothstep(0.66, 1.0, mid)
+	elif _reach_kind == "brush":        # four long strokes back along the hide, lifting between
+		var turn_ := fposmod(mid * 4.0, 1.0)
+		var stroke := smoothstep(0.0, 0.62, turn_)
+		var back := smoothstep(0.62, 1.0, turn_)
+		p += Vector3(0.13, -0.10, 0.0) * (stroke - back) + Vector3(-0.05, 0.05, 0.05 * sin(back * PI))
 	elif _reach_kind == "whistle":
 		p = LIPS + Vector3(0, 0.002 * sin(mid * 40.0), 0)
 	at = cam * p
-	if _reach_kind == "pat":        # right to the hide, however far he has to lean
+	if _reach_kind in ["pat", "brush"]:        # right to the hide, however far he has to lean
 		at = _reach_at + cam.basis * (p - _reach_plain)
-	_set_left_shape("load" if _reach_kind in ["take", "whistle"] else "eject", w)
-	var goal := _left_for("load" if _reach_kind in ["take", "whistle"] else "eject", at, 0.0)
+	var pinch: bool = _reach_kind in ["take", "whistle", "brush", "feed"]
+	_set_left_shape("load" if pinch else "eject", w)
+	var goal := _left_for("load" if pinch else "eject", at, 0.0)
 	_left_mix.global_transform = _left_mix.global_transform.interpolate_with(goal, w)
-	if is_instance_valid(_held):
+	if is_instance_valid(_held) and _reach_kind in ["brush", "feed"]:
+		# Flat under the palm for the brush, on the flat of the hand for him to take.
+		var hb := _left_mix.global_transform
+		var tip2 := hb * (_poses["load"]["tip"] as Vector3)
+		var flat_ := cam.basis if _reach_kind == "feed" else cam.basis * Basis(Vector3.RIGHT, PI * 0.5)
+		_held.global_transform = Transform3D(flat_, tip2 + cam.basis * (Vector3(0.0, 0.0, -0.028) if _reach_kind == "brush" else Vector3(0.0, -0.020, -0.018)))
+		_held.visible = w > 0.15 and not (_reach_kind == "feed" and mid > 0.7)
+	elif is_instance_valid(_held):
 		var tip := _left_mix.global_transform * (_poses["load"]["tip"] as Vector3)
 		var k := smoothstep(0.0, out + 0.05, _reach_t)
 		var size_k := lerpf(1.0, 0.72, k)

@@ -209,8 +209,31 @@ def tally_stump():
     return prop("tally_stump", o)
 
 
-roots = [wanted_sheet(), smoke_pot(), scarecrow(), gallows(), signal_lamp(), washing_line(), oak_plank(), sawhorses(), broom(), crate(), basket(), hand_cart(), crow(), tally_stump()]
+def dandy_brush():
+    """Back up, bristles down, the length across the hand."""
+    M_BRIS = pbr("bristle", "rough_linen", tint=(.30, .22, .13), sat=.8)
+    def back(u, v):
+        a, b = math.tau * u, math.pi * v; c, s = math.cos(a), math.sin(a)
+        return Vector((.092 * abs(c) ** .6 * (1 if c > 0 else -1) * math.sin(b) ** .35, .032 * abs(s) ** .7 * (1 if s > 0 else -1) * math.sin(b) ** .35, .030 + .011 * math.cos(b)))
+    o = [sheet(back, 40, 14, M_WOOD)]
+    for i in range(15):
+        for k in range(5):
+            x, y = (i - 7) * .0112 + rnd.uniform(-.002, .002), (k - 2) * .0105 + rnd.uniform(-.002, .002)
+            o.append(L([(.0046, 0), (.0052, .012), (.0058, .024), (0, .025)], (x, y, .024), M_BRIS, (180 + rnd.uniform(-7, 7), rnd.uniform(-7, 7), 0), 7))
+    return prop("dandy_brush", o)
+
+
+def apple():
+    M_APPLE = pbr("winter_apple", "rough_linen", tint=(.42, .07, .04), sat=1.3, rough=.45) if "rough" in pbr.__code__.co_varnames else flat("winter_apple", (.34, .035, .022), .36)
+    def f(u, v):
+        a, b = math.tau * u, math.pi * v; r = .036 * (1 + .05 * math.cos(5 * a) * (v - .3)) * (1 - .10 * v)
+        dip = .014 * math.exp(-(math.sin(b) / .35) ** 2)
+        return Vector((math.cos(a) * math.sin(b) * r, math.sin(a) * math.sin(b) * r, .036 + math.cos(b) * (.034 - dip)))
+    return prop("apple", [sheet(f, 28, 20, M_APPLE), tube([(0, 0, .054), (.002, .001, .066), (.006, .002, .078)], [.0016, .0018, .0022], M_WOOD, 6)])
+
+
+roots = [dandy_brush(), apple(), wanted_sheet(), smoke_pot(), scarecrow(), gallows(), signal_lamp(), washing_line(), oak_plank(), sawhorses(), broom(), crate(), basket(), hand_cart(), crow(), tally_stump()]
 bpy.ops.export_scene.gltf(filepath=os.path.join(argv[0], "assets", "models", "frontier", "town_life.glb"), export_format="GLB", export_apply=True, export_yup=True, export_image_format="JPEG", export_jpeg_quality=84)
 print("EXPORTED", len(roots), {r.name: sum(len(o.data.polygons) for o in r.children_recursive if o.type == "MESH") for r in roots})
 exec(open(os.path.join(HERE, "_preview.py"), encoding="utf-8").read())
-preview(roots, argv, {"wanted_sheet": (-4.6, -2.4, 1), "smoke_pot": (-3.6, -2), "scarecrow": (-2.2, -.6), "gallows": (3.6, 4), "signal_lamp": (-.6, -2), "washing_line": (-3.4, 2.5), "oak_plank": (.6, -2.6), "sawhorses": (.6, -.8), "broom": (2.0, -2), "crate": (2.6, -2.4), "basket": (3.4, -2.4), "hand_cart": (4.4, -1), "crow": (-1.4, -3.2, .3), "tally_stump": (-1.4, -3.2)}, (0, -9.5, 3.4), (.2, 1, 1.4), 30)
+preview(roots, argv, {"dandy_brush": (.2, -5.2, 1.6), "apple": (-.2, -5.2, 1.6), "wanted_sheet": (-4.6, -2.4, 1), "smoke_pot": (-3.6, -2), "scarecrow": (-2.2, -.6), "gallows": (3.6, 4), "signal_lamp": (-.6, -2), "washing_line": (-3.4, 2.5), "oak_plank": (.6, -2.6), "sawhorses": (.6, -.8), "broom": (2.0, -2), "crate": (2.6, -2.4), "basket": (3.4, -2.4), "hand_cart": (4.4, -1), "crow": (-1.4, -3.2, .3), "tally_stump": (-1.4, -3.2)}, (0, -9.5, 3.4), (.2, 1, 1.4), 30)

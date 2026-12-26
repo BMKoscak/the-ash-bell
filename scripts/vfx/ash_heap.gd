@@ -23,6 +23,7 @@ static func under(scene: Node, lie: Transform3D, tint: Color, cold: bool) -> Ash
 		(_all.pop_front() as AshHeap)._go()
 	var h := AshHeap.new()
 	h.name = "Ash heap"
+	h.add_to_group("ash_heap")
 	h.mesh = _meshes[randi() % KINDS]
 	h.material_override = _mat
 	h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

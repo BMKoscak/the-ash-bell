@@ -1944,7 +1944,7 @@ func _use_hand() -> void:
 	var words: String = hud.prompt_words()
 	if words == "":
 		return
-	for w in ["talk", "speak", "hear ", "stand with", "mount", "pat his", "descend", "silence", "lay the colt", "listen", "sit ", "climb", "lean on"]:
+	for w in ["talk", "speak", "hear ", "stand with", "mount", "pat his", "descend", "silence", "lay the colt", "listen", "sit ", "climb", "lean on", "brush him", "give him", "go on", "ask ", "get up", "search the ashes", "whisky", "twenty-one", "trade at"]:
 		if words.contains(w):
 			return
 	var kind := "take"
@@ -2161,10 +2161,10 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 	elif prompt == "" and horse and horse.can_mount(player.global_position):
 		key = "E"
 		var pat: bool = horse.neck_in_view(player.camera.global_position, -player.camera.global_basis.z)
-		prompt = "Pat his neck" if pat else "Mount up"
+		prompt = ["Pat his neck", "Brush him down", "Give him an apple"][_horse_care()] if pat else "Mount up"
 		if Input.is_action_just_pressed("interact"):
 			if pat:
-				_pat_horse()
+				_see_to_horse()
 			else:
 				_mount_up()
 	elif prompt == "" and touch.prompt()[1] != "":
@@ -2240,8 +2240,49 @@ func _pat_horse() -> void:
 	player.hero.reach(neck + out.normalized() * 0.13, "pat")
 	get_tree().create_timer(0.16, false).timeout.connect(func() -> void: play_sfx_at(preload("res://audio/sfx/horse_pat.ogg"), neck, -9.0))
 	horse.patted(player.global_position)
-	if ResourceLoader.exists("res://audio/sfx/horse_pat.ogg"):
-		play_sfx_at(load("res://audio/sfx/horse_pat.ogg"), neck, -8.0, randf_range(0.96, 1.04))
+
+
+var _cared := 0               # what he has had since he was last seen to
+var _cared_at := -1000.0
+
+## A pat first; then the brush, then an apple out of the bag. After a while it starts over.
+func _horse_care() -> int:
+	if Time.get_ticks_msec() / 1000.0 - _cared_at > 240.0:
+		_cared = 0
+	return mini(_cared, 2) if _cared < 3 else 0
+
+
+func _see_to_horse() -> void:
+	if player.hero._reach_t >= 0.0:
+		return
+	var what := _horse_care()
+	_cared = _cared + 1 if _cared < 3 else 3
+	_cared_at = Time.get_ticks_msec() / 1000.0
+	if what == 0:
+		_pat_horse()
+		return
+	var eye: Vector3 = player.camera.global_position
+	var neck: Vector3 = horse.tack("neck")
+	var thing := PropKit.make("dandy_brush" if what == 1 else "apple", Errand.LIFE)
+	var at := neck + (Vector3(eye.x, neck.y, eye.z) - neck).normalized() * 0.17
+	if what == 2:
+		at = player.camera.global_transform * Vector3(0.06, 0.03, -0.56)
+	player.hero.reach(at, "brush" if what == 1 else "feed")
+	player.hero.hold(thing, player.camera.global_transform * Transform3D(Basis.IDENTITY, Vector3(-0.2, -0.4, -0.3)), AABB(Vector3(-0.03, 0, -0.03), Vector3(0.06, 0.05, 0.06)))
+	horse.stand_for(player)
+	if what == 2:
+		horse.gaze.look(at, 1.5, 1.0)
+	if what == 1:
+		play_sfx_at(preload("res://audio/sfx/horse_brush.ogg"), neck, -5.0)
+	get_tree().create_timer(0.7 if what == 2 else 2.4, false).timeout.connect(func() -> void:
+		if what == 2:
+			play_sfx_at(preload("res://audio/sfx/horse_eat.ogg"), eye + (neck - eye) * 0.6, -4.0)
+			horse.fresh = 300.0
+			hud.show_message("He'll run the better for that.", 2.5)
+		horse.patted(player.global_position))
+	get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
+		if horse.rider == null and not player.body.busy():
+			horse.stand_for(null))
 
 
 func _get_down() -> void:
