@@ -1070,8 +1070,8 @@ func _build_mine_level() -> void:
 	for i in range(40):
 		var z: float = 24.0 - float(i) * 1.9
 		_add_box("Track sleeper", Vector3(2.5, 0.14, 0.20), Vector3(0.0, -0.015, z), timber)
-	_add_box("Iron rail left", Vector3(0.13, 0.15, 78.0), Vector3(-0.74, 0.13, -9.0), iron)
-	_add_box("Iron rail right", Vector3(0.13, 0.15, 78.0), Vector3(0.74, 0.13, -9.0), iron)
+	_add_box("Iron rail left", Vector3(0.13, 0.15, 78.0), Vector3(-0.74, 0.13, -9.0), iron, false)
+	_add_box("Iron rail right", Vector3(0.13, 0.15, 78.0), Vector3(0.74, 0.13, -9.0), iron, false)   # nothing to trip on
 	for i in range(9):
 		var z: float = 20.0 - float(i) * 8.5
 		var side := -1.0 if i % 2 == 0 else 1.0

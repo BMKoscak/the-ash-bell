@@ -189,7 +189,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("quickstep") and mount == null:
 			_dash()
 
+var _lean_t := 0.0
+var kept := 0                  # how often that was needed
+var _stood := Vector3.INF      # where he was at the end of the last step on his own feet
+
+## Blows, shoves and crowds move him from outside. Whatever did it, he never comes out behind a wall.
+func _keep_inside() -> void:
+	if _stood != Vector3.INF:
+		var way := global_position - _stood
+		if way.length_squared() > 0.0004 and way.length() < 1.6:
+			var up := Vector3(0, 0.95, 0)
+			var q := PhysicsRayQueryParameters3D.create(_stood + up, global_position + up + Vector3(way.x, 0, way.z).normalized() * 0.08, 1, [get_rid()])
+			var hit := get_world_3d().direct_space_state.intersect_ray(q)
+			if not hit.is_empty() and hit.collider is StaticBody3D:
+				global_position = _stood
+				velocity = Vector3(0, minf(velocity.y, 0.0), 0)
+				kept += 1
+	_stood = global_position
+
+
 func _physics_process(delta: float) -> void:
+	if not active or mount or body.busy() or is_instance_valid(study):
+		_stood = Vector3.INF
 	if not active:
 		return
 	parry_timer = maxf(0.0, parry_timer - delta)
@@ -264,6 +285,16 @@ func _physics_process(delta: float) -> void:
 		_last_air_vy = velocity.y
 	_was_on_floor = is_on_floor()
 	move_and_slide()
+	_keep_inside()
+	var leaning: Node = null
+	if move_input.length() > 0.3:
+		for i in get_slide_collision_count():
+			var c := get_slide_collision(i)
+			if c.get_collider() is CharacterBody3D and c.get_collider().has_method("give_way") and c.get_normal().dot(wish_dir) < -0.2:
+				leaning = c.get_collider()
+	_lean_t = _lean_t + delta if leaning else 0.0
+	if _lean_t > 0.35:            # a hand on his flank and he steps over
+		leaning.give_way(wish_dir, delta)
 	motion_time += delta
 	_land_vel += -_land_dip * 140.0 * delta - _land_vel * 14.0 * delta
 	_land_dip += _land_vel * delta
@@ -726,12 +757,14 @@ func _on_struck() -> void:
 
 ## Cinder rounds: three seconds of burning, a tick of damage every second.
 func _burn(target: Node) -> void:
+	var one := target.get_instance_id()
 	for k in 3:
 		get_tree().create_timer(1.0 + k, false).timeout.connect(func():
-			if is_instance_valid(target) and not bool(target.get("dead")):
-				target.take_damage(4)
-				if target is Node3D:
-					Vfx.impact(get_tree().current_scene, (target as Node3D).global_position + Vector3(0, 1.2, 0), Vector3.UP, "flesh"))
+			var hit := instance_from_id(one) as Node if is_instance_id_valid(one) else null
+			if hit != null and not bool(hit.get("dead")):
+				hit.take_damage(4)
+				if hit is Node3D:
+					Vfx.impact(get_tree().current_scene, (hit as Node3D).global_position + Vector3(0, 1.2, 0), Vector3.UP, "flesh"))
 
 
 static var _tracer_mesh: BoxMesh

@@ -1496,7 +1496,7 @@ func _spawn_casing(at: Vector3, _j: int) -> void:
 		var old = _casings.pop_front()  # untyped: its own timer may have freed it already
 		if is_instance_valid(old):
 			old.queue_free()
-	get_tree().create_timer(14.0).timeout.connect(func(): if is_instance_valid(body): body.queue_free())
+	get_tree().create_timer(14.0).timeout.connect(body.queue_free)
 
 
 # ------------------------------------------------------------------ cylinder math

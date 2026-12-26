@@ -610,6 +610,7 @@ func summon_choir(count: int) -> void:
 		var a := TAU * float(k) / float(count) + randf_range(-0.4, 0.4)
 		var at: Vector3 = main.marshal.global_position + Vector3(cos(a) * 9.0, 0.0, sin(a) * 9.0)
 		at.x = clampf(at.x, -7.0, 7.0)
+		at.z = maxf(at.z, -30.5)      # never behind the shut chapel doors
 		var e: Node3D = main._make_enemy("choir", main._ground_at(at), 400 + k + randi() % 60)
 		e.set_active(true)
 

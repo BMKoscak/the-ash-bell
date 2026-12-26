@@ -266,8 +266,9 @@ func _run_in(id: String) -> void:
 	f.pace_anim = "jog"
 	var h: Vector2 = OUT[id].home
 	f.walk_to(ground(h.x, h.y), _gone_in.bind(id), 3.9)
+	var one := f.get_instance_id()      # he may be gone for good by then
 	get_tree().create_timer(14.0, false).timeout.connect(func() -> void:
-		if who.get(id, {}).get("f") == f:
+		if is_instance_id_valid(one) and who.get(id, {}).get("f") == instance_from_id(one):
 			_gone_in(id))
 
 

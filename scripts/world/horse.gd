@@ -19,6 +19,7 @@ const ONE_SHOT_ANIMS := ["Skeleton|Jump", "Skeleton|Jump_Run", "Skeleton|Jump_La
 
 var rider: Node3D             # the player while mounted
 var target_speed := 0.0
+var _wedged := 0.0
 var fresh := 0.0              # s left of an apple and a brushing
 var speed := 0.0
 var turn_vel := 0.0
@@ -29,6 +30,8 @@ var _anim: AnimationPlayer
 var _model: Node3D
 var _called := false
 var _call_to := Vector3.ZERO
+var _call_t := 0.0
+var _call_at := Vector3.INF
 var _idle_t := 0.0
 var _gait := ""
 var lean := 0.0                 # tipped by a man's weight on one stirrup
@@ -54,7 +57,7 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 1
 	floor_snap_length = 0.35
-	floor_max_angle = deg_to_rad(50.0)
+	floor_max_angle = deg_to_rad(58.0)
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.45
@@ -286,15 +289,27 @@ func whistle(to: Vector3) -> void:
 		var gy := Frontier.height(back.x, back.z) if Frontier.enabled else to.y
 		global_position = Vector3(back.x, gy + 0.15, back.z)
 	_called = true
+	_call_t = -0.6
+	_call_at = Vector3.INF
 	_call_to = to
 	_neigh()
+
+
+## Pushed at by a man on foot, he steps over and lets him by.
+func give_way(dir: Vector3, delta: float) -> void:
+	if rider != null or _held or absf(speed) > 0.5:
+		return
+	move_and_collide(Vector3(dir.x, 0, dir.z).normalized() * 1.1 * delta)
+	_play("Skeleton|Walk", 0.25, 0.9)
+	_idle_t = 0.0
+	_action_t = 0.12
 
 
 func can_mount(p: Vector3) -> bool:
 	if rider != null or _held or absf(speed) > 1.2 or absf(p.y - global_position.y) > 1.5:
 		return false
 	var at := global_transform.affine_inverse() * p
-	return absf(at.x) < 1.9 and absf(at.z) < 2.1
+	return absf(at.x) < 1.9 and absf(at.z) < 2.7
 
 
 ## True if he is looking at the neck or the head rather than the saddle.
@@ -464,6 +479,15 @@ func _physics_process(delta: float) -> void:
 			var diff := wrapf(desired_yaw - rotation.y, -PI, PI)
 			turn_vel = clampf(diff * 3.0, -TURN_SLOW, TURN_SLOW)
 			rotation.y += turn_vel * delta
+			# Something in the way: he waits where he is instead of running at it.
+			_call_t += delta
+			if _call_t > 1.0:
+				if _call_at.distance_to(global_position) < 0.35:
+					_called = false
+					target_speed = 0.0
+					speed = 0.0
+				_call_t = 0.0
+				_call_at = global_position
 	else:
 		target_speed = 0.0
 		turn_vel = move_toward(turn_vel, 0.0, 8.0 * delta)
@@ -492,8 +516,19 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 20.0 * delta
 	# Left standing he stands: nothing bumping into him shifts him off his feet.
 	if rider != null or _called or absf(speed) > 0.02 or not grounded_now:
+		var was := global_position
 		move_and_slide()
 		_find_ground()
+		# Wedged in a gully against a rock: he gathers himself and clears it on his own.
+		if rider != null and _grounded and absf(speed) > 4.0 and was.distance_to(global_position) < absf(speed) * delta * 0.15:
+			_wedged += delta
+			if _wedged > 0.7:
+				_wedged = -0.6
+				velocity.y = 8.4
+				floor_snap_length = 0.0
+				_play_action("Skeleton|Jump", 0.72, 1.15)
+		else:
+			_wedged = move_toward(_wedged, 0.0, delta)
 	var on_floor_after := _grounded
 	# Rough ground at a gallop lifts it for a tick or two; only a real drop is a landing.
 	if on_floor_after and not _was_on_floor and _air_t > 0.28:

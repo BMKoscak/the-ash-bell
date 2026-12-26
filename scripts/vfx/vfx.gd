@@ -434,9 +434,7 @@ static func impact(scene: Node, point: Vector3, normal: Vector3, kind: String) -
 	if kind != "flesh":
 		_bullet_hole(scene, point, normal, kind)
 	_play_impact_sfx(scene, point, kind)
-	root.get_tree().create_timer(life + 0.2).timeout.connect(func():
-		if is_instance_valid(root):
-			root.queue_free())
+	root.get_tree().create_timer(life + 0.2).timeout.connect(root.queue_free)
 
 
 static func _puff(root: Node3D, normal: Vector3, color: Color, amount: int, size: float, ash: bool) -> float:
@@ -631,9 +629,7 @@ static func ash_burst(scene: Node, at: Vector3, scale := 1.0, thin := false) -> 
 	l.position.y = 0.9
 	root.add_child(l)
 	l.create_tween().tween_property(l, "light_energy", 0.0, 1.2)
-	root.get_tree().create_timer(3.2).timeout.connect(func():
-		if is_instance_valid(root):
-			root.queue_free())
+	root.get_tree().create_timer(3.2).timeout.connect(root.queue_free)
 
 
 ## Lightweight smouldering tick for ongoing burn damage (no OmniLight3D, 1 small emitter).
