@@ -33,6 +33,10 @@ func _ready() -> void:
 	theme = UIKit.theme()
 	Journal.ensure()
 	_bench = get_tree().get_first_node_in_group("bench_colt")
+	var shade := UIKit.side_shade(true, 0.94, 0.46)      # a gilt barrel must not shine through the words
+	(shade.texture as GradientTexture2D).gradient.set_offset(1, 0.78)
+	(shade.texture as GradientTexture2D).gradient.set_color(1, Color(0.01, 0.01, 0.012, 0.86))
+	add_child(shade)
 	var col := VBoxContainer.new()
 	col.position = Vector2(110, 84)
 	col.add_theme_constant_override("separation", 4)

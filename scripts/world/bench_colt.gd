@@ -5,10 +5,10 @@ extends Node3D
 
 ## Where the eye goes for each slot: a point on the gun (its own space), the turn, and how close.
 const VIEW := {
-	"": [Vector3(0, 0.075, -0.055), 0.25, 0.62], "barrel": [Vector3(0, 0.105, -0.130), 0.35, 0.50], "cylinder": [Vector3(0, 0.095, -0.012), 0.20, 0.30],
+	"": [Vector3(0, 0.075, -0.055), 0.25, 0.62], "barrel": [Vector3(0, 0.105, -0.130), 0.35, 0.50], "cylinder": [Vector3(0, 0.095, -0.030), 0.30, 0.38],
 	"hammer": [Vector3(0, 0.100, 0.020), -0.45, 0.28], "grip": [Vector3(0, 0.055, 0.050), 0.15, 0.36], "stock": [Vector3(0, 0.050, 0.055), 0.10, 0.30],
-	"sight": [Vector3(0, 0.115, -0.150), -0.75, 0.40], "load": [Vector3(0, 0.095, -0.010), 0.30, 0.34], "finish": [Vector3(0, 0.080, -0.050), 0.25, 0.56],
-	"engraving": [Vector3(0, 0.100, -0.045), 0.10, 0.32], "name": [Vector3(0, 0.110, -0.095), 0.06, 0.26], "charm": [Vector3(0, 0.055, -0.045), 0.30, 0.36], "wrap": [Vector3(0, 0.085, -0.065), 0.25, 0.34]}
+	"sight": [Vector3(0, 0.115, -0.150), -0.75, 0.40], "load": [Vector3(0, 0.090, -0.040), 0.35, 0.45], "finish": [Vector3(0, 0.080, -0.050), 0.25, 0.56],
+	"engraving": [Vector3(0, 0.095, -0.075), 0.12, 0.40], "name": [Vector3(0, 0.110, -0.095), 0.06, 0.26], "charm": [Vector3(0, 0.065, -0.055), 0.30, 0.43], "wrap": [Vector3(0, 0.080, -0.070), 0.25, 0.42]}
 
 var colt: Node3D
 var cam: Camera3D
