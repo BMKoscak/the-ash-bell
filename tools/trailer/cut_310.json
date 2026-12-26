@@ -1,0 +1,1290 @@
+{
+"length": 164.9,
+"clips": [
+{
+"at": 0,
+"shot": "w_ride_side",
+"in": 0.4,
+"in_fx": "black",
+"d": 1.6,
+"embers": 0,
+"end": 4.08
+},
+{
+"at": 4.08,
+"shot": "w_ride_home",
+"in": 1.5,
+"in_fx": "fade",
+"d": 0.7,
+"embers": 0,
+"end": 8.88
+},
+{
+"at": 8.88,
+"shot": "mine",
+"in": 0.5,
+"in_fx": "fade",
+"d": 0.6,
+"embers": 0,
+"end": 14.98
+},
+{
+"at": 14.98,
+"shot": "w_tower",
+"in": 0.5,
+"in_fx": "fade",
+"d": 0.5,
+"embers": 0,
+"end": 17.98
+},
+{
+"at": 17.98,
+"shot": "w_rope",
+"in": 0.8,
+"in_fx": "fade",
+"d": 0.5,
+"embers": 0,
+"end": 20.58
+},
+{
+"at": 20.58,
+"shot": "graves",
+"in": 1.7,
+"in_fx": "cut",
+"embers": 0,
+"end": 23.98
+},
+{
+"at": 23.98,
+"shot": "fp_ride",
+"in": 0.4,
+"in_fx": "fade",
+"d": 0.4,
+"embers": 0,
+"end": 28.32
+},
+{
+"at": 28.32,
+"shot": "w_ride_front",
+"in": 1.0,
+"in_fx": "flash",
+"w": 0.5,
+"end": 30.82
+},
+{
+"at": 30.82,
+"shot": "w_saloon",
+"in": 0.4,
+"in_fx": "whip",
+"d": 0.24,
+"end": 32.07
+},
+{
+"at": 32.07,
+"shot": "w_store",
+"in": 0.4,
+"in_fx": "cut",
+"end": 33.32
+},
+{
+"at": 33.32,
+"shot": "w_hotel",
+"in": 0.6,
+"in_fx": "whipr",
+"d": 0.24,
+"end": 34.57
+},
+{
+"at": 34.57,
+"shot": "w_gunsmith",
+"in": 0.6,
+"in_fx": "cut",
+"end": 35.82
+},
+{
+"at": 35.82,
+"shot": "w_gunsmith",
+"in": 0.3,
+"in_fx": "flash",
+"w": 0.5,
+"z1": 1.02,
+"end": 40.82
+},
+{
+"at": 40.82,
+"shot": "fp_draw",
+"in": 0.4,
+"in_fx": "whip",
+"d": 0.24,
+"end": 42.69
+},
+{
+"at": 42.69,
+"shot": "fp_draw",
+"in": 0.4,
+"in_fx": "cut",
+"end": 44.57
+},
+{
+"at": 44.57,
+"shot": "w_depot",
+"in": 0.5,
+"in_fx": "whipr",
+"d": 0.24,
+"end": 46.44
+},
+{
+"at": 46.44,
+"shot": "spirit",
+"in": 0.8,
+"in_fx": "fade",
+"d": 0.25,
+"end": 48.31
+},
+{
+"at": 48.31,
+"black": true,
+"in_fx": "cut",
+"embers": 0,
+"end": 50.78
+},
+{
+"at": 50.78,
+"shot": "fp_open",
+"in": 9.55,
+"in_fx": "flash",
+"hit": true,
+"w": 0.6,
+"end": 53.28
+},
+{
+"at": 53.28,
+"shot": "fp_open",
+"in": 0.8,
+"in_fx": "whip",
+"d": 0.26,
+"end": 55.78
+},
+{
+"at": 55.78,
+"shot": "barrel",
+"in": 0.8,
+"in_fx": "punch",
+"end": 58.28
+},
+{
+"at": 58.28,
+"shot": "horde",
+"in": 0.8,
+"in_fx": "whipr",
+"d": 0.26,
+"end": 60.78
+},
+{
+"at": 60.78,
+"shot": "fp_ride",
+"in": 1.4,
+"in_fx": "burn",
+"d": 0.5,
+"end": 63.28
+},
+{
+"at": 63.28,
+"shot": "n9_coach",
+"in": 0.3,
+"in_fx": "whip",
+"d": 0.26,
+"end": 65.78
+},
+{
+"at": 65.78,
+"shot": "n9_fp",
+"in": 1.4,
+"in_fx": "cut",
+"end": 68.28
+},
+{
+"at": 68.28,
+"shot": "fp_mine",
+"in": 0.3,
+"in_fx": "whipr",
+"d": 0.26,
+"end": 70.78
+},
+{
+"at": 70.78,
+"shot": "evo1",
+"in": 1.6,
+"in_fx": "flash",
+"d": 0.22,
+"hit": true,
+"force": 0.7,
+"end": 72.03
+},
+{
+"at": 72.03,
+"shot": "fpb1",
+"in": 3.9,
+"in_fx": "punch",
+"end": 72.655
+},
+{
+"at": 72.655,
+"shot": "evo2",
+"in": 1.6,
+"in_fx": "whip",
+"d": 0.22,
+"hit": true,
+"force": 0.7,
+"end": 73.905
+},
+{
+"at": 73.905,
+"shot": "fpb2",
+"in": 3.9,
+"in_fx": "punch",
+"end": 74.53
+},
+{
+"at": 74.53,
+"shot": "evo3",
+"in": 1.6,
+"in_fx": "whipr",
+"d": 0.22,
+"hit": true,
+"force": 0.7,
+"end": 75.78
+},
+{
+"at": 75.78,
+"shot": "fpb3",
+"in": 3.9,
+"in_fx": "punch",
+"end": 76.405
+},
+{
+"at": 76.405,
+"shot": "evo4",
+"in": 1.6,
+"in_fx": "flash",
+"d": 0.22,
+"hit": true,
+"force": 0.7,
+"end": 77.655
+},
+{
+"at": 77.655,
+"shot": "fpb4",
+"in": 3.9,
+"in_fx": "punch",
+"end": 78.28
+},
+{
+"at": 78.28,
+"shot": "evo5",
+"in": 1.6,
+"in_fx": "whip",
+"d": 0.22,
+"hit": true,
+"force": 0.7,
+"end": 79.53
+},
+{
+"at": 79.53,
+"shot": "fpb5",
+"in": 3.9,
+"in_fx": "punch",
+"end": 80.155
+},
+{
+"at": 80.155,
+"shot": "evo6",
+"in": 1.6,
+"in_fx": "whipr",
+"d": 0.22,
+"hit": true,
+"force": 0.7,
+"end": 81.405
+},
+{
+"at": 81.405,
+"shot": "fpb6",
+"in": 3.9,
+"in_fx": "punch",
+"end": 82.03
+},
+{
+"at": 82.03,
+"shot": "evo7",
+"in": 1.6,
+"in_fx": "flash",
+"d": 0.22,
+"hit": true,
+"force": 0.7,
+"end": 83.28
+},
+{
+"at": 83.28,
+"shot": "fpb7",
+"in": 3.9,
+"in_fx": "punch",
+"end": 83.905
+},
+{
+"at": 83.905,
+"shot": "v8_smelter",
+"in": 1.6,
+"in_fx": "whip",
+"d": 0.22,
+"hit": true,
+"force": 0.7,
+"end": 85.155
+},
+{
+"at": 85.155,
+"shot": "fpb8",
+"in": 3.9,
+"in_fx": "punch",
+"end": 85.78
+},
+{
+"at": 85.78,
+"shot": "evo9",
+"in": 1.6,
+"in_fx": "whipr",
+"d": 0.22,
+"hit": true,
+"force": 0.7,
+"end": 87.03
+},
+{
+"at": 87.03,
+"shot": "fpb9",
+"in": 3.9,
+"in_fx": "punch",
+"end": 87.655
+},
+{
+"at": 87.655,
+"shot": "evo10",
+"in": 1.6,
+"in_fx": "flash",
+"d": 0.22,
+"hit": true,
+"force": 0.7,
+"end": 88.905
+},
+{
+"at": 88.905,
+"shot": "fpb10",
+"in": 3.9,
+"in_fx": "punch",
+"end": 89.53
+},
+{
+"at": 89.53,
+"shot": "horde",
+"in": 1.0,
+"in_fx": "flash",
+"hit": true,
+"end": 91.41
+},
+{
+"at": 91.41,
+"shot": "kill",
+"in": 0.6,
+"in_fx": "whip",
+"d": 0.24,
+"end": 93.28
+},
+{
+"at": 93.28,
+"black": true,
+"in_fx": "cut",
+"embers": 0,
+"end": 94.58
+},
+{
+"at": 94.58,
+"shot": "fire_light",
+"in": 0.5,
+"in_fx": "fade",
+"d": 1.2,
+"embers": 0.1,
+"gain": 0.95,
+"end": 101.28
+},
+{
+"at": 101.28,
+"shot": "w_stair",
+"in": 0.6,
+"in_fx": "fade",
+"d": 0.8,
+"embers": 0,
+"end": 107.18
+},
+{
+"at": 107.18,
+"shot": "v9_street",
+"in": 2.0,
+"in_fx": "fade",
+"d": 0.8,
+"embers": 0,
+"end": 113.58
+},
+{
+"at": 113.58,
+"shot": "v10_stair",
+"in": 1.0,
+"in_fx": "fade",
+"d": 0.6,
+"embers": 0,
+"end": 117.58
+},
+{
+"at": 117.58,
+"shot": "v10_under",
+"in": 0.6,
+"in_fx": "burn",
+"d": 0.5,
+"embers": 0,
+"end": 120.78
+},
+{
+"at": 120.78,
+"shot": "v10_bell",
+"in": 2.4,
+"in_fx": "flash",
+"d": 0.26,
+"hit": true,
+"end": 123.28
+},
+{
+"at": 123.28,
+"shot": "n9_tunnel",
+"in": 2.0,
+"in_fx": "whip",
+"d": 0.26,
+"hit": false,
+"end": 125.78
+},
+{
+"at": 125.78,
+"shot": "v8_yard",
+"in": 1.5,
+"in_fx": "burn",
+"d": 0.5,
+"hit": false,
+"end": 128.28
+},
+{
+"at": 128.28,
+"shot": "choir_patrol",
+"in": 1.0,
+"in_fx": "whipr",
+"d": 0.26,
+"hit": false,
+"end": 130.78
+},
+{
+"at": 130.78,
+"shot": "w_duel_eli",
+"in": 1.0,
+"in_fx": "cut",
+"d": 0.26,
+"hit": false,
+"end": 133.28
+},
+{
+"at": 133.28,
+"shot": "w_duel_fp",
+"in": 1.0,
+"in_fx": "punch",
+"d": 0.26,
+"hit": false,
+"end": 135.78
+},
+{
+"at": 135.78,
+"shot": "fp_ride",
+"in": 0.5,
+"in_fx": "flash",
+"hit": true,
+"w": 0.7,
+"end": 138.28
+},
+{
+"at": 138.28,
+"shot": "barrel",
+"in": 1.6,
+"in_fx": "whip",
+"d": 0.2,
+"end": 139.53
+},
+{
+"at": 139.53,
+"shot": "fpb7",
+"in": 4.6,
+"in_fx": "cut",
+"d": 0.2,
+"end": 140.78
+},
+{
+"at": 140.78,
+"shot": "w_stair",
+"in": 0.6,
+"in_fx": "whipr",
+"d": 0.2,
+"end": 142.03
+},
+{
+"at": 142.03,
+"shot": "fpb10",
+"in": 5.2,
+"in_fx": "punch",
+"d": 0.2,
+"end": 143.28
+},
+{
+"at": 143.28,
+"shot": "kill",
+"in": 2.0,
+"in_fx": "whip",
+"d": 0.2,
+"end": 144.53
+},
+{
+"at": 144.53,
+"shot": "foreman",
+"in": 1.0,
+"in_fx": "cut",
+"d": 0.2,
+"end": 145.78
+},
+{
+"at": 145.78,
+"shot": "n9_brink",
+"in": 0.3,
+"in_fx": "whipr",
+"d": 0.2,
+"end": 147.03
+},
+{
+"at": 147.03,
+"shot": "fpb2",
+"in": 5.0,
+"in_fx": "punch",
+"d": 0.2,
+"end": 148.28
+},
+{
+"at": 148.28,
+"shot": "kill",
+"in": 1.4,
+"in_fx": "whip",
+"d": 0.2,
+"end": 149.53
+},
+{
+"at": 149.53,
+"shot": "fpb9",
+"in": 5.2,
+"in_fx": "cut",
+"d": 0.2,
+"end": 150.78
+},
+{
+"at": 150.78,
+"shot": "fp_ride",
+"in": 3.4,
+"in_fx": "whipr",
+"d": 0.2,
+"end": 151.405
+},
+{
+"at": 151.405,
+"shot": "fpb4",
+"in": 5.0,
+"in_fx": "punch",
+"d": 0.2,
+"end": 152.03
+},
+{
+"at": 152.03,
+"shot": "n9_front",
+"in": 1.0,
+"in_fx": "whip",
+"d": 0.2,
+"end": 152.655
+},
+{
+"at": 152.655,
+"shot": "fp_mine",
+"in": 1.5,
+"in_fx": "cut",
+"d": 0.2,
+"end": 153.28
+},
+{
+"at": 153.28,
+"shot": "w_duel_fp",
+"in": 0.4,
+"in_fx": "flash",
+"hits": [
+0,
+0.625,
+1.25
+],
+"end": 155.83
+},
+{
+"at": 155.83,
+"black": true,
+"in_fx": "cut",
+"embers": 0,
+"end": 164.9
+}
+],
+"titles": [
+{
+"at": 28.5,
+"for": 2.2,
+"text": "AN OPEN FRONTIER",
+"size": 92,
+"slam": false,
+"y": 880,
+"back": 0
+},
+{
+"at": 36.0,
+"for": 4.6,
+"text": "MAKE THE COLT YOURS",
+"size": 92,
+"slam": false,
+"y": 880,
+"back": 0
+},
+{
+"at": 50.95,
+"for": 2.1,
+"text": "ONE REVOLVER",
+"size": 132,
+"slam": true,
+"y": 880,
+"back": 0.7
+},
+{
+"at": 53.4,
+"for": 2.0,
+"text": "FOUR KINDS OF ROUNDS",
+"size": 92,
+"slam": true,
+"y": 880,
+"back": 0.7
+},
+{
+"at": 60.9,
+"for": 2.0,
+"text": "A FAST HORSE",
+"size": 110,
+"slam": true,
+"y": 880,
+"back": 0.7
+},
+{
+"at": 63.4,
+"for": 2.0,
+"text": "A HAUNTED TRAIN",
+"size": 110,
+"slam": true,
+"y": 880,
+"back": 0.7
+},
+{
+"at": 70.84,
+"for": 1.775,
+"text": "THE CINDER MARSHAL",
+"size": 82,
+"slam": true,
+"y": 880,
+"back": 0.8,
+"kicker": "I"
+},
+{
+"at": 72.715,
+"for": 1.775,
+"text": "THE FOREMAN",
+"size": 82,
+"slam": true,
+"y": 880,
+"back": 0.8,
+"kicker": "II"
+},
+{
+"at": 74.59,
+"for": 1.775,
+"text": "THE UNDERTAKER",
+"size": 82,
+"slam": true,
+"y": 880,
+"back": 0.8,
+"kicker": "III"
+},
+{
+"at": 76.465,
+"for": 1.775,
+"text": "THE DEACON",
+"size": 82,
+"slam": true,
+"y": 880,
+"back": 0.8,
+"kicker": "IV"
+},
+{
+"at": 78.34,
+"for": 1.775,
+"text": "THE CANTOR",
+"size": 82,
+"slam": true,
+"y": 880,
+"back": 0.8,
+"kicker": "V"
+},
+{
+"at": 80.215,
+"for": 1.775,
+"text": "THE PRECENTOR",
+"size": 82,
+"slam": true,
+"y": 880,
+"back": 0.8,
+"kicker": "VI"
+},
+{
+"at": 82.09,
+"for": 1.775,
+"text": "THE CONDUCTOR",
+"size": 82,
+"slam": true,
+"y": 880,
+"back": 0.8,
+"kicker": "VII"
+},
+{
+"at": 83.965,
+"for": 1.775,
+"text": "THE SMELTER",
+"size": 82,
+"slam": true,
+"y": 880,
+"back": 0.8,
+"kicker": "VIII"
+},
+{
+"at": 85.84,
+"for": 1.775,
+"text": "THE MAYOR",
+"size": 82,
+"slam": true,
+"y": 880,
+"back": 0.8,
+"kicker": "IX"
+},
+{
+"at": 87.715,
+"for": 1.775,
+"text": "THE BELLWRIGHT",
+"size": 82,
+"slam": true,
+"y": 880,
+"back": 0.8,
+"kicker": "X"
+},
+{
+"at": 89.6,
+"for": 2.2,
+"text": "TEN BOSSES",
+"size": 150,
+"slam": true,
+"y": 600,
+"back": 0.7
+},
+{
+"at": 120.95,
+"for": 2.2,
+"text": "SOMETHING IS RINGING UNDER THE TOWN",
+"size": 56,
+"slam": false,
+"y": 880,
+"back": 0
+},
+{
+"at": 135.95,
+"for": 2.2,
+"text": "TWO ENDINGS",
+"size": 140,
+"slam": true,
+"y": 880,
+"back": 0.7
+}
+],
+"logo": {
+"at": 155.9,
+"off": 164.9,
+"line": "PLAY IT TONIGHT.  IT IS FREE.",
+"line2": "VERSION 3.1  ON ITCH.IO FOR WINDOWS"
+},
+"audio": [
+[
+"../review/score31/score310.wav",
+0,
+0,
+{
+"bus": "music",
+"for": 164.8,
+"out": 1.5
+}
+],
+[
+"sfx/red_hollow_wind_loop.wav",
+0,
+-15,
+{
+"for": 28,
+"in": 1,
+"out": 1
+}
+],
+[
+"vo/prologue_0.ogg",
+0.9,
+6,
+{
+"bus": "voice"
+}
+],
+[
+"vo/prologue_1.ogg",
+4.4,
+6,
+{
+"bus": "voice"
+}
+],
+[
+"vo/prologue_2.ogg",
+9.2,
+6,
+{
+"bus": "voice"
+}
+],
+[
+"vo/prologue_3.ogg",
+15.4,
+6,
+{
+"bus": "voice"
+}
+],
+[
+"sfx/bell_toll.wav",
+15.5,
+-8,
+{}
+],
+[
+"sfx/bell_toll.wav",
+18.2,
+-13,
+{}
+],
+[
+"sfx/grave_rise.wav",
+20.6,
+-5,
+{}
+],
+[
+"vo/prologue_4.ogg",
+20.9,
+6,
+{
+"bus": "voice"
+}
+],
+[
+"../tools/trailer/audio/impact.mp3",
+28.32,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+30.64,
+-8
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+33.14,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+35.82,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+40.64,
+-8
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+44.39,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+48.31,
+-5
+],
+[
+"vo/confession_intro_3.ogg",
+48.36,
+6,
+{
+"bus": "voice",
+"from": 1.45,
+"in": 0.03
+}
+],
+[
+"sfx/colt_hammer_cock.wav",
+50.42,
+2,
+{}
+],
+[
+"../tools/trailer/audio/impact.mp3",
+50.78,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+53.1,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+55.78,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+58.1,
+-8
+],
+[
+"../tools/trailer/audio/burn.mp3",
+60.73,
+2
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+63.1,
+-8
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+68.1,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+70.78,
+-6
+],
+[
+"../tools/trailer/audio/impact.mp3",
+72.03,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+72.475,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+73.905,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+74.35,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+75.78,
+-6
+],
+[
+"../tools/trailer/audio/impact.mp3",
+76.405,
+-6
+],
+[
+"../tools/trailer/audio/impact.mp3",
+77.655,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+78.1,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+79.53,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+79.975,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+81.405,
+-6
+],
+[
+"../tools/trailer/audio/impact.mp3",
+82.03,
+-6
+],
+[
+"../tools/trailer/audio/impact.mp3",
+83.28,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+83.725,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+85.155,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+85.6,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+87.03,
+-6
+],
+[
+"../tools/trailer/audio/impact.mp3",
+87.655,
+-6
+],
+[
+"../tools/trailer/audio/impact.mp3",
+88.905,
+-6
+],
+[
+"../tools/trailer/audio/impact.mp3",
+89.53,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+91.23,
+-8
+],
+[
+"vo/b10_i2.ogg",
+96.4,
+6,
+{
+"bus": "voice"
+}
+],
+[
+"vo/bw_far_1.ogg",
+103.2,
+6,
+{
+"bus": "voice"
+}
+],
+[
+"vo/may_3.ogg",
+107.4,
+6,
+{
+"bus": "voice",
+"for": 5.4,
+"out": 0.1
+}
+],
+[
+"../tools/trailer/audio/burn.mp3",
+117.53,
+2
+],
+[
+"../tools/trailer/audio/riser.mp3",
+117.6,
+-3
+],
+[
+"vo/bw_taunt_2.ogg",
+117.9,
+6,
+{
+"bus": "voice"
+}
+],
+[
+"../tools/trailer/audio/impact.mp3",
+120.78,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+123.1,
+-8
+],
+[
+"../tools/trailer/audio/burn.mp3",
+125.73,
+2
+],
+[
+"vo/smelter_summon.ogg",
+125.9,
+5,
+{
+"bus": "voice"
+}
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+128.1,
+-8
+],
+[
+"vo/may_taunt_0.ogg",
+130.0,
+5,
+{
+"bus": "voice"
+}
+],
+[
+"../tools/trailer/audio/impact.mp3",
+133.28,
+-6
+],
+[
+"../tools/trailer/audio/impact.mp3",
+135.78,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+138.1,
+-8
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+140.6,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+142.03,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+143.1,
+-8
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+145.6,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+147.03,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+148.1,
+-8
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+150.6,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+151.405,
+-6
+],
+[
+"../tools/trailer/audio/whoosh.mp3",
+151.85,
+-8
+],
+[
+"../tools/trailer/audio/impact.mp3",
+153.28,
+-6
+],
+[
+"../tools/trailer/audio/impact.mp3",
+155.8,
+2
+],
+[
+"sfx/great_toll.ogg",
+155.85,
+2,
+{
+"for": 8.5,
+"out": 3
+}
+],
+[
+"sfx/deep_knock.wav",
+162.2,
+3,
+{}
+],
+[
+"sfx/deep_knock.wav",
+162.82,
+3,
+{}
+],
+[
+"sfx/deep_knock.wav",
+163.44,
+3,
+{}
+]
+]
+}

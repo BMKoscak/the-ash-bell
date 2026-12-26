@@ -615,6 +615,7 @@ func _n9_run(speed: float) -> void:
 
 
 func _fire_event(ev: Array) -> void:
+	print("EV %.3f %s" % [t - roll, ev[1]])      # the cut lays its sounds by these
 	match String(ev[1]):
 		"rise":
 			var k := 0
