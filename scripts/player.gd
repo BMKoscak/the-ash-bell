@@ -124,6 +124,8 @@ func set_active(value: bool) -> void:
 		if wheel:
 			wheel.close(false)
 		velocity = Vector3.ZERO
+		if body and body.busy():
+			body.hide_limbs()
 		if _heartbeat and _heartbeat.playing:
 			_heartbeat.stop()
 			_heartbeat.volume_db = -40.0
@@ -285,14 +287,17 @@ func _ride(delta: float) -> void:
 	var spd := absf(float(mount.get("speed")))
 	var gallop := clampf((spd - 6.0) / 8.5, 0.0, 1.0)
 	var turn_vel := float(mount.get("turn_vel"))
-	var target_y := BodyMove.RIDE_EYE.y - 1.40 + absf(sin(motion_time * (7.2 + gallop * 6.5))) * (0.018 + gallop * 0.048) * clampf(spd / 2.0, 0.0, 1.0)
+	# He goes where the saddle goes, less what his back takes up.
+	var sway: Vector3 = mount.call("seat_sway", delta) * (0.62 if bool(Settings.get_value("head_bob")) else 0.25)
+	var target_y := BodyMove.RIDE_EYE.y - Horse.SADDLE.y + sway.y
 	_ride_cam_y = lerpf(_ride_cam_y, target_y, minf(1.0, delta * 14.0))
 	_ride_roll = lerpf(_ride_roll, clampf(turn_vel * 0.025, -0.045, 0.045), minf(1.0, delta * 8.0))
 	var land_dip: float = float(mount.get("land_bump"))
-	camera.position.x = sin(motion_time * 31.0) * camera_shake * 0.035
+	camera.position.x = lerpf(camera.position.x, sway.x * 0.6, minf(1.0, delta * 10.0)) + sin(motion_time * 31.0) * camera_shake * 0.035
 	camera.position.y = _ride_cam_y - land_dip + cos(motion_time * 37.0) * camera_shake * 0.045
 	camera.rotation.z = _ride_roll + sin(motion_time * 29.0) * camera_shake * 0.10
-	hero.move_speed = minf(spd, WALK_SPEED)
+	hero.move_speed = minf(spd, WALK_SPEED) * 0.4
+	hero.ride_sway = Vector3(sway.x, sway.y, 0.0) * 0.55
 	hero.sprinting = false
 	hero.grounded = true
 	hero.want_ads = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -349,6 +354,7 @@ func _ledge_ahead() -> bool:
 
 
 func reset_view() -> void:
+	body.cancel()
 	rotation = Vector3.ZERO
 	camera.rotation = Vector3.ZERO
 	camera.position.y = 1.62
@@ -745,6 +751,7 @@ func take_damage(amount: int) -> void:
 	if amount < 900:      # a fall under the wheels is a fall under the wheels
 		amount = maxi(1, roundi(amount * Settings.by_difficulty(Settings.DAMAGE_TAKEN)))
 	hurt_cooldown = 0.65
+	body.knock_loose()
 	if drink_left > 0.0:
 		hero.knock_bottle()
 		(sfx_players["drink"] as AudioStreamPlayer).stop()
@@ -789,6 +796,7 @@ func _dash() -> void:
 	_play_sfx("dash", 0.96, 1.04)
 
 func revive() -> void:
+	body.cancel()
 	health = MAX_HEALTH
 	stamina = MAX_STAMINA
 	_exhausted = false

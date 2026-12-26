@@ -424,6 +424,10 @@ func _calibrate() -> void:
 	_setup_trigger_finger()
 	# Left-hand shapes lifted from the rig's own reload: pushing the ejector and thumbing a round in.
 	_l_arm_bone = _skel.find_bone("L_arm_00")
+	for mi: MeshInstance3D in _skel.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin:
+			_sleeves = [SleeveEnd.grow(mi, _skel, _skel.find_bone("R_arm_024"), _skel.find_bone("R_elbow_025")), SleeveEnd.grow(mi, _skel, _l_arm_bone, _skel.find_bone("L_elbow_01"))]
+			break
 	_poses["eject"] = _sample_left(1.2)
 	_poses["load"] = _sample_left(2.0)
 	_ap.seek(0.0, true)
@@ -709,7 +713,8 @@ func _tick_pose(delta: float) -> void:
 	var breathe_r := Vector3(sin(_t * 1.1) * 0.004, sin(_t * 0.7) * 0.003, 0.0) * (1.0 - s * 0.6)
 
 	var base := _hip_pivot.interpolate_with(_ads_pivot, s)
-	var pos := bob + breathe + _rec_p + Vector3(0.0, _land, 0.0)
+	ride_sway = ride_sway.lerp(Vector3.ZERO, minf(1.0, delta * 6.0))
+	var pos := bob + breathe + _rec_p + Vector3(0.0, _land, 0.0) - ride_sway * (1.0 - s * 0.85)
 	var rot := _sway + bob_r + breathe_r + _rec_r
 	# sprint: gun dips low, cants inward, and swings rhythmically
 	var sprint_swing := Vector3(sin(_bob_t) * 0.022, absf(cos(_bob_t)) * -0.020, 0.0) * sprint_w
@@ -722,6 +727,11 @@ func _tick_pose(delta: float) -> void:
 	pos += _seq_pos * _seq_w
 	rot += _seq_rot * _seq_w
 	# both hands wanted elsewhere: the Colt goes down to the holster and comes back up after
+	_lay_by = maxf(0.0, _lay_by - delta)
+	var away := not grip_r.is_empty() or stowed or _lay_by > 0.0
+	if away != _was_away:
+		_was_away = away
+		_stow_sound(away)
 	stow_w = move_toward(stow_w, 1.0 if not grip_r.is_empty() or stowed else 0.0, delta * 5.0)
 	var sw := smoothstep(0.0, 1.0, stow_w)
 	pos += Vector3(0.05, -0.42, 0.12) * sw
@@ -740,6 +750,10 @@ func _tick_pose(delta: float) -> void:
 		_left_free_w = move_toward(_left_free_w, 1.0 - s, delta * 5.0)
 	var sup := _left_support.global_transform
 	_left_mix.global_transform = sup.interpolate_with(_left_free.global_transform, clampf(_left_free_w, 0.0, 1.0))
+	_ik.chains[0].slide = grip_r.size() == 3
+	_ik.chains[1].slide = grip_l.size() == 3 or _reach_kind == "pat"
+	for i in _sleeves.size():
+		_sleeves[i].visible = _ik.chains[i].slide and _ik.chains[i].slid > 0.5
 	_tick_grip_r()
 	if not _tick_swig(delta):
 		_tick_reach(delta)
@@ -755,7 +769,17 @@ var grip_l: Array = []
 var grip_r: Array = []
 var stowed := false             # the Colt in its holster and the right hand empty
 var stow_w := 0.0
+var _was_away := false
+
+func _stow_sound(away: bool) -> void:
+	var file := "res://audio/sfx/holster_%s.ogg" % ("in" if away else "out")
+	var main := get_tree().current_scene
+	if ResourceLoader.exists(file) and main and main.has_method("play_sfx_at"):
+		main.play_sfx_at(load(file), global_position + Vector3(0.2, -0.6, 0), -13.0, randf_range(0.96, 1.04))
 var _right_free: Node3D
+var _sleeves: Array = []
+var ride_sway := Vector3.ZERO   # what the saddle is doing under him
+var _lay_by := 0.0              # s the Colt hangs at his side while the other hand is busy with something gentle
 
 func _tick_grip_r() -> void:
 	if _right_free == null:
@@ -795,12 +819,16 @@ func abort_reload() -> void:
 		_abort_reload = true
 
 
+## Two fingers to his lips for the whistle, in the camera's space.
+const LIPS := Vector3(-0.006, -0.066, -0.118)
+
 const REACH_OUT := 0.20       # s: hip to the thing
 const REACH_HOLD := 0.16
 const REACH_BACK := 0.34
 const ARM_LENGTH := 0.60
 var _reach_t := -1.0
 var _reach_at := Vector3.ZERO    # world
+var _reach_plain := Vector3.ZERO
 var _reach_kind := ""            # take, push, pull, drink
 var _held: Node3D
 var _held_from := Transform3D.IDENTITY
@@ -816,6 +844,8 @@ func reach(at: Vector3, kind := "take") -> void:
 	_reach_at = at
 	_reach_kind = kind
 	_reach_t = 0.0
+	if kind == "pat" or kind == "whistle":
+		_lay_by = 1.35 if kind == "pat" else 0.95
 
 
 ## Picks a thing up: a copy of it travels to the hand and goes down to the pocket with it, while the
@@ -905,7 +935,7 @@ func _tick_reach(delta: float) -> void:
 		return
 	_reach_t += delta
 	var cam := global_transform
-	var hold_s := {"push": 0.26, "pull": 0.62, "clasp": 9.0}.get(_reach_kind, REACH_HOLD) as float
+	var hold_s := {"push": 0.26, "pull": 0.62, "clasp": 9.0, "whistle": 0.72, "pat": 1.15}.get(_reach_kind, REACH_HOLD) as float
 	var out := REACH_OUT
 	var w := smoothstep(0.0, out, _reach_t) * (1.0 - smoothstep(out + hold_s, out + hold_s + REACH_BACK, _reach_t))
 	var mid := clampf((_reach_t - out) / hold_s, 0.0, 1.0)
@@ -918,13 +948,21 @@ func _tick_reach(delta: float) -> void:
 	p = from + d.normalized() * minf(d.length(), ARM_LENGTH)
 	p.x = clampf(p.x, -0.36, 0.10)
 	p.y = clampf(p.y, -0.34, 0.12)
+	_reach_plain = p
 	if _reach_kind == "pull":
 		p.y += 0.05 - 0.26 * smoothstep(0.1, 0.75, mid)
 	elif _reach_kind == "push":
 		p.z -= 0.07 * smoothstep(0.0, 0.8, mid)
+	elif _reach_kind == "pat":          # three soft slaps and a stroke down
+		var lift := absf(cos(minf(mid / 0.62, 1.0) * PI * 3.0)) * (1.0 - smoothstep(0.55, 0.65, mid))
+		p += Vector3(-0.02, 0.05, 0.07) * lift + Vector3(-0.02, -0.10, 0.02) * smoothstep(0.66, 1.0, mid)
+	elif _reach_kind == "whistle":
+		p = LIPS + Vector3(0, 0.002 * sin(mid * 40.0), 0)
 	at = cam * p
-	_set_left_shape("load" if _reach_kind == "take" else "eject", w)
-	var goal := _left_for("load" if _reach_kind == "take" else "eject", at, 0.0)
+	if _reach_kind == "pat":        # right to the hide, however far he has to lean
+		at = _reach_at + cam.basis * (p - _reach_plain)
+	_set_left_shape("load" if _reach_kind in ["take", "whistle"] else "eject", w)
+	var goal := _left_for("load" if _reach_kind in ["take", "whistle"] else "eject", at, 0.0)
 	_left_mix.global_transform = _left_mix.global_transform.interpolate_with(goal, w)
 	if is_instance_valid(_held):
 		var tip := _left_mix.global_transform * (_poses["load"]["tip"] as Vector3)

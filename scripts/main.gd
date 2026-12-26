@@ -1657,7 +1657,7 @@ func _update_checkpoint(delta: float) -> void:
 		return
 	_cp_t = 0.5
 	var st := Checkpoint.stage(self)
-	if st == _cp_stage or st in ["", "-"] or player.health <= 0 or player.mount != null or not player.is_on_floor():
+	if st == _cp_stage or st in ["", "-"] or player.health <= 0 or player.mount != null or player.body.busy() or not player.is_on_floor():
 		return
 	_cp_stage = st
 	Game.checkpoint = Checkpoint.snapshot(self, st)
@@ -1697,10 +1697,12 @@ func _reveal_boss() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if discovery and event.is_action_pressed("journal") and pause_menu == null:
 		_toggle_pause("journal")
-	elif horse and event.is_action_pressed("whistle") and game_started and not _reveal_running and player.mount == null:
-		horse.whistle(player.global_position)
+	elif horse and event.is_action_pressed("whistle") and game_started and not _reveal_running and player.mount == null and not player.body.hands_full():
+		player.hero.reach(player.camera.global_position, "whistle")
 		hud.show_message("Eli whistles for his horse.", 2.0)
-		play_sfx_at(load("res://audio/sfx/whistle.wav"), player.global_position + Vector3(0, 1.6, 0), -3.0, randf_range(0.97, 1.03), 20.0)
+		get_tree().create_timer(0.26, false).timeout.connect(func() -> void:
+			horse.whistle(player.global_position)
+			play_sfx_at(load("res://audio/sfx/whistle.wav"), player.global_position + Vector3(0, 1.6, 0), -3.0, randf_range(0.97, 1.03), 20.0))
 
 
 func _toggle_pause(open_on := "") -> void:
@@ -1900,7 +1902,7 @@ func _use_hand() -> void:
 	var words: String = hud.prompt_words()
 	if words == "":
 		return
-	for w in ["talk", "speak", "hear ", "stand with", "mount", "descend", "silence", "lay the colt", "listen", "sit "]:
+	for w in ["talk", "speak", "hear ", "stand with", "mount", "pat his", "descend", "silence", "lay the colt", "listen", "sit "]:
 		if words.contains(w):
 			return
 	var kind := "take"
@@ -2097,9 +2099,13 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 				_get_down()
 	elif prompt == "" and horse and horse.can_mount(player.global_position):
 		key = "E"
-		prompt = "Mount up"
+		var pat: bool = horse.neck_in_view(player.camera.global_position, -player.camera.global_basis.z)
+		prompt = "Pat his neck" if pat else "Mount up"
 		if Input.is_action_just_pressed("interact"):
-			_mount_up()
+			if pat:
+				_pat_horse()
+			else:
+				_mount_up()
 	elif prompt == "" and touch.prompt()[1] != "":
 		key = "E"
 		prompt = touch.prompt()[1]
@@ -2160,9 +2166,25 @@ func _mount_up() -> void:
 		_saddlebag())
 
 
+func _pat_horse() -> void:
+	var eye: Vector3 = player.camera.global_position
+	var neck: Vector3 = horse.tack("neck")
+	var out: Vector3 = eye - neck
+	out.y = 0.0
+	player.hero.reach(neck + out.normalized() * 0.13, "pat")
+	horse.patted(player.global_position)
+	if ResourceLoader.exists("res://audio/sfx/horse_pat.ogg"):
+		play_sfx_at(load("res://audio/sfx/horse_pat.ogg"), neck, -8.0, randf_range(0.96, 1.04))
+
+
 func _get_down() -> void:
+	# Down on the side he is looking to; the near side if he looks ahead.
+	var turned := wrapf(player.rotation.y - horse.rotation.y, -PI, PI)
+	var to: Vector3 = horse.step_off(1.0 if turned < -0.5 and turned > -2.6 else -1.0)
+	if not to.is_finite():
+		hud.show_message("No room to get down here.", 2.0)
+		return
 	horse.speed = 0.0
-	var to: Vector3 = horse.step_off(-1.0)
 	player.set_mount(null)
 	horse.dismount()
 	horse.stand_for(player)

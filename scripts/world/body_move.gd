@@ -23,6 +23,10 @@ var _cues := []                 # [time, Callable]
 var _then := Callable()
 var _off := Vector2.ZERO        # how far he has turned his head from where the move looks
 var _ladder := {}
+var _pins := []                 # [track, where it really is this moment, from, to]
+var _undo := Callable()         # puts back what a move had taken hold of, if it is broken off
+var _left_at := Vector3.INF     # where the last tick put him
+var _roused := false            # hit while sitting down
 
 
 func _init(p: CharacterBody3D) -> void:
@@ -74,8 +78,11 @@ func _begin(what: String, length: float, anchor: Node3D, frame := Transform3D.ID
 	_tracks = {}
 	_grips = []
 	_cues = []
+	_pins = []
 	_then = Callable()
+	_undo = Callable()
 	_off = Vector2.ZERO
+	_left_at = player.global_position
 	player.velocity = Vector3.ZERO
 	if player._collider:
 		player._collider.disabled = true
@@ -90,6 +97,63 @@ func turn_head(rel: Vector2) -> void:
 
 
 func tick(delta: float) -> void:
+	if _left_at.is_finite() and player.global_position.distance_to(_left_at) > 0.6:
+		cancel()          # somebody else has put him elsewhere: a cutscene, a restart
+		return
+	_step(delta)
+	_left_at = player.global_position if busy() else Vector3.INF
+
+
+## Breaks off whatever he was at, leaving him on his feet where he is.
+func cancel() -> void:
+	if not busy():
+		return
+	kind = ""
+	seated = {}
+	_ladder = {}
+	_then = Callable()
+	player.hero.stowed = false
+	_roused = false
+	_left_at = Vector3.INF
+	player.hero.grip_l = []
+	player.hero.grip_r = []
+	player.camera.position = Vector3(0, STAND, 0)
+	player.camera.rotation.z = 0.0
+	legs.visible = false
+	if player._collider:
+		player._collider.disabled = player.mount != null
+	if _undo.is_valid():
+		_undo.call()
+	_undo = Callable()
+
+
+## Out of sight for a cutscene; the next tick brings them back.
+func hide_limbs() -> void:
+	legs.visible = false
+	player.hero.grip_l = []
+	player.hero.grip_r = []
+
+
+## Puts a run-up of `d` seconds in front of a move already laid out.
+func _delay(d: float, eye: Vector3, look: Vector3) -> void:
+	_dur += d
+	for name in _tracks:
+		for k in _tracks[name]:
+			if k[0] > 0.0:
+				k[0] += d
+	for g in _grips:
+		g[0] += d
+		g[1] += d
+	for pin in _pins:
+		pin[2] += d
+		pin[3] += d
+	for c in _cues:
+		c[0] += d
+	(_tracks["eye"] as Array).insert(1, [d, eye])
+	(_tracks["look"] as Array).insert(1, [d, look])
+
+
+func _step(delta: float) -> void:
 	if not _ladder.is_empty() and kind == "":
 		_climb(delta)
 		return
@@ -119,6 +183,7 @@ func tick(delta: float) -> void:
 			player._collider.disabled = player.mount != null
 		var go := _then
 		_then = Callable()
+		_undo = Callable()
 		if go.is_valid():
 			go.call()
 		if not busy() and player.mount == null:
@@ -133,7 +198,8 @@ func _place(sp: Transform3D, eye: Vector3, look: Vector3) -> void:
 	player.global_position = sp * eye - Vector3(0, cam.position.y, 0)
 	player.rotation.y = _yaw_of(sp) + look.y
 	player.look_pitch = look.x
-	cam.rotation = Vector3(clampf(look.x, -1.35, 1.25), 0.0, look.z)
+	var shake: float = player.camera_shake
+	cam.rotation = Vector3(clampf(look.x + sin(player.motion_time * 33.0) * shake * 0.06, -1.35, 1.25), 0.0, look.z + sin(player.motion_time * 29.0) * shake * 0.10)
 
 
 func _feet(sp: Transform3D) -> void:
@@ -147,7 +213,16 @@ func _feet(sp: Transform3D) -> void:
 	var pelvis := Transform3D(b, eye + Vector3(0, -hips.x, 0) + b * Vector3(0, 0, hips.z))
 	var toe := _at("toe") if _tracks.has("toe") else Vector3.ZERO
 	var dir := b * Vector3(0, toe.x, -1.0)
-	legs.pose(sp * pelvis, sp * _at("foot_l"), sp * _at("foot_r"), sp.basis * dir.rotated(Vector3.UP, toe.y), sp.basis * dir.rotated(Vector3.UP, -toe.y), toe.z)
+	legs.pose(sp * pelvis, _foot(sp, "foot_l"), _foot(sp, "foot_r"), sp.basis * dir.rotated(Vector3.UP, toe.y), sp.basis * dir.rotated(Vector3.UP, -toe.y), toe.z)
+
+
+func _foot(sp: Transform3D, track: String) -> Vector3:
+	var at := sp * _at(track)
+	for pin in _pins:
+		if pin[0] == track:
+			var w := smoothstep(pin[2] - 0.12, pin[2], _t) * (1.0 - smoothstep(pin[3], pin[3] + 0.12, _t))
+			at = at.lerp((pin[1] as Callable).call(), w)
+	return at
 
 
 func _hands(sp: Transform3D) -> void:
@@ -157,7 +232,7 @@ func _hands(sp: Transform3D) -> void:
 		var w := smoothstep(g[0] - 0.16, g[0], _t) * (1.0 - smoothstep(g[1], g[1] + 0.2, _t))
 		if w <= 0.0:
 			continue
-		var e := [sp * (g[3] as Vector3), (sp.basis * (g[4] as Vector3)).normalized(), w]
+		var e := [g[3].call() if g[3] is Callable else sp * (g[3] as Vector3), (sp.basis * (g[4] as Vector3)).normalized(), w]
 		if g[2] == "l" and (l.is_empty() or l[2] < w):
 			l = e
 		elif g[2] == "r" and (r.is_empty() or r[2] < w):
@@ -214,48 +289,71 @@ func _sound(at: float, file: String, vol := -6.0, pitch := 1.0) -> void:
 
 # ------------------------------------------------------------------ the horse
 
-const HORN := Vector3(0.0, 2.02, -0.20)
-const STIRRUP := Vector3(0.335, 1.045, -0.27)
-const RIDE_EYE := Vector3(0.0, 2.52, 0.12)     # Horse.SADDLE plus the riding camera height
-const RIDE_HIPS := Vector3(0.52, 0.0, 0.02)
+const RIDE_EYE := Vector3(0.0, 2.38, -0.10)     # Horse.SADDLE plus the riding camera height
+const RIDE_HIPS := Vector3(0.72, 0.0, 0.03)
+const TREAD := Vector3(0.0, 0.92, -0.27)        # his ankle with the boot in the iron, about
+const ANKLE := Vector3(0.0, 0.112, 0.07)        # from the iron to the ankle above it
+const HORN_BAR := Vector3(0.0, 1.0, -0.25)
+
+
+func _iron(horse: Node3D, s: float) -> Callable:
+	return func() -> Vector3: return horse.stirrup(s) + horse.global_basis * ANKLE
+
+
+## Near hand to the horn, the other over the seat; mirrored on his right side.
+func _saddle_grips(horse: Node3D, s: float, from: float, to: float) -> void:
+	var near := "l" if s < 0.0 else "r"
+	var far := "r" if s < 0.0 else "l"
+	_cue(0.02, func() -> void: player.hero.stowed = true)      # the Colt goes home before he reaches
+	_cue(to + 0.05, func() -> void: player.hero.stowed = false)
+	_grips = [[from, to, near, func() -> Vector3: return horse.tack("horn"), HORN_BAR],
+		[from + 0.12, to - 0.30, far, func() -> Vector3: return horse.tack("cantle") + horse.global_basis * Vector3(s * 0.05, 0.03, 0.0), Vector3(-s * 0.35, 0.10, -1.0) if far == "r" else Vector3(-s * 0.35, 0.10, -1.0)]]
 
 
 ## From whichever side of him Eli is on: hand to the horn, near foot in the stirrup, up, over, down.
 func mount_up(horse: Node3D, then: Callable) -> void:
 	_begin("mount", 1.75, horse)
+	_undo = func() -> void: if is_instance_valid(horse): horse.stand_for(null)
 	var sp := _space().affine_inverse()
 	var eye := _eye_here(sp)
 	var look := _look_here(sp)
 	var s := -1.0 if eye.x < 0.0 else 1.0
 	var face := s * PI * 0.5          # square to the saddle
 	look.y = face + wrapf(look.y - face, -PI, PI)
-	var g := sp * player.global_position
+	var ground := (sp * player.global_position).y + 0.11
+	var low := ground - 0.11 + STAND
 	_tracks = {
-		"eye": [[0.0, eye], [0.42, Vector3(s * 0.74, 1.60, -0.10)], [0.66, Vector3(s * 0.70, 1.50, -0.08)], [1.05, Vector3(s * 0.50, 2.44, 0.02)], [1.32, Vector3(s * 0.12, 2.62, 0.10)], [1.55, RIDE_EYE - Vector3(0, 0.06, 0)], [1.75, RIDE_EYE]],
-		"look": [[0.0, look], [0.40, Vector3(-0.62, face * 0.92, 0.0)], [0.66, Vector3(-0.50, face * 0.86, s * 0.03)], [1.05, Vector3(-0.62, face * 0.55, s * 0.10)], [1.34, Vector3(-0.30, face * 0.16, s * 0.05)], [1.75, Vector3(-0.06, 0.0, 0.0)]],
-		"hips": [[0.0, Vector3(0.72, look.y, 0.08)], [0.42, Vector3(0.70, face * 0.8, 0.10)], [1.05, Vector3(0.66, face * 0.6, 0.10)], [1.40, Vector3(0.55, 0.0, 0.05)], [1.75, RIDE_HIPS]],
+		"eye": [[0.0, eye], [0.40, Vector3(s * 0.70, low - 0.03, -0.16)], [0.68, Vector3(s * 0.56, low - 0.07, -0.16)], [1.05, Vector3(s * 0.42, 2.24, -0.04)], [1.32, Vector3(s * 0.12, 2.47, -0.06)], [1.55, RIDE_EYE - Vector3(0, 0.05, 0)], [1.75, RIDE_EYE]],
+		"look": [[0.0, look], [0.30, Vector3(-0.62, face * 0.90, 0.0)], [0.58, Vector3(-0.28, face * 0.84, s * 0.03)], [0.80, Vector3(-0.16, face * 0.76, s * 0.07)], [1.08, Vector3(-0.60, face * 0.52, s * 0.10)], [1.34, Vector3(-0.42, face * 0.16, s * 0.05)], [1.75, Vector3(-0.10, 0.0, 0.0)]],
+		"hips": [[0.0, Vector3(0.73, look.y, 0.08)], [0.42, Vector3(0.71, face * 0.8, 0.10)], [1.05, Vector3(0.72, face * 0.6, 0.10)], [1.40, Vector3(0.72, 0.0, 0.05)], [1.75, RIDE_HIPS]],
 		"toe": [[0.0, Vector3(0.0, 0.1, 0.2)], [1.05, Vector3(0.0, 0.1, 0.4)], [1.5, Vector3(0.12, 0.25, 0.9)]],
 	}
-	var stir := Vector3(s * STIRRUP.x, STIRRUP.y, STIRRUP.z)
-	var over := Vector3(-s * STIRRUP.x, STIRRUP.y, STIRRUP.z)
-	var ground := g.y + 0.11
-	var near := [[0.0, Vector3(eye.x, ground, eye.z)], [0.30, Vector3(s * 0.66, 0.80, -0.12)], [0.50, stir + Vector3(s * 0.05, 0.03, 0)], [0.60, stir], [1.75, stir]]
-	var far := [[0.0, Vector3(eye.x + s * 0.12, ground, eye.z + 0.1)], [0.45, Vector3(s * 0.72, ground, 0.10)], [0.68, Vector3(s * 0.72, ground, 0.12)], [0.98, Vector3(s * 0.62, 1.55, 0.62)], [1.18, Vector3(s * 0.10, 2.10, 0.78)], [1.38, Vector3(-s * 0.46, 1.62, 0.30)], [1.60, over], [1.75, over]]
+	var stir := Vector3(s * 0.32, TREAD.y, TREAD.z)
+	var over := Vector3(-s * 0.32, TREAD.y, TREAD.z)
+	var near := [[0.0, Vector3(eye.x, ground, eye.z)], [0.28, Vector3(s * 0.64, 0.72, -0.16)], [0.48, stir + Vector3(s * 0.06, 0.03, 0)], [0.58, stir], [1.75, stir]]
+	var far := [[0.0, Vector3(eye.x + s * 0.12, ground, eye.z + 0.1)], [0.42, Vector3(s * 0.74, ground, 0.04)], [0.68, Vector3(s * 0.74, ground, 0.06)], [0.98, Vector3(s * 0.62, 1.42, 0.52)], [1.18, Vector3(s * 0.10, 1.90, 0.62)], [1.38, Vector3(-s * 0.46, 1.45, 0.20)], [1.60, over], [1.75, over]]
 	_tracks["foot_l"] = near if s < 0.0 else far
 	_tracks["foot_r"] = far if s < 0.0 else near
-	_grips = [[0.34, 1.52, "l", HORN, Vector3(0.0, 1.0, -0.25)]]
-	_sound(0.30, "res://audio/sfx/saddle_creak.ogg", -5.0)
+	_pins = [["foot_l" if s < 0.0 else "foot_r", _iron(horse, s), 0.56, 9.0], ["foot_r" if s < 0.0 else "foot_l", _iron(horse, -s), 1.60, 9.0]]
+	_saddle_grips(horse, s, 0.40, 1.42)
+	_sound(0.46, "res://audio/sfx/saddle_creak.ogg", -5.0)
+	_sound(0.72, "res://audio/sfx/cloth_climb.ogg", -12.0, 0.95)
 	_sound(1.46, "res://audio/sfx/saddle_creak.ogg", -8.0, 0.85)
-	_cue(0.70, func() -> void: horse.set("lean", s * 0.045))
-	_cue(1.46, func() -> void:
+	_cue(0.68, func() -> void: horse.set("lean", s * 0.055))
+	_cue(1.40, func() -> void:
 		horse.set("lean", 0.0)
 		horse.set("_land_bump_v", 0.55))
 	_then = then
+	# From his head or his tail he walks round to the stirrup first, not through him.
+	if absf(eye.z + 0.16) > 0.7 or absf(eye.x) > 1.35:
+		var way := Vector3(s * maxf(0.95, minf(absf(eye.x), 1.2)), low - 0.02, clampf(eye.z, -0.9, 0.75))
+		_delay(clampf(eye.distance_to(way) * 0.35 + 0.18, 0.2, 0.7), way, Vector3(-0.35, face, 0.0))
 
 
 ## Off the way he got on: far leg back over, down, both boots on the ground a pace clear of him.
 func step_down(horse: Node3D, to: Vector3, then: Callable) -> void:
-	_begin("dismount", 1.35, horse)
+	_begin("dismount", 1.45, horse)
+	_undo = func() -> void: if is_instance_valid(horse): horse.stand_for(null)
 	var sp := _space().affine_inverse()
 	var end := sp * (to + Vector3(0, STAND, 0))
 	var s := -1.0 if end.x < 0.0 else 1.0
@@ -264,24 +362,25 @@ func step_down(horse: Node3D, to: Vector3, then: Callable) -> void:
 	look.y = wrapf(look.y, -PI, PI)
 	var ground := end.y - STAND + 0.11
 	_tracks = {
-		"eye": [[0.0, _eye_here(sp)], [0.30, Vector3(s * 0.14, 2.62, 0.02)], [0.62, Vector3(s * 0.52, 2.42, 0.0)], [0.98, Vector3(s * 0.84, end.y - 0.10, 0.02)], [1.35, end]],
-		"look": [[0.0, look], [0.34, Vector3(-0.60, face * 0.35, -s * 0.05)], [0.68, Vector3(-0.62, face * 0.70, s * 0.06)], [1.0, Vector3(-0.42, face * 0.78, 0.0)], [1.35, Vector3(-0.08, face * 0.55, 0.0)]],
-		"hips": [[0.0, RIDE_HIPS], [0.62, Vector3(0.66, face * 0.6, 0.10)], [1.35, Vector3(0.74, face * 0.6, 0.08)]],
-		"toe": [[0.0, Vector3(0.12, 0.25, 0.9)], [0.5, Vector3(0.0, 0.1, 0.4)], [1.35, Vector3(0.0, 0.1, 0.2)]],
+		"eye": [[0.0, _eye_here(sp)], [0.30, Vector3(s * 0.12, 2.46, -0.08)], [0.64, Vector3(s * 0.46, 2.22, -0.06)], [1.04, Vector3(s * 0.80, end.y - 0.10, lerpf(-0.10, end.z, 0.3))], [1.45, end]],
+		"look": [[0.0, look], [0.34, Vector3(-0.66, face * 0.35, -s * 0.05)], [0.70, Vector3(-0.52, face * 0.70, s * 0.06)], [1.06, Vector3(-0.30, face * 0.78, 0.0)], [1.45, Vector3(-0.06, face * 0.55, 0.0)]],
+		"hips": [[0.0, RIDE_HIPS], [0.64, Vector3(0.71, face * 0.6, 0.10)], [1.45, Vector3(0.74, face * 0.6, 0.08)]],
+		"toe": [[0.0, Vector3(0.12, 0.25, 0.9)], [0.5, Vector3(0.0, 0.1, 0.4)], [1.45, Vector3(0.0, 0.1, 0.2)]],
 	}
-	var stir := Vector3(s * STIRRUP.x, STIRRUP.y, STIRRUP.z)
-	var over := Vector3(-s * STIRRUP.x, STIRRUP.y, STIRRUP.z)
-	var near := [[0.0, stir], [0.88, stir], [1.08, Vector3(s * 0.80, 0.72, -0.10)], [1.30, Vector3(end.x - s * 0.05, ground, end.z - 0.08)]]
-	var far := [[0.0, over], [0.22, Vector3(-s * 0.46, 1.62, 0.30)], [0.40, Vector3(s * 0.10, 2.10, 0.78)], [0.62, Vector3(s * 0.62, 1.50, 0.55)], [0.92, Vector3(s * 0.82, ground, 0.16)], [1.35, Vector3(end.x + s * 0.05, ground, end.z + 0.10)]]
+	var stir := Vector3(s * 0.32, TREAD.y, TREAD.z)
+	var over := Vector3(-s * 0.32, TREAD.y, TREAD.z)
+	var near := [[0.0, stir], [0.92, stir], [1.14, Vector3(s * 0.80, maxf(0.62, ground + 0.2), -0.12)], [1.38, Vector3(end.x - s * 0.05, ground, end.z - 0.08)]]
+	var far := [[0.0, over], [0.22, Vector3(-s * 0.46, 1.45, 0.20)], [0.42, Vector3(s * 0.10, 1.90, 0.62)], [0.66, Vector3(s * 0.62, 1.32, 0.48)], [0.98, Vector3(s * 0.80, ground, 0.10)], [1.45, Vector3(end.x + s * 0.05, ground, end.z + 0.10)]]
 	_tracks["foot_l"] = near if s < 0.0 else far
 	_tracks["foot_r"] = far if s < 0.0 else near
-	_grips = [[0.16, 0.92, "l", HORN, Vector3(0.0, 1.0, -0.25)]]
+	_pins = [["foot_l" if s < 0.0 else "foot_r", _iron(horse, s), -1.0, 0.92], ["foot_r" if s < 0.0 else "foot_l", _iron(horse, -s), -1.0, 0.06]]
+	_saddle_grips(horse, s, 0.20, 1.02)
 	_sound(0.10, "res://audio/sfx/saddle_creak.ogg", -7.0, 1.08)
-	_cue(0.45, func() -> void: horse.set("lean", s * 0.045))
-	_cue(0.95, func() -> void:
+	_cue(0.45, func() -> void: horse.set("lean", s * 0.055))
+	_cue(0.98, func() -> void:
 		horse.set("lean", 0.0)
 		player._play_sfx("footstep", 0.8, 0.86))
-	_cue(1.24, func() -> void: player._play_sfx("footstep", 0.92, 0.98))
+	_cue(1.34, func() -> void: player._play_sfx("footstep", 0.92, 0.98))
 	_then = then
 
 
@@ -289,20 +388,16 @@ func step_down(horse: Node3D, to: Vector3, then: Callable) -> void:
 func ride(horse: Node3D) -> void:
 	var t := horse.global_transform
 	var sp := Transform3D(t.basis.orthonormalized(), t.origin)
-	var bob := Vector3(0, player.camera.position.y - (RIDE_EYE.y - 1.40), 0)
-	var roll: float = horse.get("_roll")
-	var tip := Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, -float(horse.get("_pitch")))
+	var bob := Vector3(player.camera.position.x, player.camera.position.y - (RIDE_EYE.y - Horse.SADDLE.y), 0)
 	var pelvis := Transform3D(Basis(), RIDE_EYE + Vector3(0, -RIDE_HIPS.x, RIDE_HIPS.z) + bob)
-	var swing: float = sin(player.motion_time * 7.0) * 0.012 * clampf(absf(horse.get("speed")) / 7.0, 0.0, 1.0)
-	var l := tip * Vector3(-STIRRUP.x, STIRRUP.y, STIRRUP.z + swing)
-	var r := tip * Vector3(STIRRUP.x, STIRRUP.y, STIRRUP.z - swing)
-	legs.pose(sp * pelvis, sp * l, sp * r, sp.basis * Vector3(-0.28, 0.12, -1.0), sp.basis * Vector3(0.28, 0.12, -1.0), 0.9)
+	var up := sp.basis * ANKLE
+	legs.pose(sp * pelvis, horse.stirrup(-1.0) + up, horse.stirrup(1.0) + up, sp.basis * Vector3(-0.28, 0.12, -1.0), sp.basis * Vector3(0.28, 0.12, -1.0), 0.9)
 	var hero: HeroRevolver = player.hero
 	var w := (1.0 - smoothstep(0.0, 0.5, hero.ads)) if hero.busy in ["", "recock", "draw", "whip"] and player.drink_left <= 0.0 else 0.0
 	_rein_w = move_toward(_rein_w, w, get_physics_process_delta_time() * 5.0)
 	# He gathers them as he asks for more, and leans them over into a turn.
 	var pull := clampf(float(horse.get("speed")) / 14.0, 0.0, 1.0)
-	var at := Vector3(-0.055 - clampf(float(horse.get("turn_vel")), -1.0, 1.0) * 0.07, 2.13 + bob.y * 0.6, -0.27 - 0.07 * pull + (0.10 if horse.get("_braking") else 0.0))
+	var at := Vector3(-0.045 - clampf(float(horse.get("turn_vel")), -1.0, 1.0) * 0.07, 1.93 + bob.y * 0.6, -0.42 - 0.06 * pull + (0.10 if horse.get("_braking") else 0.0))
 	hero.grip_l = [sp * at, (sp.basis * Vector3(0.35, 1.0, -0.15)).normalized(), _rein_w] if _rein_w > 0.0 else []
 	horse.set("rein_hand", at if _rein_w > 0.6 else Vector3.INF)
 
@@ -391,6 +486,14 @@ func take_ladder(foot: Vector3, top: Vector3, into: Vector3, from_top := false) 
 	var look := _look_here(sp)
 	_ladder = {"f": f, "h": h, "high": high, "top": top, "phase": h / RUNG, "last": int(h / RUNG)}
 	_tracks = {"eye": [[0.0, eye], [_dur, Vector3(0, h + 1.55, 0.02)]], "look": [[0.0, look], [_dur, Vector3(0.10 if not from_top else -0.3, 0.0, 0.0)]]}
+	var on := _rungs(h)
+	var g := sp * player.global_position
+	_tracks["hips"] = [[0.0, Vector3(0.73, look.y, 0.08)], [_dur, Vector3(0.67, 0.0, 0.12)]]
+	for i in 2:
+		var x := -0.12 if i == 0 else 0.12
+		_tracks["foot_l" if i == 0 else "foot_r"] = [[0.0, Vector3(eye.x + x, g.y + 0.11, eye.z)], [_dur * (0.62 if i == 0 else 0.95), on[2 + i]]]
+		_grips.append([_dur * (0.45 if i == 0 else 0.7), 9.0, "l" if i == 0 else "r", on[i], Vector3(-1.0 if i == 0 else 1.0, 0, 0)])
+	_sound(_dur * 0.4, "res://audio/sfx/ladder_rung.ogg", -10.0)
 	if from_top:
 		_tracks["eye"] = [[0.0, eye], [0.40, Vector3(0, high + 1.30, -0.10)], [_dur, Vector3(0, h + 1.55, 0.02)]]
 		_tracks["look"] = [[0.0, look], [0.40, Vector3(-0.75, look.y * 0.4, 0.0)], [_dur, Vector3(-0.3, 0.0, 0.0)]]
@@ -418,7 +521,10 @@ func _climb(delta: float) -> void:
 	var ph := h / RUNG
 	if int(ph) != int(_ladder.last):
 		_ladder.last = int(ph)
-		player._play_sfx("footstep", 1.05, 1.18)
+		if ResourceLoader.exists("res://audio/sfx/ladder_rung.ogg"):
+			player.get_parent().play_sfx_at(load("res://audio/sfx/ladder_rung.ogg"), player.global_position + Vector3(0, 0.6, 0), -11.0, randf_range(0.9, 1.1))
+		else:
+			player._play_sfx("footstep", 1.05, 1.18)
 	# Opposite hand and foot move together, one rung-pair at a time.
 	var pull := absf(sin(ph * PI * 0.5)) * 0.03 * signf(absf(go))
 	var cam: Camera3D = player.camera
@@ -427,16 +533,25 @@ func _climb(delta: float) -> void:
 	var home := _yaw_of(f)
 	player.rotation.y = home + clampf(wrapf(player.rotation.y - home, -PI, PI), -1.1, 1.1)
 	cam.rotation = Vector3(player.look_pitch, 0.0, sin(ph * PI) * 0.018)
-	var hands := []
-	var feet := []
-	for s in [0.0, 1.0]:
-		hands.append(_limb_on_rung(ph + s, h + 1.62))
-		feet.append(_limb_on_rung(ph + 1.0 - s, h + 0.10))
+	var at := _rungs(h)
 	var b := f.basis
-	player.hero.grip_l = [f * Vector3(-0.16, hands[0].x, -0.36 + hands[0].y), b * Vector3(-1.0, 0.0, 0.0), 1.0]
-	player.hero.grip_r = [f * Vector3(0.16, hands[1].x, -0.36 + hands[1].y), b * Vector3(1.0, 0.0, 0.0), 1.0]
+	player.hero.grip_l = [f * (at[0] as Vector3), b * Vector3(-1.0, 0.0, 0.0), 1.0]
+	player.hero.grip_r = [f * (at[1] as Vector3), b * Vector3(1.0, 0.0, 0.0), 1.0]
 	var pelvis := Transform3D(b, f * Vector3(0, h + 0.88, 0.14))
-	legs.pose(pelvis, f * Vector3(-0.12, feet[0].x + 0.115, -0.22 + feet[0].y), f * Vector3(0.12, feet[1].x + 0.115, -0.22 + feet[1].y), b * Vector3(-0.1, 0.0, -1.0), b * Vector3(0.1, 0.0, -1.0), 0.35)
+	legs.pose(pelvis, f * (at[2] as Vector3), f * (at[3] as Vector3), b * Vector3(-0.1, 0.0, -1.0), b * Vector3(0.1, 0.0, -1.0), 0.35)
+
+
+## Left hand, right hand, left ankle, right ankle with his boots `h` up the ladder, in its own space.
+func _rungs(h: float) -> Array:
+	var ph := h / RUNG
+	var out := []
+	for s: float in [0.0, 1.0]:
+		var on := _limb_on_rung(ph + s, h + 1.62)
+		out.append(Vector3(-0.16 + 0.32 * s, on.x, -0.36 + on.y))
+	for s: float in [0.0, 1.0]:
+		var on := _limb_on_rung(ph + 1.0 - s, h + 0.10)
+		out.append(Vector3(-0.12 + 0.24 * s, on.x + 0.115, -0.22 + on.y))
+	return out
 
 
 ## Height and how far off the ladder a hand or foot is: it holds a rung while he rises past it, then
@@ -474,6 +589,10 @@ func _top_out() -> void:
 		"eye": [[0.0, eye], [0.38, Vector3(0, top.y + 1.10, -0.20)], [0.80, top + Vector3(0, STAND, 0)]],
 		"look": [[0.0, look], [0.38, Vector3(-0.45, look.y * 0.4, 0.05)], [0.80, Vector3(-0.05, 0, 0)]],
 	}
+	var from := _rungs(float(hold.h))
+	_tracks["hips"] = [[0.0, Vector3(0.67, 0.0, 0.12)], [0.80, Vector3(0.74, 0.0, 0.08)]]
+	_tracks["foot_l"] = [[0.0, from[2]], [0.30, Vector3(-0.12, top.y + 0.02, -0.16)], [0.52, top + Vector3(-0.10, 0.11, 0.25)], [0.80, top + Vector3(-0.10, 0.11, 0.0)]]
+	_tracks["foot_r"] = [[0.0, from[3]], [0.42, Vector3(0.12, top.y - 0.10, -0.16)], [0.74, top + Vector3(0.10, 0.11, 0.0)]]
 	_grips = [[0.05, 0.5, "l", Vector3(-0.24, top.y + 0.03, -0.42), Vector3(-1, 0, 0)], [0.05, 0.42, "r", Vector3(0.24, top.y + 0.03, -0.42), Vector3(1, 0, 0)]]
 	_sound(0.1, "res://audio/sfx/cloth_climb.ogg", -10.0)
 	_cue(0.72, func() -> void: player._play_sfx("footstep", 0.9, 0.96))
@@ -510,6 +629,9 @@ func sit(seat: Vector3, facing: Vector3, lean := false, rest := Callable()) -> v
 	_then = func() -> void:
 		player._collider.disabled = true
 		seated = {"f": f, "eye": down, "stood": stood, "lean": lean, "rest": rest, "t": 0.0, "sec": 0.0}
+		if _roused:
+			_roused = false
+			get_up()
 
 
 func _sit_still(delta: float) -> void:
@@ -526,7 +648,9 @@ func _sit_still(delta: float) -> void:
 	var cam: Camera3D = player.camera
 	cam.position = Vector3(0, STAND, 0)
 	player.global_position = f * (seated.eye + Vector3(0, breathe, 0)) - Vector3(0, STAND, 0)
-	cam.rotation = Vector3(player.look_pitch, 0.0, 0.0)
+	player.recoil_pitch = move_toward(player.recoil_pitch, 0.0, delta * 0.72)
+	cam.rotation = Vector3(clampf(player.look_pitch + player.recoil_pitch, -1.35, 1.25), 0.0, 0.0)
+	player.hero.want_ads = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	_t = _dur
 	_feet(f)
 	player.hero.move_speed = 0.0
@@ -555,3 +679,7 @@ func get_up() -> void:
 func knock_loose() -> void:
 	if not seated.is_empty() and kind == "":
 		get_up()
+	elif kind == "sit":
+		_roused = true
+	elif not _ladder.is_empty() and kind == "":
+		_ladder.h = maxf(0.06, float(_ladder.h) - 0.30)      # his boots slip a rung; his hands hold
