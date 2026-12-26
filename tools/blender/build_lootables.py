@@ -54,8 +54,8 @@ M_SAFE = pbr("safe_enamel", "metal_plate_02", tint=(0.10, 0.13, 0.12), sat=0.3, 
 M_STEEL = pbr("bright_steel", "metal_plate_02", tint=(0.75, 0.73, 0.70), sat=0.2, metallic=0.95)
 M_HIDE = pbr("saddle_hide", "rough_linen", tint=(0.33, 0.18, 0.10), sat=0.5)
 M_HIDE2 = pbr("trunk_hide", "rough_linen", tint=(0.22, 0.13, 0.09), sat=0.4)
-M_DUSTER = pbr("dead_duster", "rough_linen", tint=(0.33, 0.28, 0.22), sat=0.5)
-M_ASH = pbr("grey_ash", "gravelly_sand", tint=(0.42, 0.40, 0.39), sat=0.12)
+M_DUSTER = pbr("dead_duster", "rough_linen", tint=(0.19, 0.16, 0.13), sat=0.5)
+M_ASH = pbr("grey_ash", "gravelly_sand", tint=(0.27, 0.26, 0.26), sat=0.12)
 M_SOOT = flat("soot", (0.015, 0.013, 0.012), 0.95)
 M_GOLD = flat("gilt_line", (0.55, 0.38, 0.12), 0.4, 0.9)
 M_SILVER = flat("coin_silver", (0.66, 0.65, 0.62), 0.28, 1.0)
@@ -80,6 +80,11 @@ def join(objs, name):
     for o in objs:
         ev = o.evaluated_get(dg); m2 = bpy.data.meshes.new_from_object(ev)
         m2.transform(o.matrix_world)
+        # One UV set, one name: two names leave two sets in the file and half the textures read the empty one.
+        uvs = m2.uv_layers
+        while len(uvs) > 1: uvs.remove(uvs[-1] if uvs[0].active_render else uvs[0])
+        if len(uvs): uvs[0].name = "UVMap"
+        else: uvs.new(name="UVMap")
         slot = []
         for m in o.data.materials:
             if m not in mats: mats.append(m)
