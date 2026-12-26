@@ -33,6 +33,11 @@ func _ready() -> void:
 		_one(a, "res://assets/models/actors/bellwright.glb", a)
 	for a in ["Interact", "Walk_Formal", "Fixing_Kneeling"]:
 		_one(a, mara, a)
+	# Townsfolk, outlaws and side-job people: "donor|animation|character", one a line.
+	for l in FileAccess.get_file_as_string("res://tools/bake_list.txt").split("\n", false):
+		var f := l.strip_edges().split("|")
+		if f.size() == 3:
+			_one(f[1], f[2], f[1], f[0])
 	print("BAKED ", DirAccess.get_files_at(OS.get_environment("ASHBELL_BAKE")).size())
 	get_tree().quit()
 

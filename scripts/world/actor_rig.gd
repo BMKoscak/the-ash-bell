@@ -17,6 +17,8 @@ static func retarget_cached(donor_file: String, anim_name: String, target: Node3
 		if ResourceLoader.exists(baked) and not OS.has_environment("ASHBELL_BAKE"):
 			_cache[key] = load(baked)
 			return _give_anim(target, _cache[key], new_name)
+		if OS.has_environment("ASHBELL_MISS"):      # tests note what still has to be converted live
+			print("UNBAKED|", key)
 		if not _donors.has(donor_file):
 			_donors[donor_file] = load_character(donor_file, 1.9)
 		var scratch := load_character(target_file, 1.8)
