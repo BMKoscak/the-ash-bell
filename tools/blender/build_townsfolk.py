@@ -89,8 +89,28 @@ def keep_rig(path):
     return arm, ms
 
 
+def strands(name, rgb):
+    """Hair: dark and light strands running the length of each lock, so it does not read as a slat."""
+    import numpy as np
+    rng = np.random.default_rng(sum(map(ord, name)))
+    w, h = 64, 128
+    col = rng.uniform(.45, 1.25, w) * (1 + rng.uniform(-.12, .12, (h, w)))
+    px = np.ones((h, w, 4), dtype=np.float32)
+    px[..., :3] = np.clip(col[..., None] * np.array(rgb, dtype=np.float32), 0, 1)
+    im = bpy.data.images.new(name + "_strands", w, h)
+    im.pixels.foreach_set(px.ravel())
+    im.pack()
+    m = _flat(name + "_strands", (1, 1, 1), .62)
+    t = m.node_tree.nodes.new("ShaderNodeTexImage")
+    t.image = im
+    m.node_tree.links.new(t.outputs["Color"], next(q for q in m.node_tree.nodes if q.type == "BSDF_PRINCIPLED").inputs["Base Color"])
+    return m
+
+
 def flat(name, rgb, rough, metal=0.0):
-    """Coats and trousers get a weave; everything else stays as it was."""
+    """Coats and trousers get a weave, hair its strands; everything else stays as it was."""
+    if name.endswith("_hair"):
+        return strands(name, rgb)
     if NOW["weave"] and name.endswith(NOW["weave"]):
         return _cloth(name + "_weave", tuple(min(1, c * 1.75) for c in rgb), size=512, seed=sum(map(ord, name)))
     return _flat(name, rgb, rough, metal)
@@ -115,6 +135,7 @@ def export(name):
         if q in bpy.data.objects and any("_weave" in m.name or n + "_" in m.name for m in bpy.data.objects[q].data.materials):
             finer(bpy.data.objects[q])
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    lift_hats()
     if NOW["after"]:
         NOW["after"](arm)
     for im in bpy.data.images:
@@ -124,6 +145,17 @@ def export(name):
     _export(n)
     if PREV:
         shoot(n)
+
+
+def lift_hats():
+    """A brim worn level hid every man's eyes: push his hat back on his head."""
+    if not NOW["face"]:
+        return
+    pivot = Vector((0, .015, 2.815))
+    m = Matrix.Translation(pivot + Vector((0, .004, .024))) @ Matrix.Rotation(math.radians(-10), 4, "X") @ Matrix.Translation(-pivot)
+    for q in bpy.data.objects:
+        if q.type == "MESH" and q.name.split(".")[0] in ("Hat", "Hat band", "Peak") and q.data.vertices and max(v.co.z for v in q.data.vertices) < 3.4:
+            q.data.transform(m)
 
 
 def shoot(name):
@@ -390,7 +422,7 @@ def straw_hat(col, band):
         pinned_up(arm, hair_o, C, R)
         cut_world(hair_o, lambda c: c.z < C.z + 5.6)
         k = R.x * 1.18
-        prof = [(3.0, -1.1), (2.93, -.6), (2.2, .25), (1.45, .45), (1.05, .2), (1.02, .6), (1.0, 2.4), (.95, 4.8), (.78, 6.0), (.4, 6.4), (0, 6.45)]
+        prof = [(2.45, -.7), (2.40, -.3), (1.9, .25), (1.45, .45), (1.05, .2), (1.02, .6), (1.0, 2.4), (.95, 4.8), (.78, 6.0), (.4, 6.4), (0, 6.45)]
         o = lathe("Hat", [(r * k, z) for r, z in prof], m, 60, .92)
         for v in o.data.vertices:
             r = math.hypot(v.co.x, v.co.y) / k
@@ -398,7 +430,7 @@ def straw_hat(col, band):
         solid(o, .35)
         q = lathe("Hat band", [(1.05 * k, .5), (1.07 * k, .7), (1.05 * k, 2.3), (1.02 * k, 2.4)], _flat("straw_band", band, .7), 60, .92)
         for p in (o, q):
-            p.data.transform(Matrix.Translation((C.x, C.y + .8, C.z + 4.6)) @ Matrix.Rotation(math.radians(-7), 4, "X"))
+            p.data.transform(Matrix.Translation((C.x, C.y + 1.6, C.z + 5.4)) @ Matrix.Rotation(math.radians(-16), 4, "X"))
             on(arm, p, "Head")
     return f
 
@@ -413,10 +445,11 @@ def mob_cap(col):
         def g(u, v):
             a = u * math.tau
             face = .5 - .5 * math.cos(a)
-            low = -.36 + .74 * face ** .8
+            low = -.30 + .98 * face ** .8
             e = math.pi / 2 - min(v / .88, 1) * (math.pi / 2 - low)
             frill = max(0, v - .88) / .12
-            w = 1.3 + 1.5 * math.sin(min(v / .88, 1) * math.pi) ** .8 * (1 + .10 * math.sin(a * 26)) + frill * (1.5 + .8 * math.sin(a * 34))
+            crumple = noise.noise(Vector((math.sin(a) * 2.6, math.cos(a) * 2.6, v * 4.0)))
+            w = 1.0 + 1.5 * math.sin(min(v / .88, 1) * math.pi) ** .8 * (1 + .22 * math.sin(a * 17 + v * 3)) + .9 * crumple * math.sin(min(v / .88, 1) * math.pi) + frill * (1.5 + .8 * math.sin(a * 34))
             return (C.x + (R.x + w) * math.sin(a) * math.cos(e), C.y + (R.y + w) * math.cos(a) * math.cos(e), C.z + (R.z + w * .9) * math.sin(e) - 1.0 * frill)
         o = sheet("Cap", g, 170, 26, _cloth("cap", col, 0, 512, 46))
         solid(o, .22)
@@ -444,12 +477,12 @@ def hester():
 
 
 def ines():
-    lady("ines", dict(jaw=.05, skull=.02, nose=.006, brow=.006, skin=(.90, .78, .70), sat=1.0), (.78, .66, .48), (.24, .15, .10), (.16, .22, .20), (.52, .27, .11), (.10, .08, .08), straw_hat((.62, .47, .27), (.25, .06, .04)))
+    lady("ines", dict(jaw=.05, skull=.02, nose=.006, brow=.006, skin=(1.04, .90, .80), sat=1.0), (.78, .66, .48), (.24, .15, .10), (.16, .22, .20), (.52, .27, .11), (.10, .08, .08), straw_hat((.62, .47, .27), (.25, .06, .04)))
 
 
 def nell():
     """The washing is hers."""
-    lady("nell", dict(jaw=.10, skull=.03, nose=-.010, chin=-.010, skin=(1.05, .90, .85)), (.52, .58, .66), (.26, .28, .34), (.40, .37, .32), (.44, .42, .38), (.75, .42, .22), mob_cap((.80, .77, .70)))
+    lady("nell", dict(jaw=.10, skull=.03, nose=-.010, chin=-.010, skin=(1.05, .90, .85)), (.52, .58, .66), (.26, .28, .34), (.40, .37, .32), (.44, .42, .38), (.75, .42, .22), mob_cap((.60, .55, .47)))
 
 
 def odette():
