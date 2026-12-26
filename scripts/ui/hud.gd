@@ -17,6 +17,7 @@ var _cyl_spin_target := 0.0
 var _waypoint := Vector2.ZERO
 var _waypoint_label := ""
 var _waypoint_active := false
+var side_marks: Array = []       # [where, name] of every side job under way
 var _player_yaw := 0.0
 var _player_pos := Vector3.ZERO
 var _frontier_hints := false
@@ -500,6 +501,15 @@ func _draw() -> void:
 				var tx := c.x + (da / 1.25) * (cw * 0.48)
 				draw_line(Vector2(tx, cy - 4), Vector2(tx, cy + 4), Color(UIKit.PARCHMENT, 0.45), 1.2)
 				draw_string(UIKit.CONDENSED_BOLD, Vector2(tx - 10, cy - 10), String(cd[0]), HORIZONTAL_ALIGNMENT_CENTER, 20, 12, Color(UIKit.PARCHMENT, 0.6))
+		# Side jobs under way: hollow pips, named when he faces one.
+		for mk in side_marks:
+			var sv := Vector2(mk[0].x - _player_pos.x, mk[0].z - _player_pos.z)
+			var sa := wrapf(atan2(sv.y, sv.x) - fwd_ang, -PI, PI)
+			if absf(sa) < 1.25:
+				var sx := c.x + (sa / 1.25) * (cw * 0.48)
+				draw_polyline(PackedVector2Array([Vector2(sx, cy - 5), Vector2(sx + 4.5, cy), Vector2(sx, cy + 5), Vector2(sx - 4.5, cy), Vector2(sx, cy - 5)]), Color(UIKit.PARCHMENT, 0.9), 1.5, true)
+				if absf(sa) < 0.13:
+					draw_string(UIKit.CONDENSED_BOLD, Vector2(c.x - 160, cy + 42), "%s · %d m" % [String(mk[1]).to_upper(), int(round(sv.length()))], HORIZONTAL_ALIGNMENT_CENTER, 320, 13, Color(UIKit.PARCHMENT, 0.85))
 		if _waypoint_active:
 			var dv := _waypoint - Vector2(_player_pos.x, _player_pos.z)
 			var dist := dv.length()

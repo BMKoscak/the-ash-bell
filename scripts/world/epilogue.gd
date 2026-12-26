@@ -74,7 +74,7 @@ static func _rider(m: Node) -> Node3D:
 	return build_rider(m.level_root)
 
 
-static func build_rider(under: Node) -> Node3D:
+static func build_rider(under: Node, file := "res://assets/models/actors/eli.glb", his_own := true) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Rider"
 	root.set_meta("no_auto_collide", true)
@@ -83,7 +83,8 @@ static func build_rider(under: Node) -> Node3D:
 	var h := Horse.MODEL.instantiate() as Node3D
 	h.scale = Vector3.ONE * 0.12        # what RiderPose is measured for
 	root.add_child(h)
-	HorseGear.dress(h)
+	if his_own:
+		HorseGear.dress(h)
 	for ap in h.find_children("*", "AnimationPlayer", true, false):
 		for a in ap.get_animation_list():
 			if "Walk" in a and not "Back" in a:
@@ -91,7 +92,6 @@ static func build_rider(under: Node) -> Node3D:
 				ap.play(a)
 				ap.speed_scale = 0.8
 				break
-	var file := "res://assets/models/actors/eli.glb"
 	var man := ActorRig.load_character(file, 1.80)
 	man.name = "Body"
 	root.add_child(man)

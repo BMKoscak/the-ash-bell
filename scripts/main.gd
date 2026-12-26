@@ -82,6 +82,8 @@ var canvas: CanvasLayer
 var hud: Control
 var discovery: Discovery
 var side_jobs: SideJobs
+var tales: Tales
+var bounties: Bounties
 var spirits: Spirits
 var winter: Winter
 var horse: Horse
@@ -535,6 +537,10 @@ func _build_frontier_town_assets() -> void:
 		townsfolk.name = "Townsfolk"
 		level_root.add_child(townsfolk)
 		townsfolk.setup(self)
+		tales = Tales.new()
+		tales.setup(self)
+		bounties = Bounties.new()
+		bounties.setup(self)
 	_place_town_building(FRONTIER_OUTHOUSE_SCENE, "Town Outhouse", Vector3(22.0, 0.0, -31.0), Vector3(1.45, 2.2, 1.45))
 	_build_ash_bell_display()
 	_build_boot_hill()
@@ -1921,6 +1927,11 @@ func _update_hud_compass() -> void:
 	jp.waypoint_active = bool(wp.active)
 	jp.waypoint_pos = wp.pos
 	jp.waypoint_label = String(wp.label)
+	var side := []
+	if tales:
+		side = tales.marks() + bounties.marks()
+	jp.side_marks = side
+	hud.side_marks = side
 
 
 ## The left hand goes to whatever he is using. Runs on last frame's prompt, before the use itself.

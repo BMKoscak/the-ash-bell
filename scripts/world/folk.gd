@@ -17,12 +17,12 @@ const PEOPLE := {
 const MOVES := {"idle": [U1, "Idle"], "talk": [U1, "Idle_Talking"], "walk": [U1, "Walk"], "fold": [U2, "Idle_FoldArms"],
 	"sit": [U1, "Sitting_Idle"], "carry": [U2, "Walk_Carry"], "lantern": [U2, "Idle_Lantern"], "kneel": [U1, "Fixing_Kneeling"],
 	"use": [U1, "Interact"], "jog": [U1, "Jog_Fwd"], "no": [U2, "Idle_No"], "warm": [U1, "Idle_Torch"], "rail": [U2, "Idle_Rail"],
-	"death": [U1, "Death01"], "yes": [U2, "Yes"], "rise": [U2, "LayToIdle"], "push": [U1, "Push"], "sow": [U2, "Farm_Watering"], "stiff": [U1, "Walk_Formal"]}
+	"death": [U1, "Death01"], "yes": [U2, "Yes"], "rise": [U2, "LayToIdle"], "push": [U1, "Push"], "sow": [U2, "Farm_Watering"], "stiff": [U1, "Walk_Formal"], "patrol": [U2, "Idle_Lantern"], "aim": [U1, "Pistol_Aim_Neutral"]}
 ## Metres a second each walk covers for a body 1.75 m tall, measured on the planted foot.
-const PACE := {"walk": 1.19, "carry": 0.72, "jog": 6.6, "stiff": 1.16}
+const PACE := {"walk": 1.19, "carry": 0.72, "jog": 6.6, "stiff": 1.16, "patrol": 1.19}
 ## Upper body from the move, legs from another: the library's talking and carrying legs stand like a wrestler's.
 const HALVES := {"talk": ["idle", "Waist"], "fold": ["idle", "Waist"], "lantern": ["idle", "Waist"], "warm": ["idle", "Waist"],
-	"no": ["idle", "Waist"], "yes": ["idle", "Waist"], "use": ["idle", "Waist"], "carry": ["walk", "Clavicle"]}
+	"no": ["idle", "Waist"], "yes": ["idle", "Waist"], "use": ["idle", "Waist"], "carry": ["walk", "Clavicle"], "patrol": ["walk", "Clavicle"]}
 const ONCE := ["death", "use", "yes", "rise"]
 
 var who := ""

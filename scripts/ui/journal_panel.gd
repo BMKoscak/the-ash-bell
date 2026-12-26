@@ -7,6 +7,7 @@ signal closed
 const MAP_SIZE := 192
 static var _map_tex: Texture2D
 static var waypoint_pos := Vector2.ZERO
+static var side_marks: Array = []
 static var waypoint_active := false
 static var waypoint_label := ""
 
@@ -48,6 +49,7 @@ func _ready() -> void:
 	UIKit.full_rect(marks)
 	marks.player_pos = player_pos
 	marks.wp_active = waypoint_active
+	marks.sides = side_marks
 	marks.wp_pos = waypoint_pos
 	marks.wp_label = waypoint_label
 	holder.add_child(marks)
@@ -83,12 +85,20 @@ func _ready() -> void:
 	var g2 := Control.new()
 	g2.custom_minimum_size.y = 18
 	right.add_child(g2)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(scroll)
+	_reader_col = VBoxContainer.new()
+	_reader_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reader_col.add_theme_constant_override("separation", 14)
+	scroll.add_child(_reader_col)
 	var jl := SideJobs.journal_lines()
-	right.add_child(UIKit.caps("Side jobs", 15, UIKit.BRASS, 5))
+	_reader_col.add_child(UIKit.caps("Side jobs", 15, UIKit.BRASS, 5))
 	if jl.is_empty():
 		var nj := UIKit.label("Nothing taken on yet. People out on the basin need things done: try the ranch, the way station and the railroad camp.", 19, UIKit.MUTED, UIKit.SERIF_ITALIC)
 		nj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		right.add_child(nj)
+		_reader_col.add_child(nj)
 	for line in jl:
 		var h := HBoxContainer.new()
 		var a := UIKit.label(line[0], 20, UIKit.MUTED if line[2] else UIKit.BRASS, UIKit.BODY_SEMIBOLD)
@@ -98,19 +108,11 @@ func _ready() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		h.add_child(b)
-		right.add_child(h)
+		_reader_col.add_child(h)
 	var g3 := Control.new()
 	g3.custom_minimum_size.y = 14
-	right.add_child(g3)
-	right.add_child(UIKit.caps("Survey pages", 15, UIKit.BRASS, 5))
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right.add_child(scroll)
-	_reader_col = VBoxContainer.new()
-	_reader_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_reader_col.add_theme_constant_override("separation", 14)
-	scroll.add_child(_reader_col)
+	_reader_col.add_child(g3)
+	_reader_col.add_child(UIKit.caps("Survey pages", 15, UIKit.BRASS, 5))
 	var any := false
 	for p in Journal.data().get("pages", []):
 		if not Journal.has(p.id):
@@ -175,6 +177,7 @@ static func map_texture() -> Texture2D:
 class _Marks extends Control:
 	var player_pos := Vector3.ZERO
 	var wp_active := false
+	var sides: Array = []
 	var wp_pos := Vector2.ZERO
 	var wp_label := ""
 
@@ -215,6 +218,11 @@ class _Marks extends Control:
 				var lx := wp.x - 180.0 if wp.x > size.x - 180.0 else wp.x + 16.0
 				var al := HORIZONTAL_ALIGNMENT_RIGHT if wp.x > size.x - 180.0 else HORIZONTAL_ALIGNMENT_LEFT
 				draw_string(font, Vector2(lx, wp.y - 12), wp_label.to_upper(), al, 164, 14, Color(0.95, 0.72, 0.25))
+		for mk in sides:
+			var sp := _to_map(mk[0].x, mk[0].z)
+			draw_polyline(PackedVector2Array([sp + Vector2(0, -9), sp + Vector2(8, 0), sp + Vector2(0, 9), sp + Vector2(-8, 0), sp + Vector2(0, -9)]), Color(0.42, 0.10, 0.05), 2.5, true)
+			var left := sp.x > size.x - 180.0
+			draw_string(font, Vector2(sp.x - 194.0 if left else sp.x + 13.0, sp.y + 20), String(mk[1]).to_upper(), HORIZONTAL_ALIGNMENT_RIGHT if left else HORIZONTAL_ALIGNMENT_LEFT, 180, 14, Color(0.42, 0.10, 0.05))
 		var pp := _to_map(player_pos.x, player_pos.z)
 		draw_circle(pp, 6.0, Color(0.95, 0.85, 0.55))
 		draw_arc(pp, 6.0, 0, TAU, 20, ink, 2.0)

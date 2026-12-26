@@ -26,6 +26,14 @@ const JOBS := {
 		"steps": ["", "Find the key to the San Bartolo bell", "Ring the mission bell", "Lay the risen back down", ""]},
 	"bounties": {"title": "Bounties", "site": "way_station", "reward": 0,
 		"steps": ["", "Hunt the three risen outlaws", "Claim the bounties at the way station board", ""]},
+	"hunts": {"title": "Ruskin's Papers", "site": "way_station", "reward": 0,
+		"steps": ["", "Hunt Silas Teague among his smokes", "Take what he left to Dell Ruskin", "Find the Hollow Man in the scarecrow field", "Take what he left to Dell Ruskin", "Put down both Loomis brothers together", "Take the rope to Dell Ruskin", "Hunt Ivory Kate on the mesa road", "Take her eyeglass to Dell Ruskin", "Get behind Big Tom Ketteridge's boiler plate", "Take what he left to Dell Ruskin", "Meet Lucius Boone, and wait for the bird", "Take what he left to Dell Ruskin", ""]},
+	"watch": {"title": "The Deputy's Watch", "site": "red_hollow", "reward": 4,
+		"steps": ["", "Follow the deputy's lantern, and not too close", "Stand with him at the cut-bank", "Lay him down there, or walk him home", "Tell Hester Cole", ""]},
+	"fair": {"title": "A Fair Hanging", "site": "hanging_tree", "reward": 4,
+		"steps": ["", "Find out who paid for the verdict", "Name him to the jury at the Hanging Tree", "Put down Lemuel Rudd", "Tell Amos Tull", ""]},
+	"lamp": {"title": "The Lamp on the Tower", "site": "railroad_cut", "reward": 5,
+		"steps": ["", "Climb to the light on the railroad's water tower", "Tell Ines Vidal", ""]},
 }
 const LINES := {
 	"eli_job_strays_start": "Eli: Steers all facing the mesa... and nobody's fed them in a week.",
@@ -39,7 +47,7 @@ const LINES := {
 	"eli_job_bounties_start": "Eli: Hanged once already. Guess it didn't take.",
 	"eli_job_bounties_done": "Eli: That's the last of them. Boot Hill can keep 'em this time.",
 }
-const ORDER := ["strays", "undelivered", "survey", "second_bell", "bounties"]
+const ORDER := ["strays", "undelivered", "survey", "second_bell", "bounties", "hunts", "watch", "fair", "lamp"]
 
 const OUTLAWS := [
 	{"id": "jubal_crane", "name": "Jubal Crane", "at": Vector2(-150.0, -250.0), "reward": 6,
@@ -329,7 +337,8 @@ func _advance(job: String, stage: int) -> void:
 	if was == 0:
 		hud.show_title_card("Side job", j.title)
 		UISound.play("objective", -6.0)
-		_say("eli_job_%s_start" % job, 1.6)
+		if LINES.has("eli_job_%s_start" % job):
+			_say("eli_job_%s_start" % job, 1.6)
 	var step: String = j.steps[stage]
 	if step != "":
 		get_tree().create_timer(6.4 if was == 0 else 0.1, false).timeout.connect(func():
@@ -349,7 +358,8 @@ func _finish(job: String) -> void:
 		Journal.add_silver(reward)
 	hud.show_title_card("Side job complete", j.title)
 	UISound.play("objective", -4.0)
-	_say("eli_job_%s_done" % job, 2.4)
+	if LINES.has("eli_job_%s_done" % job):
+		_say("eli_job_%s_done" % job, 2.4)
 	if reward > 0:
 		get_tree().create_timer(7.2, false).timeout.connect(func():
 			hud.show_message("+%d cinder-silver  ·  %d carried" % [reward, Journal.silver], 4.0))
