@@ -161,7 +161,7 @@ func sever(zone: String, high := false) -> bool:
 			fx.puff("char", at, _way + Vector3.UP * 0.7, 1.0, 1.0)
 			fx.puff("cloth", at, _way + Vector3.UP * 0.5, 0.8, 1.0)
 	fx.puff("spark", t.origin, t.basis.y + Vector3.UP * 0.5, 1.0, 1.1)
-	fx.flash(t.origin, _tint, 2.4, 3.0, 0.3)
+	fx.flash(t.origin, _tint, 1.2, 3.0, 0.3)
 	fx.sound("limb_break", t.origin, 0.0, 1.0, "impact_wood")
 	rig.gone[p] = true
 	rig.gone[parts[0]] = true
@@ -343,6 +343,7 @@ func _settled() -> void:
 		_follow("crawl", true)
 		mode = "crawl"
 		_lie_low(true)
+		rig.ground = foe.global_position.y
 		return
 	_follow("rise", true)
 	var a: AnimationPlayer = foe.get("anim")
@@ -369,6 +370,7 @@ func _crawl(delta: float) -> void:
 	if not is_instance_valid(p) or _t < 0.5:
 		_sink(delta)
 		return
+	rig.ground = foe.global_position.y
 	_turn_to_him(delta * 1.8)
 	var to := p.global_position - foe.global_position
 	var flat := Vector2(to.x, to.z).length()

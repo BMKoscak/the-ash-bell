@@ -37,6 +37,7 @@ var tall := 1.0                      # his height over that of the bind pose
 var limp := false                    # the physics has him
 var gone := {}                       # parts broken off: "hand_l", "shin_r" ...
 var lift := 0.0                      # 1..0, blending back from where he fell to what is being played
+var ground := -INF                   # crawling: no hand, elbow, knee or foot goes under this
 var fell := false                    # he has gone right out of the world
 
 var _twist := {"spine": Vector3.ZERO, "head": Vector3.ZERO, "arm_l": Vector3.ZERO, "arm_r": Vector3.ZERO}
@@ -227,6 +228,20 @@ func _process_modification_with_delta(delta: float) -> void:
 		if lift <= 0.0:
 			_lying.clear()
 	_springs(sk, minf(delta, 0.04))
+	if ground > -INF:
+		# The move is a swimmer's; bring his belly down to the dirt.
+		var h: int = bones["CC_Base_Hip"]
+		var hip := sk.get_bone_global_pose(h)
+		var at := sk.global_transform * hip.origin
+		at.y = ground + 0.14 * tall
+		hip.origin = sk.global_transform.affine_inverse() * at
+		sk.set_bone_global_pose(h, hip)
+		for s in ["L", "R"]:
+			_keep_above(sk, "CC_Base_%s_Upperarm" % s, "CC_Base_%s_Forearm" % s, 0.06)
+			_keep_above(sk, "CC_Base_%s_Forearm" % s, "CC_Base_%s_Hand" % s, 0.035)
+			_keep_above(sk, "CC_Base_%s_Thigh" % s, "CC_Base_%s_Calf" % s, 0.08)
+			_keep_above(sk, "CC_Base_%s_Calf" % s, "CC_Base_%s_Foot" % s, 0.09)
+		_keep_above(sk, "CC_Base_NeckTwist01", "CC_Base_Head", 0.22)
 	for p in PARTS:
 		var i := _bone(p)
 		_seen[i] = sk.get_bone_global_pose(i)
@@ -256,6 +271,28 @@ func _springs(sk: Skeleton3D, delta: float) -> void:
 	_turn(sk, bones.get("CC_Base_Head", -1), inv * (_twist.head as Vector3) * 0.6)
 	_turn(sk, bones.get("CC_Base_L_Upperarm", -1), inv * (_twist.arm_l as Vector3))
 	_turn(sk, bones.get("CC_Base_R_Upperarm", -1), inv * (_twist.arm_r as Vector3))
+
+
+## Lifts a bone about its own joint until its far end clears the ground.
+func _keep_above(sk: Skeleton3D, from: String, to: String, clear: float) -> void:
+	var a: int = bones.get(from, -1)
+	var b: int = bones.get(to, -1)
+	if a < 0 or b < 0:
+		return
+	var g := sk.global_transform
+	var pa: Vector3 = g * sk.get_bone_global_pose(a).origin
+	var v: Vector3 = g * sk.get_bone_global_pose(b).origin - pa
+	var l := v.length()
+	var need := ground + clear * tall - pa.y
+	if l < 0.01 or v.y >= need:
+		return
+	var flat := Vector3(v.x, 0, v.z)
+	if flat.length() < 0.02:
+		flat = model.global_basis.z
+	var up := asin(clampf(need / l, -0.95, 0.95))
+	var goal := flat.normalized() * cos(up) + Vector3.UP * sin(up)
+	var q := Quaternion(v / l, goal)
+	_turn(sk, a, sk.global_basis.orthonormalized().inverse() * (q.get_axis() * q.get_angle()))
 
 
 static func _turn(sk: Skeleton3D, b: int, by: Vector3) -> void:
@@ -398,8 +435,8 @@ func _join(p: String) -> void:
 	var twist := 0.4
 	match p:
 		"chest":
-			middle = Vector3(0, 0.96, 0.27)
-			swing = 0.62
+			middle = Vector3(0, 0.93, 0.36)      # a back folds forward, hardly at all the other way
+			swing = 0.50
 			twist = 0.45
 		"head":
 			middle = Vector3(0, 0.98, 0.20)
@@ -410,8 +447,8 @@ func _join(p: String) -> void:
 			swing = 1.30
 			twist = 0.9
 		"leg_l", "leg_r":
-			middle = Vector3(side * 0.16, -0.86, 0.48)
-			swing = 0.85
+			middle = Vector3(side * 0.16, -0.76, 0.63)
+			swing = 0.86
 			twist = 0.35
 		"hand_l", "hand_r":
 			hinge = fb.basis.y.cross(Vector3.BACK)

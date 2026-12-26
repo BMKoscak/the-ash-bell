@@ -220,6 +220,9 @@ static func _glow(energy: float, turn: bool) -> StandardMaterial3D:
 	var m := Vfx._glow_material(Color(1, 1, 1), energy)
 	m.albedo_texture = Vfx.soft_tex()
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 0.35
+	m.distance_fade_max_distance = 1.3
 	if turn:
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	return m
