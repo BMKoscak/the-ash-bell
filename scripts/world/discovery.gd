@@ -213,7 +213,7 @@ func _check_sites(pp: Vector3) -> void:
 			main.call("play_sfx_at", load("res://audio/sfx/discovery_toll.wav"), pp + Vector3(0, 30, 0), -3.0, 1.0, 60.0)
 			if SITE_LINES.has(id):
 				var line: String = SITE_LINES[id]
-				get_tree().create_timer(2.2).timeout.connect(func():
+				get_tree().create_timer(2.2, false).timeout.connect(func():
 					main.call("eli_says", "eli_site_" + id, true)
 					if hud:
 						hud.show_line(line, 5.0))

@@ -489,7 +489,7 @@ func process(delta: float) -> void:
 
 
 func _voice_busy() -> bool:
-	return _voice != null and _voice.playing
+	return main.speech.busy()
 
 
 ## Eleven seconds over and eleven back: it goes to the end of its swing, and there the clapper lands.
@@ -738,8 +738,7 @@ func pull() -> void:
 	Game.score("", 0.0, 1.8)      # nothing at all under the shot
 	_drop_hint()
 	var p: Node3D = main.player
-	if _voice:
-		_voice.stop()
+	main.speech.hush()
 	p.hero.sprinting = false
 	p.hero.want_ads = true
 	var aim: Vector3 = Vector3(1.0, 6.3, 2.6) - p.camera.global_position
@@ -848,8 +847,7 @@ func stay() -> void:
 	Game.score("", 0.0, 3.0)
 	_drop_hint()
 	var p: Node3D = main.player
-	if _voice:
-		_voice.stop()
+	main.speech.hush()
 	var to: Vector3 = mara.global_position + Vector3(0, 1.32, 0) - p.camera.global_position
 	var yaw: float = p.rotation.y + wrapf(atan2(-to.x, -to.z) - p.rotation.y, -PI, PI)
 	var pitch := atan2(to.y, Vector2(to.x, to.z).length())

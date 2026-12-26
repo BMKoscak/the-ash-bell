@@ -77,6 +77,16 @@ func setup(m: Node) -> void:
 	_last_clip = int(main.player.get("clip_ammo"))
 
 
+func active_waypoint() -> Dictionary:
+	if stage == 0:
+		return _nearest(ITEMS, taken, {"hymnal": "Their hymnal", "roll": "Their roll", "forkcase": "The fork case"})
+	if stage == 1:
+		return {"active": true, "pos": Vector2(FRAME_SPOT.x, FRAME_SPOT.z), "label": "The hymn"}
+	if stage == 3 and is_instance_valid(cantor):
+		return {"active": true, "pos": Vector2(cantor.global_position.x, cantor.global_position.z), "label": "The fork"}
+	return {"active": false, "pos": Vector2.ZERO, "label": ""}
+
+
 func objective_text() -> String:
 	match stage:
 		0: return "Take what the Choir keeps (%d/3). Stay out of their lanterns" % taken.size()
@@ -225,7 +235,7 @@ func _alert(p: Dictionary) -> void:
 	(p.mark as Label3D).text = "!"
 	(p.mark as Label3D).modulate = Color(1.0, 0.18, 0.1, 1.0)
 	var mark: Label3D = p.mark
-	get_tree().create_timer(2.5).timeout.connect(func() -> void:
+	get_tree().create_timer(2.5, false).timeout.connect(func() -> void:
 		if is_instance_valid(mark):
 			mark.visible = false)
 	p.e.set_active(true)
@@ -438,7 +448,7 @@ func _spawn_dust_ring(at: Vector3, power := 1.0, count := 90) -> void:
 	main.level_root.add_child(p)
 	p.global_position = at + Vector3(0, 0.2, 0)
 	p.emitting = true
-	get_tree().create_timer(2.5).timeout.connect(p.queue_free)
+	get_tree().create_timer(2.5, false).timeout.connect(p.queue_free)
 
 
 ## The note reaching the camera: a refraction ring across the screen and a jolt.

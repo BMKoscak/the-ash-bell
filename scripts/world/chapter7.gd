@@ -67,7 +67,6 @@ var bells := 0
 var _sitters: Array = []
 var _wave := 0
 var _foes: Array = []
-var _voice: AudioStreamPlayer
 var _said := {}
 var _loops := {}
 var _moon: DirectionalLight3D
@@ -450,21 +449,7 @@ func say(id: String, delay := 0.0, once := true) -> void:
 	if once and _said.has(id):
 		return
 	_said[id] = true
-	if delay > 0.0:
-		await get_tree().create_timer(delay, false).timeout
-	if not is_instance_valid(main) or not main.game_started:
-		return
-	var path := "res://audio/vo/%s.ogg" % id
-	var len := 4.0
-	if _voice == null:
-		_voice = AudioStreamPlayer.new()
-		_voice.bus = "Voice"
-		add_child(_voice)
-	if ResourceLoader.exists(path):
-		_voice.stream = load(path)
-		len = _voice.stream.get_length()
-		_voice.play()
-	main.hud.show_message(LINES[id], len + 0.5)
+	main.speech.say(id, LINES[id], delay)
 
 
 func _sfx(id: String) -> AudioStream:

@@ -64,7 +64,7 @@ const DISTANT_MOANS_SFX = preload("res://audio/sfx/husk_groan_2.wav")
 const LANTERN_FIRE_SFX = preload("res://audio/sfx/lantern_fire.wav")
 const BOSS_GRIND_SFX = preload("res://audio/sfx/boss_impact.wav")
 var _ambient_timer := 8.0
-var _eli_voice: AudioStreamPlayer
+var speech := Speech.new()
 var _eli_cooldown := 0.0
 var _lowhp_said := false
 
@@ -110,6 +110,7 @@ var lantern_lights: Array[OmniLight3D] = []
 var lantern_flicker_time := 0.0
 var active_music_path := ""
 var active_ambience_path := ""
+var _ambience_wanted := ""        # what it is fading to, before it gets there
 var combat_music_started := false
 var game_started := false
 var game_paused := false
@@ -148,6 +149,12 @@ func _ready() -> void:
 	add_child(touch)
 	set_meta("manages_fade", true)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Only the menus and the music run on while the game is paused: what is put in the world stops.
+	child_entered_tree.connect(_holds_still)
+	for c in get_children():
+		_holds_still(c)
+	speech.setup(self)
+	add_child(speech)
 	_rng.randomize()
 	_register_inputs()
 	chapter = Game.chapter_to_load
@@ -209,6 +216,11 @@ func _ready() -> void:
 	post_fx.look("mine" if chapter in [2, 4, 5] else "night")
 	post_fx.follow(player.camera)
 	_begin_chapter()
+
+func _holds_still(n: Node) -> void:
+	if n.process_mode == Node.PROCESS_MODE_INHERIT:
+		n.process_mode = Node.PROCESS_MODE_PAUSABLE
+
 
 func _exit_tree() -> void:
 	Nav.clear()
@@ -285,8 +297,9 @@ func _create_music() -> void:
 func _set_ambience_track(resource_path: String) -> void:
 	if ambience_player == null:
 		return
-	if resource_path == active_ambience_path and ambience_player.playing:
+	if resource_path == _ambience_wanted and ambience_player.playing:
 		return
+	_ambience_wanted = resource_path
 	if ambience_tween and ambience_tween.is_running():
 		ambience_tween.kill()
 	if resource_path.is_empty():
@@ -1601,7 +1614,7 @@ func _start_game(show_card := true) -> void:
 	if show_card and not resuming:
 		hud.show_title_card(info.name, info.title)
 	if chapter == 2 and not resuming:
-		get_tree().create_timer(6.0).timeout.connect(func(): eli_says("eli_mara_call", true))
+		get_tree().create_timer(6.0, false).timeout.connect(func(): eli_says("eli_mara_call", true))
 	if chapter == 1:
 		_set_objective("Defeat the Cinder Marshal", false)
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
@@ -1612,11 +1625,11 @@ func _start_game(show_card := true) -> void:
 		_set_objective(ch5.objective_text(), false)
 		_set_music_track(CINDER_REST_MUSIC_PATH, MINE_MUSIC_PATH)
 		_set_ambience_track(MINE_AMBIENCE_PATH)
-		if not resuming: get_tree().create_timer(4.0).timeout.connect(func(): ch5._say("mara_choir_start", "Mara: I'll stay in the chapel's shadow. Their book, their roll, their fork case. Don't let them see you.", 0.0))
+		if not resuming: get_tree().create_timer(4.0, false).timeout.connect(func(): ch5._say("mara_choir_start", "Mara: I'll stay in the chapel's shadow. Their book, their roll, their fork case. Don't let them see you.", 0.0))
 	elif chapter == 6:
 		_set_objective(ch6.objective_text(), false)
 		_set_music_track(CONFESSION_MUSIC_PATH, TOWN_MUSIC_PATH)
-		if not resuming: get_tree().create_timer(3.5).timeout.connect(func(): ch6._say("mara_conf_start", "Mara: He's waiting for us, Eli. Look at him. He knew we'd come up those stairs.", 0.0))
+		if not resuming: get_tree().create_timer(3.5, false).timeout.connect(func(): ch6._say("mara_conf_start", "Mara: He's waiting for us, Eli. Look at him. He knew we'd come up those stairs.", 0.0))
 	elif chapter == 7:
 		_set_objective(ch7.objective_text(), false)
 		_set_music_track(NUMBER_NINE_MUSIC_PATH, TOWN_MUSIC_PATH)
@@ -1629,7 +1642,7 @@ func _start_game(show_card := true) -> void:
 		_set_objective(ch4.objective_text(), false)
 		_set_music_track(CINDER_REST_MUSIC_PATH, MINE_MUSIC_PATH)
 		_set_ambience_track(MINE_AMBIENCE_PATH)
-		if not resuming: get_tree().create_timer(5.0).timeout.connect(func(): ch4._say("mara_rest_start", "Mara: Go on. I'll map it from here. Read me anything with writing on it.", 0.0))
+		if not resuming: get_tree().create_timer(5.0, false).timeout.connect(func(): ch4._say("mara_rest_start", "Mara: Go on. I'll map it from here. Read me anything with writing on it.", 0.0))
 	else:
 		_set_objective("Find Mara at the lift cage. The Foreman guards the way.", false)
 		_set_music_track(MINE_MUSIC_PATH, TITLE_MUSIC_PATH)
@@ -1703,6 +1716,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		play_sfx_at(load("res://audio/sfx/whistle.wav"), player.global_position + Vector3(0, 1.6, 0), -3.0, randf_range(0.97, 1.03), 20.0)
 
 
+var _hud_was := true
+
 func _toggle_pause(open_on := "") -> void:
 	if not game_started or game_won or _reveal_running:
 		return
@@ -1724,6 +1739,7 @@ func _toggle_pause(open_on := "") -> void:
 	pause_menu.open_on = open_on
 	pause_menu.resume_requested.connect(_resume)
 	canvas.add_child(pause_menu)
+	_hud_was = hud.visible
 	hud.visible = false
 	if open_on in ["gunsmith", "range"]:
 		_at_bench(true)
@@ -1739,7 +1755,7 @@ func _resume() -> void:
 	game_paused = false
 	_set_pause_audio(false)
 	get_tree().paused = false
-	hud.visible = true
+	hud.visible = _hud_was
 	Settings.apply_environment(world_environment.environment)
 	player.apply_settings()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -1799,6 +1815,9 @@ func _last_belt(delta: float, boss_up: bool) -> void:
 				if d < near:
 					near = d
 					foe = e
+	# A bell that has to be shot counts as a foe: without a round he could never go on.
+	if foe == null and ((ch7 and ch7.stage == "bell") or (late and late.stage == "ring")):
+		foe = player
 	if foe == null:
 		_dry = 0.0
 		return
@@ -1832,20 +1851,10 @@ func _saddlebag() -> void:
 
 ## Eli's own voice, in his head: one line at a time, never chattering.
 func eli_says(line: String, force := false) -> void:
-	var path := "res://audio/vo/%s.ogg" % line
-	if not ResourceLoader.exists(path):
-		return
 	var now := Time.get_ticks_msec() / 1000.0
-	if not force and (now < _eli_cooldown or (_eli_voice and _eli_voice.playing)):
+	if not force and (now < _eli_cooldown or speech.busy()):
 		return
-	if _eli_voice == null:
-		_eli_voice = AudioStreamPlayer.new()
-		_eli_voice.name = "Eli voice"
-		_eli_voice.bus = "Voice"
-		_eli_voice.volume_db = -1.0
-		add_child(_eli_voice)
-	_eli_voice.stream = load(path)
-	_eli_voice.play()
+	speech.say(line, Speech.ELI.get(line, ""), 0.0, 6.0 if force else 0.5)
 	_eli_cooldown = now + 8.0
 
 func _update_audio_ducking(delta: float) -> void:
@@ -1875,6 +1884,14 @@ func _update_hud_compass() -> void:
 	if chapter == 1 and ch1_ride_to_mine:
 		var mp: Vector2 = Frontier.SITES["tolland_mine"].pos
 		wp = {"active": true, "pos": mp, "label": "Tolland Silver Mine"}
+	elif chapter == 1 and marshal.dead and siege_state in [0, SIEGE_DONE]:
+		wp = {"active": true, "pos": Vector2(bell_position.x, bell_position.z), "label": "The Ash Bell"}
+	elif chapter == 2 and not game_won:
+		wp = {"active": true, "pos": Vector2(mine_cage_position.x, mine_cage_position.z), "label": "Lift cage"}
+	elif chapter == 4 and ch4:
+		wp = ch4.active_waypoint()
+	elif chapter == 5 and ch5:
+		wp = ch5.active_waypoint()
 	elif chapter == 3 and ch3:
 		wp = ch3.active_waypoint()
 	elif chapter == 6 and ch6:
@@ -1968,7 +1985,7 @@ func _process(_delta: float) -> void:
 	_update_lantern_flicker(_delta)
 	_update_mara_gaze()
 	_update_dust_plumes(_delta)
-	if not game_started or game_paused or game_won:
+	if not game_started or game_paused or game_won or get_tree().paused:
 		return
 	if not is_instance_valid(player) or not is_instance_valid(marshal):
 		return
@@ -2759,7 +2776,7 @@ func _ring_bell() -> void:
 	chapel.pull()
 	player.set_active(false)
 	siege_state = SIEGE_DONE + 1
-	await get_tree().create_timer(3.4).timeout
+	await get_tree().create_timer(3.4, false).timeout
 	_end_play()
 	UISound.play("start", 0.0)
 	Game.save_progress(2)
@@ -2870,7 +2887,7 @@ func _update_husks() -> void:
 			continue
 		if _reveal_running or _cine_running:
 			e.set_active(false)
-		elif not e.active and player.global_position.distance_to(e.global_position) < 17.0:
+		elif not e.active and not e.has_meta("rising") and player.global_position.distance_to(e.global_position) < 17.0:
 			e.set_active(true)
 
 
@@ -3036,7 +3053,7 @@ func _update_siege(delta: float) -> void:
 	hud.show_message("Boot Hill is moving." if siege_state == 2 else "All of them. Every grave.", 3.0)
 	if siege_state == 2:
 		eli_says("eli_graves", true)
-	get_tree().create_timer(2.5).timeout.connect(func() -> void:
+	get_tree().create_timer(2.5, false).timeout.connect(func() -> void:
 		if game_started:
 			_spawn_siege_wave(siege_state))
 
@@ -3151,7 +3168,8 @@ func _rise_from_grave(e: Node3D, delay: float) -> void:
 	var final := e.global_position
 	_face(e, player.global_position)
 	e.visible = false
-	var tw := create_tween()
+	e.set_meta("rising", true)       # not to be woken half out of the ground
+	var tw := e.create_tween()
 	tw.tween_interval(delay)
 	tw.tween_callback(func() -> void:
 		if not is_instance_valid(e):
@@ -3162,11 +3180,13 @@ func _rise_from_grave(e: Node3D, delay: float) -> void:
 		var t: float = e.rise_up() if e.has_method("rise_up") else 0.0
 		if t <= 0.0:
 			e.global_position = final - Vector3(0, 1.7, 0)
-			create_tween().tween_property(e, "global_position", final, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			e.create_tween().tween_property(e, "global_position", final, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			t = 1.5
-		get_tree().create_timer(t * 0.85).timeout.connect(func() -> void:
-			if is_instance_valid(e) and not e.dead:
-				e.set_active(true)))
+		get_tree().create_timer(t * 0.85, false).timeout.connect(func() -> void:
+			if is_instance_valid(e):
+				e.remove_meta("rising")
+				if not e.dead and not _reveal_running and not _cine_running and game_started:
+					e.set_active(true)))
 
 
 ## Boot Hill: a fenced graveyard beside the chapel. Scanned-texture dirt mounds, weathered
@@ -3536,7 +3556,7 @@ func _on_marshal_died() -> void:
 		_set_music_track(TOWN_MUSIC_PATH, TITLE_MUSIC_PATH)
 		_set_objective("Reach the chapel and ring the Ash Bell")
 		hud.show_message("The Marshal falls. The chapel door stands open.", 4.0)
-		get_tree().create_timer(4.5).timeout.connect(func(): eli_says("eli_chapel", true))
+		get_tree().create_timer(4.5, false).timeout.connect(func(): eli_says("eli_chapel", true))
 		siege_state = 0
 	elif chapter == 4:
 		ch4.deacon_down()
@@ -3564,7 +3584,7 @@ func _found_part(p: Array, wait := 7.0) -> void:
 	if not ColtKit.give(p[0], p[1]):
 		return
 	var o := ColtKit.option(p[0], p[1])
-	await get_tree().create_timer(wait).timeout
+	await get_tree().create_timer(wait, false).timeout
 	UISound.play("objective", -4.0)
 	hud.show_message("%s: %s. Wren can fit it." % [ColtKit.SLOT_NAMES[p[0]], o.name], 5.0)
 
@@ -3594,8 +3614,7 @@ func _on_player_died() -> void:
 	marshal.set_active(false)
 	hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if music_player:
-		create_tween().tween_property(music_player, "volume_db", -60.0, 1.5)
+	_fade_out_music(1.5)
 	var death := PAUSE_SCRIPT.new()
 	death.mode = "death"
 	death.chapter = chapter
@@ -3917,7 +3936,7 @@ func _hear_confession() -> void:
 
 ## The Precentor walks up Main Street out of the hymn, his torch-bearers fanning out behind him.
 func _reveal_precentor() -> void:
-	if _cine_running:
+	if _cine_running or ch6.sandoval.health <= 0:
 		return
 	player.set_active(false)
 	hud.visible = false

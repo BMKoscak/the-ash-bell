@@ -498,7 +498,7 @@ func shut_doors(quick := true) -> void:
 		var tw := create_tween()
 		tw.tween_property(d[0], "rotation:y", 0.0, 0.28 if quick else 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(func() -> void: (d[2] as CollisionShape3D).disabled = doors_open)
-	get_tree().create_timer(0.27).timeout.connect(func() -> void: main.play_sfx_at(preload("res://audio/sfx/deep_knock.wav"), to_global(Vector3(0, 1.4, 0)), -3.0, 1.5))
+	get_tree().create_timer(0.27, false).timeout.connect(func() -> void: main.play_sfx_at(preload("res://audio/sfx/deep_knock.wav"), to_global(Vector3(0, 1.4, 0)), -3.0, 1.5))
 
 
 ## Shuts them behind whoever just walked out, once the doorway is clear.
@@ -530,7 +530,7 @@ func open_slab(seconds := 6.5) -> void:
 		_slab.visible = false
 		_slab_shape.disabled = true)
 	for k in 7:
-		get_tree().create_timer(seconds * (0.05 + 0.13 * k)).timeout.connect(func() -> void:
+		get_tree().create_timer(seconds * (0.05 + 0.13 * k), false).timeout.connect(func() -> void:
 			main._dust_puff(to_global(Vector3(0.72 * (1.0 if k % 2 else -1.0), FLOOR, home.z + 1.2 - k * 0.38)), 0.2))
 
 

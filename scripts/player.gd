@@ -676,7 +676,7 @@ func _on_struck() -> void:
 ## Cinder rounds: three seconds of burning, a tick of damage every second.
 func _burn(target: Node) -> void:
 	for k in 3:
-		get_tree().create_timer(1.0 + k).timeout.connect(func():
+		get_tree().create_timer(1.0 + k, false).timeout.connect(func():
 			if is_instance_valid(target) and not bool(target.get("dead")):
 				target.take_damage(4)
 				if target is Node3D:

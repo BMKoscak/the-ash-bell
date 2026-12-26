@@ -30,7 +30,6 @@ var hunt := false
 var crypt_open := false
 var _wave: Array = []
 var _street_lamps: Array[OmniLight3D] = []
-var _voice: AudioStreamPlayer
 var _skip_prep := false
 
 
@@ -255,7 +254,7 @@ func light_fire(i: int, quiet := false) -> void:
 	main.create_tween().tween_property(light, "light_energy", 5.5, 1.2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	light.set_meta("base_energy", 5.5)
 	light.set_meta("flicker_phase", randf() * TAU)
-	main.get_tree().create_timer(1.3).timeout.connect(func() -> void: main.lantern_lights.append(light))
+	main.get_tree().create_timer(1.3, false).timeout.connect(func() -> void: main.lantern_lights.append(light))
 	main.play_sfx_at(preload("res://audio/sfx/fire_ignite.wav"), f.global_position + Vector3(0, 2.5, 0), -2.0, 0.95)
 	main.play_sfx_at(preload("res://audio/sfx/bell_toll.wav"), f.global_position + Vector3(0, 6, -20), -10.0, 1.25)
 	# The street lamps near it come back on, one after another.
@@ -266,18 +265,18 @@ func light_fire(i: int, quiet := false) -> void:
 			if quiet:
 				lamp.visible = true
 				continue
-			main.get_tree().create_timer(0.6 + 0.35 * k).timeout.connect(func() -> void: lamp.visible = true)
+			main.get_tree().create_timer(0.6 + 0.35 * k, false).timeout.connect(func() -> void: lamp.visible = true)
 			k += 1
 	if quiet:
 		return
 	_say(WREN_LINES[i][0], WREN_LINES[i][1], 1.6)
 	if lit.count(true) == 3:
 		fires_done = true
-		main.get_tree().create_timer(5.0).timeout.connect(func() -> void:
+		main.get_tree().create_timer(5.0, false).timeout.connect(func() -> void:
 			if is_instance_valid(main):
 				main.call("_chapter3_fires_done"))
 	else:
-		main.get_tree().create_timer(1.0).timeout.connect(func() -> void: _raise_wave(f.global_position, 3 + i))
+		main.get_tree().create_timer(1.0, false).timeout.connect(func() -> void: _raise_wave(f.global_position, 3 + i))
 	main._set_objective(objective_text())
 
 
@@ -307,15 +306,4 @@ func summon_from_graves(count: int) -> void:
 
 
 func _say(id: String, text: String, delay: float) -> void:
-	main.get_tree().create_timer(delay).timeout.connect(func() -> void:
-		if not is_instance_valid(main):
-			return
-		main.hud.show_message(text, 4.5)
-		var path := "res://audio/vo/%s.ogg" % id
-		if ResourceLoader.exists(path):
-			if _voice == null:
-				_voice = AudioStreamPlayer.new()
-				_voice.bus = "Voice"
-				add_child(_voice)
-			_voice.stream = load(path)
-			_voice.play())
+	main.speech.say(id, text, delay)

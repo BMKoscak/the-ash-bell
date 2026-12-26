@@ -50,7 +50,6 @@ var mara: Node3D
 var _wave: Array = []
 var _lamps: Array[Dictionary] = []
 var _burn_t := 0.0
-var _voice: AudioStreamPlayer
 var _hum: AudioStream
 var _clunk: AudioStream
 var _t := 0.0
@@ -428,13 +427,13 @@ func throw_switch(i: int) -> void:
 	if _clunk:
 		main.play_sfx_at(_clunk, L.switch_at + Vector3(0, 1.3, 0), 0.0)
 	# The carbons strike: a stutter of sparks, then the arc holds.
-	main.get_tree().create_timer(0.35).timeout.connect(func() -> void:
+	main.get_tree().create_timer(0.35, false).timeout.connect(func() -> void:
 		_strike(i))
 	var line: Array = WREN_LAMP_LINES[lit.count(true) - 1]
 	_say(line[0], line[1], 1.4)
 	if lit.count(true) == lit.size():
 		stage = 2
-		main.get_tree().create_timer(5.5).timeout.connect(func() -> void:
+		main.get_tree().create_timer(5.5, false).timeout.connect(func() -> void:
 			_say("sandoval_ready", "Sandoval: Eli! Here, by the bell. Listen... you can hear them singing.", 0.0))
 	main._set_objective(objective_text())
 
@@ -567,7 +566,7 @@ func on_ward_hurt() -> void:
 
 func _on_sandoval_fell() -> void:
 	main.hud.show_message("Father Sandoval falls on the chapel steps. The hymn rises.", 4.0)
-	main.get_tree().create_timer(1.6).timeout.connect(func() -> void:
+	main.get_tree().create_timer(1.6, false).timeout.connect(func() -> void:
 		main._on_player_died())
 
 
@@ -599,18 +598,7 @@ func precentor_down() -> void:
 
 
 func _say(id: String, text: String, delay: float) -> void:
-	main.get_tree().create_timer(delay).timeout.connect(func() -> void:
-		if not is_instance_valid(main):
-			return
-		main.hud.show_message(text, 4.8)
-		var path := "res://audio/vo/%s.ogg" % id
-		if ResourceLoader.exists(path):
-			if _voice == null:
-				_voice = AudioStreamPlayer.new()
-				_voice.bus = "Voice"
-				add_child(_voice)
-			_voice.stream = load(path)
-			_voice.play())
+	main.speech.say(id, text, delay)
 
 
 # ------------------------------------------------------------------ cutscenes

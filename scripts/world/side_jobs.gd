@@ -333,12 +333,12 @@ func _advance(job: String, stage: int) -> void:
 		_say("eli_job_%s_start" % job, 1.6)
 	var step: String = j.steps[stage]
 	if step != "":
-		get_tree().create_timer(6.4 if was == 0 else 0.1).timeout.connect(func():
+		get_tree().create_timer(6.4 if was == 0 else 0.1, false).timeout.connect(func():
 			hud.show_message("%s  ·  %s" % [j.title, step], 5.0))
 
 
 func _say(line: String, delay: float) -> void:
-	get_tree().create_timer(delay).timeout.connect(func():
+	get_tree().create_timer(delay, false).timeout.connect(func():
 		main.call("eli_says", line, true)
 		if LINES.has(line):
 			hud.show_line(LINES[line], 4.6))
@@ -354,7 +354,7 @@ func _finish(job: String) -> void:
 	UISound.play("objective", -4.0)
 	_say("eli_job_%s_done" % job, 2.4)
 	if reward > 0:
-		get_tree().create_timer(7.2).timeout.connect(func():
+		get_tree().create_timer(7.2, false).timeout.connect(func():
 			hud.show_message("+%d cinder-silver  ·  %d carried" % [reward, Journal.silver], 4.0))
 
 
@@ -368,10 +368,10 @@ func _ring_bell() -> void:
 		tw.tween_property(_bell, "rotation:x", r0 - amp, 0.55).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_bell, "rotation:x", r0, 0.6).set_trans(Tween.TRANS_SINE)
 	# Red Hollow's bell answers from across the basin, a half-tone flat.
-	get_tree().create_timer(2.6).timeout.connect(func():
+	get_tree().create_timer(2.6, false).timeout.connect(func():
 		_sfx("res://audio/sfx/bell_toll.wav", player.global_position + Vector3(-60, 40, -200), 0.0, 0.81))
 	_advance("second_bell", 3)
-	get_tree().create_timer(1.2).timeout.connect(func(): _spawn_job("second_bell", true))
+	get_tree().create_timer(1.2, false).timeout.connect(func(): _spawn_job("second_bell", true))
 
 
 func _claim() -> void:
@@ -492,7 +492,7 @@ func _spawn_outlaw(o: Dictionary) -> void:
 		Journal.set_job("bounty_" + o.id, 1)
 		tag.queue_free()
 		hud.show_message("%s is down. Take the tag." % o.name, 4.0)
-		get_tree().create_timer(0.4).timeout.connect(_refresh_spots))
+		get_tree().create_timer(0.4, false).timeout.connect(_refresh_spots))
 	outlaws[o.id] = e
 	# Two of the Boot Hill dead walk with each of them.
 	var list := []

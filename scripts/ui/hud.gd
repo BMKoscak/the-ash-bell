@@ -295,6 +295,14 @@ func show_line(text: String, seconds: float) -> void:
 	_spoken_left = seconds
 
 
+func speaking() -> bool:
+	return _spoken_left > 0.0
+
+
+func words() -> String:
+	return _message.text
+
+
 func fired() -> void:
 	_spread = 1.0
 	_cyl_spin_target += TAU / float(maxi(_clip_size, 1))
@@ -369,6 +377,8 @@ func _process(delta: float) -> void:
 	_objective_box.modulate.a = 1.0 if _objective_label.text != "" else 0.0
 	var want_prompt := 1.0 if _prompt_text.text != "" else 0.0
 	_prompt_row.modulate.a = move_toward(_prompt_row.modulate.a, want_prompt, delta * 6.0)
+	if get_tree().paused:
+		return                  # the voice is held, so the words are too
 	if _spoken_left > 0.0:
 		_spoken_left -= delta
 		if _spoken_left <= 0.0 and not _waiting.is_empty():

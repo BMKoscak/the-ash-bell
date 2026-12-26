@@ -490,7 +490,7 @@ func _take(id: String) -> void:
 	main.play_sfx_at(load("res://audio/sfx/ornament_%d.ogg" % (found() % 2)), k.pos, 0.0, 1.0, 8.0)
 	_say("winter_" + id, KEEPSAKES[id][2])
 	var n := found()
-	get_tree().create_timer(_voice.stream.get_length() + 0.8).timeout.connect(func() -> void:
+	get_tree().create_timer(_voice.stream.get_length() + 0.8, false).timeout.connect(func() -> void:
 		if n == ORDER.size():
 			hud.show_message("All six keepsakes. Take them to the tree.", 4.5)
 		else:
@@ -510,7 +510,7 @@ func _hang_all() -> void:
 		if Journal.has("winter_keep_" + id) and not Journal.has("winter_hung_" + id):
 			Journal.collect("winter_hung_" + id)
 			_hang(k)
-			get_tree().create_timer(0.16 * k).timeout.connect(func() -> void:
+			get_tree().create_timer(0.16 * k, false).timeout.connect(func() -> void:
 				main.play_sfx_at(load("res://audio/sfx/ornament_%d.ogg" % (k % 2)), TREE + Vector3(-2, 1.6, 0), 0.0, 0.9 + 0.05 * k, 8.0))
 	wants_waypoint = true
 	if hung() < ORDER.size():
@@ -558,8 +558,8 @@ func _light_tree() -> void:
 	create_tween().tween_method(_nightfall, 0.0, 1.0, 9.0).set_trans(Tween.TRANS_SINE)
 	create_tween().tween_method(_set_lit, 0.0, 1.0, 5.2).set_trans(Tween.TRANS_SINE)
 	if hud.has_method("show_title_card"):
-		get_tree().create_timer(5.6).timeout.connect(func() -> void: hud.show_title_card("Red Hollow  ·  Christmas Eve, 1891", "The Long Night"))
-	get_tree().create_timer(4.2).timeout.connect(_carol)
+		get_tree().create_timer(5.6, false).timeout.connect(func() -> void: hud.show_title_card("Red Hollow  ·  Christmas Eve, 1891", "The Long Night"))
+	get_tree().create_timer(4.2, false).timeout.connect(_carol)
 
 
 ## Somewhere behind the shutters, the town is singing. The dead stop to listen.
@@ -567,13 +567,13 @@ func _carol() -> void:
 	_choir.stream = load(CAROL)
 	_choir.volume_db = -1.0
 	_choir.play()
-	get_tree().create_timer(12.0).timeout.connect(func() -> void:
+	get_tree().create_timer(12.0, false).timeout.connect(func() -> void:
 		_say("eli_winter_sing", "Eli: Listen to that. They're singing. They've been hiding from the dead for weeks... and they're singing."))
-	get_tree().create_timer(24.0).timeout.connect(func() -> void:
+	get_tree().create_timer(24.0, false).timeout.connect(func() -> void:
 		if not _stilled.is_empty():
 			hud.show_message("Even the dead have stopped to listen.", 5.0))
-	get_tree().create_timer(66.0).timeout.connect(func() -> void: _sleigh_t = 0.0)
-	get_tree().create_timer(_choir.stream.get_length()).timeout.connect(_carol_over)
+	get_tree().create_timer(66.0, false).timeout.connect(func() -> void: _sleigh_t = 0.0)
+	get_tree().create_timer(_choir.stream.get_length(), false).timeout.connect(_carol_over)
 
 
 ## Nothing lifts a hand while the music lasts, whatever woke it.
@@ -661,7 +661,7 @@ func _build_team() -> void:
 func _fly(delta: float) -> void:
 	if _team == null:
 		_build_team()
-		get_tree().create_timer(2.6).timeout.connect(func() -> void: _say("winter_claus", "\"Ho, ho, ho! Merry Christmas, Red Hollow! And keep your powder dry!\""))
+		get_tree().create_timer(2.6, false).timeout.connect(func() -> void: _say("winter_claus", "\"Ho, ho, ho! Merry Christmas, Red Hollow! And keep your powder dry!\""))
 	_sleigh_t += delta / 13.0
 	var path := func(t: float) -> Vector3:
 		return Vector3(lerpf(26.0, -16.0, t) + sin(t * PI) * 6.0, 23.0 - sin(t * PI) * 9.0 + t * t * 22.0, lerpf(58.0, -120.0, t))
@@ -709,7 +709,7 @@ func _open_gift() -> void:
 	if player.get("hero") and player.hero.has_method("wear_finish"):
 		player.hero.wear_finish()
 	hud.show_title_card("From the people of Red Hollow", "The Winter Colt")
-	get_tree().create_timer(3.4).timeout.connect(func() -> void: hud.show_message("Silver plate, holly on the steel. +25 cinder-silver.", 5.0))
+	get_tree().create_timer(3.4, false).timeout.connect(func() -> void: hud.show_message("Silver plate, holly on the steel. +25 cinder-silver.", 5.0))
 	wants_waypoint = true
 
 
@@ -725,8 +725,8 @@ func new_year() -> void:
 	main._fade_out_music(1.5)
 	_choir.stream = load(AULD)
 	_choir.volume_db = -3.0
-	get_tree().create_timer(1.2).timeout.connect(_choir.play)
-	get_tree().create_timer(74.0).timeout.connect(_carol_over)
+	get_tree().create_timer(1.2, false).timeout.connect(_choir.play)
+	get_tree().create_timer(74.0, false).timeout.connect(_carol_over)
 	var cols := [Fireworks.RED, Fireworks.GOLD, Fireworks.GREEN, Fireworks.BLUE, Fireworks.WHITE, Fireworks.VIOLET]
 	var kinds := ["peony", "willow", "ring", "crackle", "palm", "peony"]
 	var t := 0.4
@@ -740,15 +740,15 @@ func new_year() -> void:
 		var from := RACK + Vector3(0, 1.2, (i % 7) * 0.24 - 0.7) if i < 7 else Vector3(sin(i * 3.1) * 14.0, 1.0, -56.0)
 		var s := 1.0 + 0.25 * sin(i * 0.9) + (0.2 if finale else 0.0)
 		if t < 17.5 or t > 25.0:
-			get_tree().create_timer(t).timeout.connect(func() -> void: _fire.launch(from, to, c, kind, s, i % 2 == 0 or not finale))
+			get_tree().create_timer(t, false).timeout.connect(func() -> void: _fire.launch(from, to, c, kind, s, i % 2 == 0 or not finale))
 		i += 1
 		t += 1.5 if t < 16.0 else (0.95 if not finale else 0.36)
-	get_tree().create_timer(19.0).timeout.connect(func() -> void: _fire.write("1892", Vector3(0, 40, -76), 62.0, Fireworks.GOLD))
-	get_tree().create_timer(21.0).timeout.connect(func() -> void: _say("eli_winter_1892", "Eli: Eighteen ninety-two. Let's see if this one's kinder."))
-	get_tree().create_timer(67.5).timeout.connect(func() -> void:
+	get_tree().create_timer(19.0, false).timeout.connect(func() -> void: _fire.write("1892", Vector3(0, 40, -76), 62.0, Fireworks.GOLD))
+	get_tree().create_timer(21.0, false).timeout.connect(func() -> void: _say("eli_winter_1892", "Eli: Eighteen ninety-two. Let's see if this one's kinder."))
+	get_tree().create_timer(67.5, false).timeout.connect(func() -> void:
 		for k in 5:
 			_fire.burst(Vector3(-36.0 + k * 18.0, 42.0 + 6.0 * sin(k * 2.0), -68.0), Fireworks.GOLD, "willow", 1.35))
-	get_tree().create_timer(70.0).timeout.connect(func() -> void: hud.show_message("Happy New Year.", 5.0))
+	get_tree().create_timer(70.0, false).timeout.connect(func() -> void: hud.show_message("Happy New Year.", 5.0))
 
 
 func _now() -> float:
@@ -835,8 +835,7 @@ func _process(delta: float) -> void:
 		if _hello > 0.0 and not Journal.has("winter_lit") and _peace():
 			_hello -= delta
 			if _hello <= 0.0 and not Journal.has("winter_note"):
-				main.eli_says("eli_winter_start")
-				hud.show_message("Eli: Snow. In Red Hollow. They got the tree up, at least... and then nobody was left to light it.", 8.0)
+				main.eli_says("eli_winter_start", true)
 	if _night < 0.0 and Journal.has("winter_lit") and not singing:
 		_nightfall(1.0)
 	if singing:
