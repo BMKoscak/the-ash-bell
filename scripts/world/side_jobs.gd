@@ -568,7 +568,7 @@ func _process(delta: float) -> void:
 			if is_instance_valid(e) and not e.dead:
 				if cinematic:
 					e.set_active(false)
-				elif not e.active and (e.has_meta("hunting") or pp.distance_to(e.global_position) < WAKE):
+				elif not e.active and (e.has_meta("hunting") or e.health < e.max_health or pp.distance_to(e.global_position) < WAKE):
 					e.set_meta("hunting", true)      # once he has seen Eli, a cutscene only holds him up
 					e.set_active(true)
 	for id in outlaws:
@@ -580,7 +580,7 @@ func _process(delta: float) -> void:
 				lbl.visible = near < 40.0
 			if cinematic:
 				e.set_active(false)
-			elif not e.active and near < WAKE + 6.0:
+			elif not e.active and (near < WAKE + 6.0 or e.health < e.max_health):
 				e.set_active(true)
 				hud.show_message("%s  ·  hanged in '%s, walking again" % [_outlaw(id).name, {"jubal_crane": "84", "hettie_marsh": "86", "cyrus_vane": "89"}[id]], 4.0)
 	_check_steps(pp)

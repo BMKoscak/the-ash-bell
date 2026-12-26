@@ -2887,8 +2887,10 @@ func _update_husks() -> void:
 			continue
 		if _reveal_running or _cine_running:
 			e.set_active(false)
-		elif not e.active and not e.has_meta("rising") and player.global_position.distance_to(e.global_position) < 17.0:
+		elif not e.active and not e.has_meta("rising") and (e.has_meta("hunting") or e.health < e.max_health or player.global_position.distance_to(e.global_position) < 17.0):
 			e.set_active(true)
+		if e.active and not e.has_meta("hunting"):
+			e.set_meta("hunting", true)      # one that has seen him is only held up by a scene, however far off
 
 
 ## Static scans of dead miners slumped along the drift.
