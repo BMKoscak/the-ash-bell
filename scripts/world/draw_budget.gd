@@ -32,7 +32,7 @@ static func apply(root: Node3D) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var far := maxf(30.0, size * reach)
 		if _indoors(mi):
-			far = 26.0
+			far = 21.0
 		if far < 700.0:
 			mi.visibility_range_end = far + size * 0.5
 			mi.visibility_range_end_margin = far * 0.08

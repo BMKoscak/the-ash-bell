@@ -1,14 +1,15 @@
-// The Ash Bell - custom installer and uninstaller (Blind Dragon Studios).
+﻿// The Ash Bell - custom installer and uninstaller (Blind Dragon Studios).
 //
 // One borderless, fully custom-drawn window in the game's style: key art, the logo, Cinzel and
 // Barlow type, drifting embers, an ember progress bar, a chapter slideshow while files copy, and
 // the title theme playing quietly (with a mute button). No Windows wizard pages anywhere.
 //
 // Build: tools/installer/custom/build.sh <version>  (csc.exe from .NET Framework 4, C# 5)
-// The game itself is appended to the exe as a zip, followed by a 16-byte trailer:
-//   int64 little-endian payload offset, then the 8 ASCII bytes "ASHBELL1".
-// Installed copies keep only the front of the exe as "Uninstall The Ash Bell.exe", which opens
-// the same window in uninstall mode.
+// The exe holds no game files, only a list of pieces (manifest.txt, written by pack.py). It fetches them
+// from the GitHub release over https, four at a time, checks each against its SHA-256, unpacks it straight
+// into <file>.part, and renames the files once everything is in. Stopping and starting again picks up at
+// the last finished piece. If the data files lie next to the exe they are used instead of the internet.
+// The installed copy of this exe is "Uninstall The Ash Bell.exe", which opens in uninstall mode.
 
 using System;
 using System.Collections.Generic;
@@ -19,8 +20,10 @@ using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.IO;
 using System.IO.Compression;
+using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -52,6 +55,8 @@ namespace AshBellSetup
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Version = ReadResourceText("version.txt").Trim();
+            for (int i = 0; i + 1 < args.Length; i++) if (args[i] == "--source") Manifest.Source = args[i + 1];
+            Manifest.Load();
             bool uninstall = false;
             foreach (string a in args) if (a == "--uninstall") uninstall = true;
             string self = Assembly.GetExecutingAssembly().Location;
@@ -84,7 +89,18 @@ namespace AshBellSetup
             Installer job = new Installer();
             job.Target = dir; job.Desktop = false; job.StartMenu = false;
             sb.AppendLine("required " + Installer.RequiredBytes());
+            if (Environment.GetEnvironmentVariable("ASHBELL_CUT") != null)
+            {
+                // stop part way, then start again as a second run would
+                Thread cut = new Thread(delegate () { while (job.Progress < 0.4f && !job.Done) Thread.Sleep(20); job.Cancel = true; });
+                cut.Start(); job.RunInstall();
+                sb.AppendLine("cut at " + job.Got + " error " + (job.Error ?? "none"));
+                job = new Installer(); job.Target = dir; job.Desktop = false; job.StartMenu = false;
+            }
+            DateTime t0 = DateTime.UtcNow;
             job.RunInstall();
+            sb.AppendLine("seconds " + (DateTime.UtcNow - t0).TotalSeconds.ToString("0.0") + " got " + job.Got + " of " + Manifest.Download);
+            if (Environment.GetEnvironmentVariable("ASHBELL_KEEP") != null) { File.WriteAllText(log, sb.ToString() + "error " + (job.Error ?? "none")); return job.Error == null ? 0 : 1; }
             sb.AppendLine("install error " + (job.Error ?? "none") + " progress " + job.Progress);
             foreach (string f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
                 sb.AppendLine("  " + f.Substring(dir.Length) + " " + new FileInfo(f).Length);
@@ -124,58 +140,50 @@ namespace AshBellSetup
         }
     }
 
-    // ------------------------------------------------------------------ payload
+    // ------------------------------------------------------------------ what to fetch
 
-    /// A read-only window onto part of another stream (the zip at the end of this exe).
-    class SliceStream : Stream
-    {
-        readonly Stream inner; readonly long start; readonly long length; long pos;
-        public SliceStream(Stream inner, long start, long length) { this.inner = inner; this.start = start; this.length = length; }
-        public override bool CanRead { get { return true; } }
-        public override bool CanSeek { get { return true; } }
-        public override bool CanWrite { get { return false; } }
-        public override long Length { get { return length; } }
-        public override long Position { get { return pos; } set { pos = value; } }
-        public override void Flush() { }
-        public override int Read(byte[] buffer, int offset, int count)
-        {
-            long left = length - pos;
-            if (left <= 0) return 0;
-            if (count > left) count = (int)left;
-            inner.Position = start + pos;
-            int n = inner.Read(buffer, offset, count);
-            pos += n;
-            return n;
-        }
-        public override long Seek(long offset, SeekOrigin origin)
-        {
-            if (origin == SeekOrigin.Begin) pos = offset;
-            else if (origin == SeekOrigin.Current) pos += offset;
-            else pos = length + offset;
-            return pos;
-        }
-        public override void SetLength(long value) { throw new NotSupportedException(); }
-        public override void Write(byte[] buffer, int offset, int count) { throw new NotSupportedException(); }
-    }
+    class Piece { public int Part; public long At; public int Size; public int Raw; public bool Packed; public string Hash; public long Out; }
+    class GameFile { public string Path; public long Size, Start; }
 
-    static class Payload
+    static class Manifest
     {
-        /// Offset of the appended zip, or -1 when this exe carries none (the uninstaller).
-        public static long Find(string exe, out long zipLength)
+        public static string Base = "";
+        public static List<string> Parts = new List<string>();
+        public static List<GameFile> Files = new List<GameFile>();
+        public static List<Piece> Pieces = new List<Piece>();
+        public static long Download, Installed;
+        public static string Source;     // test hook: another address or a folder
+
+        public static void Load()
         {
-            zipLength = 0;
-            using (FileStream f = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read))
+            foreach (string line in App.ReadResourceText("manifest.txt").Split('\n'))
             {
-                if (f.Length < 32) return -1;
-                f.Position = f.Length - 16;
-                byte[] t = new byte[16];
-                f.Read(t, 0, 16);
-                if (Encoding.ASCII.GetString(t, 8, 8) != "ASHBELL1") return -1;
-                long off = BitConverter.ToInt64(t, 0);
-                zipLength = f.Length - 16 - off;
-                return off;
+                string[] w = line.Split(' ');
+                if (w[0] == "base") Base = w[1];
+                else if (w[0] == "part") Parts.Add(w[1]);
+                else if (w[0] == "file")
+                {
+                    GameFile f = new GameFile(); f.Size = long.Parse(w[1]); f.Path = line.Substring(6 + w[1].Length); f.Start = Installed;
+                    Installed += f.Size; Files.Add(f);
+                }
+                else if (w[0] == "chunk")
+                {
+                    Piece p = new Piece();
+                    p.Part = int.Parse(w[1]); p.At = long.Parse(w[2]); p.Size = int.Parse(w[3]); p.Raw = int.Parse(w[4]); p.Packed = w[5] == "1"; p.Hash = w[6];
+                    p.Out = Pieces.Count == 0 ? 0 : Pieces[Pieces.Count - 1].Out + Pieces[Pieces.Count - 1].Raw;
+                    Download += p.Size; Pieces.Add(p);
+                }
+            }
+            if (Source == null)
+            {
+                string here = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+                bool all = Parts.Count > 0;
+                foreach (string n in Parts) if (!File.Exists(Path.Combine(here, n))) all = false;
+                Source = all ? here : Base;
             }
         }
+
+        public static bool Local { get { return !Source.StartsWith("http"); } }
     }
 
     // ------------------------------------------------------------------ install / uninstall work
@@ -194,73 +202,185 @@ namespace AshBellSetup
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", App.Publisher, App.Name);
         }
 
-        public static long RequiredBytes()
+        public static long RequiredBytes() { return Manifest.Installed; }
+
+        public void Fake(double p) { got = (long)(Manifest.Download * p); Speed = 11.4 * 1048576; }   // for the page pictures
+
+        // ---- fetching
+
+        public volatile bool Cancel;
+        public volatile bool Waiting;            // no connection just now, trying again
+        long got;                                // bytes fetched or already here
+        public long Got { get { return Interlocked.Read(ref got); } }
+        public double Speed;                     // bytes a second, smoothed
+        int next = -1;
+        bool[] have;
+        FileStream journal;
+        readonly object gate = new object();
+        string failed;
+
+        string Part(GameFile f) { return Path.Combine(Target, f.Path.Replace('/', Path.DirectorySeparatorChar)) + ".part"; }
+        string JournalPath { get { return Path.Combine(Target, "download.part"); } }
+
+        void Prepare()
         {
-            try
+            string root = Path.GetFullPath(Target).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            Directory.CreateDirectory(Target);
+            have = new bool[Manifest.Pieces.Count];
+            string tag = "ashbell " + App.Version + " " + Manifest.Pieces.Count + " " + Manifest.Pieces[0].Hash;
+            bool good = false;
+            if (File.Exists(JournalPath))
             {
-                string exe = Assembly.GetExecutingAssembly().Location;
-                long len; long off = Payload.Find(exe, out len);
-                if (off < 0) return 0;
-                using (FileStream f = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read))
-                using (ZipArchive z = new ZipArchive(new SliceStream(f, off, len), ZipArchiveMode.Read))
+                string[] old = File.ReadAllLines(JournalPath);
+                good = old.Length > 0 && old[0] == tag;
+                foreach (GameFile f in Manifest.Files) if (!File.Exists(Part(f)) || new FileInfo(Part(f)).Length != f.Size) good = false;
+                int n;
+                if (good) for (int i = 1; i < old.Length; i++) if (int.TryParse(old[i], out n) && n >= 0 && n < have.Length) have[n] = true;
+            }
+            if (!good)
+            {
+                long free = FreeSpace(Target);
+                if (free >= 0 && free < Manifest.Installed + (200L << 20)) throw new Exception("There is not enough free space on this drive. The Ash Bell needs " + ((Manifest.Installed + (200L << 20)) / 1073741824.0).ToString("0.0") + " GB. Choose another folder in Options.");
+                foreach (GameFile f in Manifest.Files)
                 {
-                    long total = 0;
-                    foreach (ZipArchiveEntry e in z.Entries) total += e.Length;
-                    return total;
+                    string p = Path.GetFullPath(Part(f));
+                    if (!p.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new Exception("Bad file name in the list of files.");
+                    Directory.CreateDirectory(Path.GetDirectoryName(p));
+                    using (FileStream o = new FileStream(p, FileMode.Create, FileAccess.Write)) o.SetLength(f.Size);
+                }
+                File.WriteAllText(JournalPath, tag + "\n");
+            }
+            journal = new FileStream(JournalPath, FileMode.Append, FileAccess.Write, FileShare.Read);
+            for (int i = 0; i < have.Length; i++) if (have[i]) got += Manifest.Pieces[i].Size;
+        }
+
+        static long FreeSpace(string path)
+        {
+            try { return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(path))).AvailableFreeSpace; } catch { return -1; }
+        }
+
+        Stream OpenAt(string part, long from, long to)
+        {
+            if (Manifest.Local)
+            {
+                FileStream f = new FileStream(Path.Combine(Manifest.Source, part), FileMode.Open, FileAccess.Read, FileShare.Read);
+                f.Position = from; return f;
+            }
+            HttpWebRequest q = (HttpWebRequest)WebRequest.Create(Manifest.Source + part);
+            q.UserAgent = "TheAshBell-Setup/" + App.Version;
+            q.Timeout = 20000; q.ReadWriteTimeout = 20000;
+            q.AddRange(from, to);
+            HttpWebResponse r = (HttpWebResponse)q.GetResponse();
+            if (r.StatusCode != HttpStatusCode.PartialContent) { r.Close(); throw new IOException("The server sent the wrong part of the file."); }
+            return r.GetResponseStream();
+        }
+
+        void Worker()
+        {
+            byte[] packed = null, raw = null;
+            while (!Cancel && failed == null)
+            {
+                int i = Interlocked.Increment(ref next);
+                if (i >= have.Length) return;
+                if (have[i]) continue;
+                Piece p = Manifest.Pieces[i];
+                if (packed == null || packed.Length < p.Size) packed = new byte[Math.Max(p.Size, 17 << 20)];
+                int at = 0, tries = 0;
+                while (!Cancel && failed == null)
+                {
+                    int before = at;
+                    try
+                    {
+                        using (Stream s = OpenAt(Manifest.Parts[p.Part], p.At + at, p.At + p.Size - 1))
+                            while (at < p.Size && !Cancel)
+                            {
+                                int n = s.Read(packed, at, Math.Min(1 << 16, p.Size - at));
+                                if (n <= 0) throw new IOException("The connection closed early.");
+                                at += n; Interlocked.Add(ref got, n); Waiting = false;
+                            }
+                        if (Cancel) return;
+                        string h;
+                        using (SHA256 sha = SHA256.Create()) h = BitConverter.ToString(sha.ComputeHash(packed, 0, p.Size)).Replace("-", "").ToLowerInvariant();
+                        if (h != p.Hash) { Interlocked.Add(ref got, -at); at = before = 0; throw new InvalidDataException("A piece of the game arrived damaged."); }
+                        if (raw == null || raw.Length < p.Raw) raw = new byte[Math.Max(p.Raw, 16 << 20)];
+                        if (p.Packed)
+                            using (DeflateStream d = new DeflateStream(new MemoryStream(packed, 0, p.Size), CompressionMode.Decompress))
+                                for (int k = 0; k < p.Raw; ) { int n = d.Read(raw, k, p.Raw - k); if (n <= 0) throw new InvalidDataException("A piece of the game arrived damaged."); k += n; }
+                        try { Put(p, p.Packed ? raw : packed); }
+                        catch (Exception ex) { failed = "The game could not be written to this folder. " + ex.Message; return; }
+                        lock (gate) { byte[] b = Encoding.ASCII.GetBytes(i + "\n"); journal.Write(b, 0, b.Length); journal.Flush(); }
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        if (at > before) tries = 0;          // it did move, so the line is alive
+                        WebException w = ex as WebException;
+                        HttpWebResponse r = w != null ? w.Response as HttpWebResponse : null;
+                        if (r != null && r.StatusCode == HttpStatusCode.NotFound) { failed = "The game files could not be found online. This installer may be too old; please download the newest one."; return; }
+                        if (++tries > (App.Testing ? 3 : 40)) { failed = "The download stopped: " + ex.Message + " Everything fetched so far is kept. Try again to carry on."; return; }
+                        Waiting = true;
+                        for (int k = 0; k < Math.Min(tries * 4, 40) && !Cancel; k++) Thread.Sleep(250);
+                    }
                 }
             }
-            catch { return 0; }
+        }
+
+        // One piece may hold the end of one file and the start of the next.
+        void Put(Piece p, byte[] data)
+        {
+            long a = p.Out, end = p.Out + p.Raw;
+            foreach (GameFile f in Manifest.Files)
+            {
+                long s = Math.Max(a, f.Start), e = Math.Min(end, f.Start + f.Size);
+                if (e <= s) continue;
+                using (FileStream o = new FileStream(Part(f), FileMode.Open, FileAccess.Write, FileShare.ReadWrite))
+                {
+                    o.Position = s - f.Start;
+                    o.Write(data, (int)(s - p.Out), (int)(e - s));
+                }
+            }
         }
 
         public void RunInstall()
         {
             try
             {
-                string exe = Assembly.GetExecutingAssembly().Location;
-                long len; long off = Payload.Find(exe, out len);
-                if (off < 0) throw new Exception("This installer is missing the game files. Please download it again.");
-                Directory.CreateDirectory(Target);
-                using (FileStream f = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read))
-                using (ZipArchive z = new ZipArchive(new SliceStream(f, off, len), ZipArchiveMode.Read))
+                if (Manifest.Pieces.Count == 0) throw new Exception("This installer is damaged. Please download it again.");
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)12288;
+                ServicePointManager.DefaultConnectionLimit = 8;
+                ServicePointManager.Expect100Continue = false;
+                Prepare();
+                Thread[] crew = new Thread[4];
+                for (int i = 0; i < crew.Length; i++) { crew[i] = new Thread(Worker); crew[i].IsBackground = true; crew[i].Start(); }
+                long last = Got; DateTime then = DateTime.UtcNow;
+                while (true)
                 {
-                    long total = 1, done = 0;
-                    foreach (ZipArchiveEntry e in z.Entries) total += e.Length;
-                    byte[] buf = new byte[1 << 20];
-                    foreach (ZipArchiveEntry e in z.Entries)
+                    bool busy = false;
+                    foreach (Thread w in crew) if (w.IsAlive) busy = true;
+                    if (!busy) break;
+                    Thread.Sleep(100);
+                    Progress = (float)((double)Got / Manifest.Download) * 0.98f;
+                    double dt = (DateTime.UtcNow - then).TotalSeconds;
+                    if (dt >= 0.5)
                     {
-                        string dest = Path.GetFullPath(Path.Combine(Target, e.FullName.Replace('/', Path.DirectorySeparatorChar)));
-                        if (!dest.StartsWith(Path.GetFullPath(Target), StringComparison.OrdinalIgnoreCase)) continue;
-                        if (e.FullName.EndsWith("/")) { Directory.CreateDirectory(dest); continue; }
-                        Directory.CreateDirectory(Path.GetDirectoryName(dest));
-                        Status = e.Name;
-                        using (Stream src = e.Open())
-                        using (FileStream outp = new FileStream(dest, FileMode.Create, FileAccess.Write))
-                        {
-                            int n;
-                            while ((n = src.Read(buf, 0, buf.Length)) > 0)
-                            {
-                                outp.Write(buf, 0, n);
-                                done += n;
-                                Progress = (float)((double)done / total) * 0.97f;
-                            }
-                        }
+                        double now = Math.Max(0, Got - last) / dt;
+                        Speed = Speed <= 0 ? now : Speed * 0.88 + now * 0.12;
+                        last = Got; then = DateTime.UtcNow;
                     }
                 }
+                journal.Close();
+                if (failed != null) throw new Exception(failed);
+                if (Cancel) { Done = true; return; }
+                Status = "Putting everything in place";
+                foreach (GameFile f in Manifest.Files)
+                {
+                    string part = Part(f), real = part.Substring(0, part.Length - 5);
+                    try { if (File.Exists(real)) { File.SetAttributes(real, FileAttributes.Normal); File.Delete(real); } File.Move(part, real); }
+                    catch (Exception) { throw new Exception("Windows would not let go of " + Path.GetFileName(real) + ". Close The Ash Bell if it is running, then try again."); }
+                }
+                TryDelete(JournalPath);
                 Status = "Writing the uninstaller";
-                // The uninstaller is this exe without the payload.
-                using (FileStream f = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read))
-                using (FileStream u = new FileStream(Path.Combine(Target, App.UninstallerName), FileMode.Create, FileAccess.Write))
-                {
-                    byte[] buf = new byte[1 << 16];
-                    long left = off;
-                    while (left > 0)
-                    {
-                        int n = f.Read(buf, 0, (int)Math.Min(buf.Length, left));
-                        if (n <= 0) break;
-                        u.Write(buf, 0, n);
-                        left -= n;
-                    }
-                }
+                File.Copy(Assembly.GetExecutingAssembly().Location, Path.Combine(Target, App.UninstallerName), true);
                 Status = "Creating shortcuts";
                 string game = Path.Combine(Target, App.ExeName);
                 if (Desktop) Shortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), App.Name + ".lnk"), game);
@@ -288,6 +408,7 @@ namespace AshBellSetup
                 Progress = 1f;
             }
             catch (Exception ex) { Error = ex.Message; }
+            finally { if (journal != null) journal.Close(); }
             Done = true;
         }
 
@@ -397,7 +518,7 @@ namespace AshBellSetup
         enum Page { Welcome, Options, Working, Finished, Failed, ConfirmUninstall }
         Page page;
         readonly bool uninstall;
-        readonly Installer job = new Installer();
+        Installer job = new Installer();
         float scale = 1f;
         PrivateFontCollection fonts = new PrivateFontCollection();
         FontFamily cinzel, barlow, barlowCond;
@@ -410,7 +531,10 @@ namespace AshBellSetup
             "Chapter IV  ·  Cinder Rest",
             "Chapter V  ·  The Choir",
             "Chapter VI  ·  Sandoval's Confession",
-            "Chapter VII  ·  Number Nine" };
+            "Chapter VII  ·  Number Nine",
+            "Chapter VIII  ·  The Foundry",
+            "Chapter IX  ·  Saltwell",
+            "Chapter X  ·  The Great Bell" };
         string[] lore = {
             "Six chambers. One bell. Keep your lantern lit.",
             "The Colt is yours. Upgrade it at Wren's bench with cinder-silver.",
@@ -453,19 +577,27 @@ namespace AshBellSetup
             hero = App.ResImage("hero.jpg");
             logo = App.ResImage("logo.png");
             icon = App.ResImage("icon.png");
-            for (int i = 1; i <= 10; i++) { Image s = App.ResImage("chapter_" + i + ".jpg"); if (s != null) slides.Add(s); }
             job.Target = uninstall ? uninstallDir : Installer.DefaultDir();
             page = uninstall ? Page.ConfirmUninstall : Page.Welcome;
-            if (!uninstall) ThreadPool.QueueUserWorkItem(delegate { required = Installer.RequiredBytes(); });
+            required = Installer.RequiredBytes();
             for (int i = 0; i < 60; i++) embers.Add(NewEmber(true));
             tick.Interval = 33;
             tick.Tick += delegate { Step(0.033f); Invalidate(); };
             tick.Start();
-            Music.Start();
+            // The window comes first; the pictures and the music follow it.
+            Shown += delegate { ThreadPool.QueueUserWorkItem(delegate { LoadSlides(); }); BeginInvoke((MethodInvoker)Music.Start); };
+            FormClosing += delegate (object s, FormClosingEventArgs e) { if (page == Page.Working && !uninstall) job.Cancel = true; };
             FormClosed += delegate { Music.Stop(); };
             MouseDown += OnDown; MouseMove += OnMove; MouseUp += delegate { dragging = false; };
             KeyPreview = true;
-            KeyDown += delegate (object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape && page != Page.Working) Close(); };
+            KeyDown += delegate (object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape && !(page == Page.Working && uninstall)) Close(); };
+        }
+
+        void LoadSlides()
+        {
+            List<Image> l = new List<Image>();
+            for (int i = 1; i <= 10; i++) { Image s = App.ResImage("chapter_" + i + ".jpg"); if (s != null) l.Add(s); }
+            slides = l;
         }
 
         void LoadFont(string res)
@@ -532,6 +664,7 @@ namespace AshBellSetup
 
         void BeginInstall()
         {
+            Installer j = new Installer(); j.Target = job.Target; j.Desktop = job.Desktop; j.StartMenu = job.StartMenu; job = j;
             page = Page.Working;
             Thread th = new Thread(job.RunInstall); th.IsBackground = true; th.Start();
         }
@@ -578,6 +711,7 @@ namespace AshBellSetup
             foreach (bool un in new[] { false, true })
             {
                 SetupForm f = new SetupForm(un, un ? @"C:\Users\Player\AppData\Local\Programs\Blind Dragon Studios\The Ash Bell" : null);
+                f.LoadSlides();
                 f.job.Target = @"C:\Users\Player\AppData\Local\Programs\Blind Dragon Studios\The Ash Bell";
                 f.tick.Stop();
                 Music.Stop();
@@ -588,7 +722,7 @@ namespace AshBellSetup
                 {
                     f.page = p;
                     f.job.Progress = 0.62f;
-                    f.job.Status = "TheAshBell.pck";
+                    f.job.Status = un ? "TheAshBell.pck" : ""; f.job.Fake(0.62);
                     for (int k = 0; k < 90; k++) f.Step(0.033f);
                     f.t = p == Page.Working ? 15.5f : 3f;
                     using (Bitmap b = new Bitmap(W, H))
@@ -706,7 +840,7 @@ namespace AshBellSetup
             }
             hits.Add(new Hit("mute", mute, delegate { Music.SetMuted(!Music.Muted); }));
             hits.Add(new Hit("min", min, delegate { WindowState = FormWindowState.Minimized; }));
-            hits.Add(new Hit("close", cls, delegate { if (page != Page.Working) Close(); }));
+            hits.Add(new Hit("close", cls, delegate { if (page != Page.Working || !uninstall) Close(); }));
         }
 
         void DrawLogo(Graphics g, float x, float y, float w)
@@ -724,7 +858,7 @@ namespace AshBellSetup
             Wrap(g, "The chapel bell rang from beneath the earth, and the dead came back into the street. Ten chapters of an occult western, one revolver, and one bell under all the others.", barlow, 12f, Bone, new RectangleF(60, y + 26, 400, 80));
             string where = Shorten(job.Target, 52);
             Txt(g, "Installs to  " + where, barlow, 9.5f, FontStyle.Regular, Dim, 60, y + 118, 0f);
-            Txt(g, "Needs " + Gb(required) + " of space  ·  " + Gb(FreeSpace(job.Target)) + " free", barlow, 9.5f, FontStyle.Regular, Dim, 60, y + 138, 0f);
+            Txt(g, (Manifest.Local ? "" : "Downloads " + Gb(Manifest.Download) + "  ·  ") + "Needs " + Gb(required) + " of space  ·  " + Gb(FreeSpace(job.Target)) + " free", barlow, 9.5f, FontStyle.Regular, Dim, 60, y + 138, 0f);
             Button(g, "install", "INSTALL", new RectangleF(60, 488, 220, 56), true, BeginInstall);
             Button(g, "opts", "OPTIONS", new RectangleF(296, 488, 150, 56), false, delegate { page = Page.Options; });
         }
@@ -760,7 +894,19 @@ namespace AshBellSetup
             else Txt(g, "REMOVING THE ASH BELL", cinzel, 20f, FontStyle.Regular, Bone, 60, 370, 1.5f);
             ProgressBar(g, new RectangleF(60, 470, W - 120, 10), p);
             Txt(g, ((int)(p * 100)).ToString() + "%", barlowCond, 13f, FontStyle.Regular, Bone, 60, 490, 1f);
-            Txt(g, Shorten(job.Status ?? "", 70), barlow, 9.5f, FontStyle.Regular, Dim, 110, 494, 0f);
+            string line = job.Status ?? "";
+            if (!uninstall && line == "")
+            {
+                line = Gb(job.Got) + " of " + Gb(Manifest.Download);
+                if (job.Waiting) line += "  ·  Waiting for the connection, it will carry on by itself";
+                else if (job.Speed > 1000)
+                {
+                    double left = (Manifest.Download - job.Got) / job.Speed;
+                    line += "  ·  " + (job.Speed / 1048576.0).ToString("0.0") + " MB/s  ·  " + (left < 60 ? "less than a minute left" : left < 5400 ? "about " + Math.Ceiling(left / 60).ToString("0") + " min left" : "about " + (left / 3600).ToString("0.0") + " hours left");
+                }
+            }
+            Txt(g, Shorten(line, 100), barlow, 9.5f, FontStyle.Regular, Dim, 118, 494, 0f);
+            if (!uninstall) Txt(g, "You can close this window and carry on later. Nothing is lost.", barlow, 9.5f, FontStyle.Regular, Dim, 60, 524, 0f);
         }
 
         void DrawFinished(Graphics g)
@@ -784,7 +930,8 @@ namespace AshBellSetup
             DrawLogo(g, 56, 70, 300);
             Txt(g, "SOMETHING WENT WRONG", cinzel, 22f, FontStyle.Regular, Bone, 60, 300, 1.5f);
             Wrap(g, job.Error ?? "", barlow, 11f, Dim, new RectangleF(60, 342, 520, 90));
-            Button(g, "close2", "CLOSE", new RectangleF(60, 488, 200, 56), true, Close);
+            Button(g, "again", "TRY AGAIN", new RectangleF(60, 488, 220, 56), true, delegate { if (uninstall) BeginUninstall(); else BeginInstall(); });
+            Button(g, "close2", "CLOSE", new RectangleF(296, 488, 150, 56), false, Close);
         }
 
         void DrawConfirm(Graphics g)

@@ -13,6 +13,7 @@ extends Node3D
 signal discharged(spread_deg: float, damage: int)  ## a live round went off; the player does the hitscan
 signal chambers_changed(live: int)
 signal parry_window(active: bool)
+signal struck                                        ## the barrel lands at the middle of a pistol-whip
 
 const COLT_SCENE := preload("res://assets/models/hero/colt_hero.glb")
 const ARMS_SCENE := preload("res://assets/models/sk/revolver_animated.glb")
@@ -697,6 +698,138 @@ func _tick_pose(delta: float) -> void:
 		_left_free_w = move_toward(_left_free_w, 1.0 - s, delta * 5.0)
 	var sup := _left_support.global_transform
 	_left_mix.global_transform = sup.interpolate_with(_left_free.global_transform, clampf(_left_free_w, 0.0, 1.0))
+	_tick_reach(delta)
+
+
+const REACH_OUT := 0.20       # s: hip to the thing
+const REACH_HOLD := 0.16
+const REACH_BACK := 0.34
+const ARM_LENGTH := 0.60
+var _reach_t := -1.0
+var _reach_at := Vector3.ZERO    # world
+var _reach_kind := ""            # take, push, pull, drink
+var _held: Node3D
+var _held_from := Transform3D.IDENTITY
+var _held_grip := Vector3.ZERO   # where the hand holds the thing, in the thing's own space
+
+
+## The free hand goes out to `at` and does something there: "take" closes on it, "push" leans on it,
+## "pull" hauls it down. Never interrupts a reload.
+func reach(at: Vector3, kind := "take") -> void:
+	if busy in ["reload", "fan"] or _reach_kind == "drink" and _reach_t >= 0.0:
+		return
+	_drop_held()
+	_reach_at = at
+	_reach_kind = kind
+	_reach_t = 0.0
+
+
+## Picks a thing up: a copy of it travels to the hand and goes down to the pocket with it, while the
+## caller removes the original. Things too big for a pocket only get the hand laid on them.
+func take(source: Node3D) -> void:
+	if source == null or not source.is_inside_tree():
+		return
+	var box := AABB()
+	var first := true
+	var inv := source.global_transform.affine_inverse()
+	for mi in source.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).is_visible_in_tree() and (mi as MeshInstance3D).mesh:
+			var b: AABB = (inv * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+	if first:
+		return
+	var at := source.global_transform * box.get_center()
+	reach(at, "take")
+	if _reach_t != 0.0 or box.get_longest_axis_size() * source.global_basis.get_scale().x > 0.75:
+		return
+	hold(source.duplicate(0) as Node3D, source.global_transform, box)
+
+
+func hold(copy: Node3D, from: Transform3D, box: AABB) -> void:
+	for n in copy.find_children("*", "Node", true, false):
+		if n is Light3D or n is GPUParticles3D or n is Label3D or n is CollisionObject3D or n is AudioStreamPlayer3D:
+			n.free()
+	copy.process_mode = Node.PROCESS_MODE_DISABLED
+	copy.top_level = true
+	add_child(copy)
+	copy.global_transform = from
+	_held = copy
+	_held_from = from
+	_held_grip = box.get_center()
+
+
+## The bottle comes up out of the coat, tips, and goes away again.
+func drink(bottle: Node3D, secs: float) -> void:
+	_drop_held()
+	_reach_kind = "drink"
+	_reach_t = 0.0
+	_drink_secs = secs
+	bottle.top_level = true
+	add_child(bottle)
+	_held = bottle
+	_held_grip = Vector3(0, 0.07, 0)
+
+var _drink_secs := 1.5
+
+
+func _drop_held() -> void:
+	if is_instance_valid(_held):
+		_held.queue_free()
+	_held = null
+
+
+func _tick_reach(delta: float) -> void:
+	if _reach_t < 0.0:
+		return
+	if busy == "reload" or busy == "fan":
+		_reach_t = -1.0
+		_drop_held()
+		return
+	_reach_t += delta
+	var cam := global_transform
+	var hold_s := {"push": 0.26, "pull": 0.62, "clasp": 9.0}.get(_reach_kind, REACH_HOLD) as float
+	var out := REACH_OUT
+	if _reach_kind == "drink":
+		hold_s = maxf(0.3, _drink_secs - REACH_OUT - REACH_BACK)
+	var w := smoothstep(0.0, out, _reach_t) * (1.0 - smoothstep(out + hold_s, out + hold_s + REACH_BACK, _reach_t))
+	var mid := clampf((_reach_t - out) / hold_s, 0.0, 1.0)
+	var at := _reach_at
+	if _reach_kind == "drink":
+		at = cam * Vector3(-0.055, -0.135 + 0.035 * sin(mid * PI), -0.27)
+	else:
+		# Kept inside the arm's length and in front of him, whatever the thing's real place.
+		var p := cam.affine_inverse() * at
+		p.z = minf(p.z, -0.30)
+		var from := SHOULDERS + Vector3(-0.17, 0, 0)
+		var d := p - from
+		p = from + d.normalized() * minf(d.length(), ARM_LENGTH)
+		p.x = clampf(p.x, -0.36, 0.10)
+		p.y = clampf(p.y, -0.34, 0.12)
+		if _reach_kind == "pull":
+			p.y += 0.05 - 0.26 * smoothstep(0.1, 0.75, mid)
+		elif _reach_kind == "push":
+			p.z -= 0.07 * smoothstep(0.0, 0.8, mid)
+		at = cam * p
+	_set_left_shape("load" if _reach_kind == "take" else "eject", w)
+	var goal := _left_for("load" if _reach_kind == "take" else "eject", at, 0.0)
+	_left_mix.global_transform = _left_mix.global_transform.interpolate_with(goal, w)
+	if is_instance_valid(_held):
+		var tip := _left_mix.global_transform * (_poses["load"]["tip"] as Vector3)
+		if _reach_kind == "drink":
+			var tilt := smoothstep(0.05, 0.3, mid) * (1.0 - smoothstep(0.8, 1.0, mid))
+			var b := cam.basis * Basis(Vector3(0, 0, 1), -0.25) * Basis(Vector3(1, 0, 0), 0.25 + 1.45 * tilt)
+			_held.global_transform = Transform3D(b, tip - b * _held_grip)
+		else:
+			var k := smoothstep(0.0, out + 0.05, _reach_t)
+			var size_k := lerpf(1.0, 0.72, k)
+			var b := _held_from.basis.scaled(Vector3.ONE * size_k)
+			var c := (_held_from * _held_grip).lerp(tip + cam.basis * Vector3(0.0, -0.015, -0.02), k)
+			_held.global_transform = Transform3D(b, c - b * _held_grip)
+	if _reach_t >= out + hold_s + REACH_BACK:
+		_reach_t = -1.0
+		_reach_kind = ""
+		_drop_held()
 
 
 func _apply_parts(delta: float) -> void:
@@ -732,6 +865,8 @@ func _start(what: String) -> void:
 
 
 func _tick_sequence(delta: float) -> void:
+	if busy == "" and hammer < HAMMER_COCKED - 0.05:
+		_start("recock")      # something cut the cocking short: never leave him a gun that won't fire
 	if busy == "":
 		_seq_w = move_toward(_seq_w, 0.0, delta * 6.0)
 		_set_left_shape("", maxf(0.0, _left_pose_w - delta * 5.0))
@@ -963,6 +1098,8 @@ func _seq_whip(prev: float) -> void:
 	var kp := _sample(keys, _seq_t)
 	_seq_pos = kp[0]
 	_seq_rot = kp[1]
+	if _crossed(prev, 0.16):
+		struck.emit()
 	if _crossed(prev, 0.40):
 		parry_window.emit(false)
 	if _seq_t >= 0.62:

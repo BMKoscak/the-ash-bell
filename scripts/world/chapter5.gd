@@ -7,7 +7,7 @@ class_name Chapter5
 ## the old bell frame, where the Cantor conducts the dead with a fork of bell metal.
 
 const START := Vector3(0.0, 0.0, -23.5)
-const MARA_HIDE := Vector3(-2.6, 0.0, -26.8)
+const MARA_HIDE := Vector3(-4.9, 0.0, -33.3)   # behind the tower's shoulder
 const FRAME_SPOT := Vector3(0.0, 0.0, -25.8)     # directly beside the old bell frame
 const REVEAL_RANGE := 11.0
 const ITEMS := [
@@ -62,13 +62,15 @@ func setup(m: Node) -> void:
 	_build_ashfall()
 	_build_candles()
 	for l in _candle_lights:
-		l.light_energy = 0.5
+		l.light_energy = 0.12
 	for f in _candle_flames:
 		f.visible = true
 	_glint = _make_glint()
 	for it in ITEMS:
 		_place_marker(it)
 		_items[it.id] = _markers[it.id]
+	main.chapel.set_lit(true)
+	main.chapel.locked = "Chained since you were last here. The chain is new."
 	mara = main._spawn_street_mara(MARA_HIDE, START + Vector3(0, 0, 10), "Idle_Torch")
 	mara.name = "Mara (hiding)"
 	_spawn_procession()
@@ -313,7 +315,7 @@ func process(delta: float) -> void:
 			var g := n.get_child(0) as Sprite3D
 			g.modulate.a = 0.55 + 0.35 * sin(_t * 2.4 + hash(id) % 7)
 	for i in _candle_lights.size():
-		_candle_lights[i].light_energy = 0.15 + 0.03 * sin(_t * 9.0 + i * 1.7) + 0.015 * sin(_t * 23.0 + i)
+		_candle_lights[i].light_energy = 0.045 + 0.009 * sin(_t * 9.0 + i * 1.7) + 0.005 * sin(_t * 23.0 + i)
 	if main._cine_running or main._reveal_running:
 		return
 	# A shot is heard the length of the street.

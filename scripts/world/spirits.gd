@@ -292,6 +292,7 @@ func interact() -> bool:
 		Journal.add_silver(int(s.silver))
 		hud.show_message("+%d cinder-silver" % int(s.silver), 3.0)
 		main.call("play_sfx_at", load("res://audio/sfx/silver_pickup.wav"), caches[id].pos, -4.0, 0.9, 8.0)
+		main.player.hero.take(caches[id].node)
 		(caches[id].node as Node3D).queue_free()
 		caches.erase(id)
 		return true

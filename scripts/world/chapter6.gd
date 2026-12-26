@@ -631,7 +631,7 @@ func stage_confession(d: CineDirector) -> void:
 	if ap and ap.has_animation("pray"):
 		ap.play("pray")
 	d.shot(9.5, [s, Vector3(-1.6, 1.55, 2.6)], [s, Vector3(0, 1.55, 0)], [s, Vector3(-1.1, 1.6, 1.9)], [s, Vector3(0, 1.6, 0)], 36.0, 31.0)
-	d.shot(8.8, Vector3(0.0, 1.5, -21.5), main.bell_position + Vector3(0, 2.4, 0), Vector3(0.6, 1.4, -23.0), main.bell_position + Vector3(0, 2.8, 0), 40.0, 34.0)
+	d.shot(8.8, Vector3(1.6, 1.2, -19.5), main.bell_position + Vector3(0, 9.0, 0), Vector3(1.0, 1.3, -23.0), main.bell_position + Vector3(0, 10.2, 0), 44.0, 34.0)
 	d.shot(8.5, [s, Vector3(1.1, 1.65, 2.6)], [s, Vector3(0, 1.5, 0)], [s, Vector3(0.8, 1.66, 2.1)], [s, Vector3(0, 1.55, 0)], 34.0, 30.0)
 	d.shot(6.8, [mara, Vector3(-1.0, 1.6, 1.8)], [mara, Vector3(0, 1.5, 0)], [mara, Vector3(-0.7, 1.6, 1.3)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
 	d.shot(7.4, Vector3(0.0, 3.5, 4.0), Vector3(0.0, 1.5, -24.0), Vector3(0.0, 2.2, -10.0), Vector3(0.0, 1.6, -25.0), 44.0, 38.0)
@@ -646,6 +646,6 @@ func stage_ending(d: CineDirector) -> void:
 	d.shot(7.2, [s, Vector3(1.4, 1.6, 2.4)], [s, Vector3(0, 1.5, 0)], [s, Vector3(1.0, 1.6, 1.8)], [s, Vector3(0, 1.55, 0)], 36.0, 31.0)
 	d.shot(6.8, [s, Vector3(-1.1, 1.65, 2.6)], [s, Vector3(0, 1.5, 0)], [s, Vector3(-0.8, 1.66, 2.1)], [s, Vector3(0, 1.55, 0)], 34.0, 30.0)
 	d.shot(6.5, [mara, Vector3(1.0, 1.6, 1.7)], [mara, Vector3(0, 1.5, 0)], [mara, Vector3(0.7, 1.6, 1.3)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
-	d.shot(7.58, Vector3(0.0, 2.0, -18.0), main.bell_position + Vector3(0, 2.5, 0), Vector3(0.0, 6.0, -10.0), main.bell_position + Vector3(0, 1.0, -6.0), 42.0, 46.0)
+	d.shot(7.58, Vector3(0.0, 2.0, -18.0), main.bell_position + Vector3(0, 6.5, 0), Vector3(0.0, 6.0, -8.0), main.bell_position + Vector3(0, 6.0, 0), 46.0, 50.0)
 	for k in 3:
 		d.sound(21.0 + k * 2.2, main.BELL_TOLL_SFX, 0.55, -12.0)

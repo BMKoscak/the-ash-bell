@@ -2,7 +2,7 @@
   The Ash Bell: free first-person occult Western horror shooter for Windows, made in Godot 4.8.
   Keywords: western horror game, weird west FPS, supernatural western, haunted train, ghost train game, New Year horror game,
   free indie horror game, Godot 4 game, open world desert, revolver shooter, boss fights,
-  Christmas horror game, story-driven indie game, free PC game.
+  Christmas horror game, spaghetti western, multiple endings, story-driven indie game, free PC game.
 -->
 
 <p align="center">
@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.jpg" alt="The Ash Bell gameplay: the Great Bell hanging over a cavern of salt, lit by pilgrims' lanterns" width="100%">
+  <img src="docs/media/hero.jpg" alt="The Ash Bell gameplay: two gunmen face each other on Main Street below the chapel at dusk" width="100%">
 </p>
 
 <p align="center">
   <a href="https://blind-dragon-studios.itch.io/the-ash-bell"><img src="https://img.shields.io/badge/download%20free-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Download The Ash Bell free on itch.io"></a>
   <img src="https://img.shields.io/badge/Godot-4.8-478CBF?style=for-the-badge&logo=godotengine&logoColor=white" alt="Made with Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-1f1f1f?style=for-the-badge&logo=windows&logoColor=white" alt="Windows PC">
-  <img src="https://img.shields.io/badge/version-2.1.0-c8592a?style=for-the-badge" alt="Version 2.1.0">
+  <img src="https://img.shields.io/badge/version-3.0.0-c8592a?style=for-the-badge" alt="Version 3.0.0">
   <img src="https://img.shields.io/badge/genre-weird%20west%20horror%20FPS-5a2a1a?style=for-the-badge" alt="Genre: weird west horror FPS">
 </p>
 
@@ -27,18 +27,17 @@
 
 <p align="center">
   <b>The Ash Bell</b> is a free <b>first-person occult Western horror shooter</b> for Windows by <b>Blind Dragon Studios</b>.<br>
-  Ten story chapters · ten evolving boss fights · a haunted train · an open desert frontier · one Colt.<br>
-  <b>The story is finished, and version 2.1 makes it look and run better.</b>
+  Ten story chapters · ten evolving boss fights · two endings · a haunted train · an open desert frontier · one Colt.<br>
+  <b>Version 3.0 is out: a chapel you can walk into, a town with people in it, and a decision at the end.</b>
 </p>
 
 <p align="center">
-  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 2.1 gameplay trailer" width="80%"></a><br>
-  <sub>▶ The new trailer, ninety seconds. Every shot was recorded in the game, with the game's own voices and sound. It doesn't show the ending.</sub>
+  <a href="docs/media/the-ash-bell-trailer.mp4"><img src="docs/media/trailer_poster.jpg" alt="Watch The Ash Bell 3.0 gameplay trailer" width="80%"></a><br>
+  <sub>▶ The new trailer, two minutes. Every shot was recorded in the game, with the game's own voices and sound. It doesn't show the ending.</sub>
 </p>
 
 <p align="center">
-  <a href="#new-in-21">New in 2.1</a> ·
-  <a href="#new-in-20">New in 2.0</a> ·
+  <a href="#new-in-30">New in 3.0</a> ·
   <a href="#the-story">Story</a> ·
   <a href="#ten-bosses">Bosses</a> ·
   <a href="#features">Features</a> ·
@@ -50,7 +49,35 @@
 
 ---
 
-## New in 2.1
+## New in 3.0
+
+Version 3.0 is about the place itself. The doors open now, there are people behind them, and the last night of the story can go two ways.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/v3_nave.jpg" alt="Inside the chapel of Red Hollow: candles, a wagon-wheel lamp and stained glass in The Ash Bell 3.0"></td>
+    <td width="50%"><img src="docs/media/v3_crypt.jpg" alt="The ossuary at the end of the new crypt passage, lit by candles"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/v3_saloon.jpg" alt="The saloon in Red Hollow with a barkeep behind the bar"></td>
+    <td width="50%"><img src="docs/media/v3_gunsmith.jpg" alt="Wren at the gunsmith's counter, where the Colt is upgraded"></td>
+  </tr>
+</table>
+
+- **Two endings.** What happens on the last night is up to you. The game won't tell you when you're choosing.
+- **A real chapel.** Pews, stained glass, a gallery and a tower. The bell swings, its clapper strikes the bronze, and you pull the rope with your own hands.
+- **The way down.** The slab slides back, and there is a stair under it, a passage and a room full of the old dead.
+- **Doors that open.** The saloon, the hotel, the general store, the gunsmith's and the railway depot all have an inside, with people who talk to you. Some of them don't make it to Chapter VI.
+- **Wren has a proper shop.** The upgrade bench moved indoors, next to a wall of tools.
+- **Hands on.** Levers, ropes, doors and pickups are worked by your own hands.
+- **Chapter select.** Go back to any chapter you have reached, with your upgraded Colt.
+- **Closing credits.** Three minutes of ink drawings with new music for each ending.
+- **Repairs.** You can always finish the dead off during the signal fires. Mara stands where she should, and there is one of her. The cracked bell no longer leaves an invisible wall behind. Rocks are solid all the way round, and the horse's hooves land on the beat.
+- **Smoother.** The siege in Chapter VI went from 53 to 72 frames a second on High at 1080p with an RTX 3060 Ti.
+- **A new installer.** It's 5 MB and opens almost at once. It downloads the game, shows you how far along it is, and carries on where it stopped if your connection drops.
+
+<details>
+<summary><b>What came in 2.1</b></summary>
 
 Version 2.1 fixes what players ran into in 2.0, then goes over the whole game again.
 
@@ -73,7 +100,10 @@ Version 2.1 fixes what players ran into in 2.0, then goes over the whole game ag
   </tr>
 </table>
 
-## New in 2.0
+</details>
+
+<details>
+<summary><b>What came in 2.0: three chapters and the end of the story</b></summary>
 
 ### 🔔 Three new chapters, and the end of the story
 
@@ -90,7 +120,7 @@ Version 2.1 fixes what players ran into in 2.0, then goes over the whole game ag
   </tr>
 </table>
 
-The story ends here, and we'd rather you saw how for yourself. Nothing on this page gives it away.
+We'd rather you saw how it ends for yourself. Nothing on this page gives it away.
 
 ### 🔥 Bosses that change as they lose
 
@@ -115,6 +145,8 @@ Wear any boss down and he comes apart into something worse. Each of the ten now 
 - **Christmas decorations stay on the houses.** All of them.
 - **Seven new pieces of music**, new voices, and a proper credit roll.
 - **60 FPS on High at 1080p** on an RTX 3060 Ti is still the bar, and the new chapters clear it.
+
+</details>
 
 ## Also in the game
 
@@ -205,9 +237,10 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 | 🔧 **Wren's bench** | Spend cinder-silver on six upgrades for the Colt. |
 | 📜 **Things worth finding** | Survey pages, grave markers, fragments of the San Bartolo bell and cinder-silver, kept in a journal (<kbd>J</kbd>) with a hand-shaded map. |
 | 🎬 **Live cutscenes** | Every scene plays in the engine, in the real level, and every line is voiced. |
-| 🎻 **An original score** | Twenty-five tracks, playable in the game and included as MP3s you can keep. |
+| 🎻 **An original score** | Twenty-seven tracks, playable in the game and included as MP3s you can keep. |
 | 🎥 **A filmic image** | Volumetric fog, global illumination, reflections and a camera finish, scaled by presets from Low to Ultra. |
-| 📦 **Its own installer** | Drawn in the game's style, with a matching uninstaller. No administrator rights needed. |
+| 🚪 **A town you can walk into** | Chapel, crypt, saloon, hotel, store, gunsmith and depot, with people in them for as long as they last. |
+| 📦 **Its own installer** | 5 MB, drawn in the game's style, with a matching uninstaller. No administrator rights needed. |
 
 ## Screenshots
 
@@ -232,7 +265,11 @@ You are Eli Harlan, her brother. You have a Colt, a box of cartridges and no pla
 
 ## Download and play
 
-**The Ash Bell is free.** **Download the Windows installer from [itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)** (`TheAshBell-2.1.0-Setup.exe`). Our own setup app, not a Windows wizard: pick a folder or keep the default, choose shortcuts, and play. It installs per user with no administrator prompt, registers in Windows *Apps*, and brings its own uninstaller. The plain game folder is also available through the itch.io app.
+**The Ash Bell is free.** Three ways to get it:
+
+- **[Download the installer](https://github.com/BMKoscak/the-ash-bell/releases/download/v3.0.0/TheAshBell-3.0.0-Setup.exe)** (5 MB). Pick a folder or keep the default, and it fetches the game, about 2.3 GB. If the download is interrupted, start it again and it carries on. It installs for your user only, with no administrator prompt, and brings its own uninstaller.
+- **[itch.io](https://blind-dragon-studios.itch.io/the-ash-bell)**, with the same installer, or the itch.io app if you use it.
+- **The whole game as a zip**, also on itch.io, for computers without a connection. Unpack it and run `TheAshBell.exe`.
 
 <p align="center">
   <img src="docs/media/installer_welcome.jpg" alt="The Ash Bell custom installer: welcome screen" width="32%">
@@ -264,7 +301,7 @@ Every boss telegraphs its attacks. A well-timed parry staggers them and deals he
    git clone https://github.com/BMKoscak/the-ash-bell.git
    ```
 3. Open `project.godot` in Godot and press <kbd>F5</kbd>, or export with the included **Windows Desktop** preset.
-4. To build the installer, export to `../ashbell_build/windows/` and run `bash tools/installer/custom/build.sh 2.1.0`. It compiles the setup app (C#, using the .NET Framework 4 compiler that ships with Windows), bakes in the art, fonts and theme, and appends the game as a payload.
+4. To build the installer, export to `../ashbell_build/windows/` and run `bash tools/installer/custom/build.sh 3.0.0`. It compiles the setup app (C#, using the .NET Framework 4 compiler that ships with Windows), bakes in the art, fonts and theme, and packs the game into checksummed parts for the release page, which the setup app downloads.
 
 <details>
 <summary><b>Project layout</b></summary>
@@ -289,7 +326,7 @@ godot --audio-driver Dummy --path . res://tools/capture_flow.tscn -- <out_dir>
 
 ## Music
 
-Twenty-five tracks play from **Soundtrack** in the main menu, and ship as tagged MP3s in the `Soundtrack` folder next to the game (also a separate download on itch.io). New in 2.0: **The Night Shift**, **Poured Hot**, **Saltwell Waltz**, **All Those in Favor**, **Under the Salt**, **The Bellwright** and **Last Morning**. Most of the score was composed for the game with ElevenLabs Music.
+Twenty-seven tracks play from **Soundtrack** in the main menu, and ship as tagged MP3s in the `Soundtrack` folder next to the game (also a separate download on itch.io). New in 3.0: **What the Harmonica Knew**, **One More Day** and a new recording of **Last Morning**. Most of the score was composed for the game with ElevenLabs Music.
 
 The first six cues were composed for the game with Google Flow Music:
 
@@ -313,7 +350,7 @@ Made by **Blind Dragon Studios** in Godot 4.8.
 <details><summary><b>Is The Ash Bell free?</b></summary>Yes. Download it free on <a href="https://blind-dragon-studios.itch.io/the-ash-bell">itch.io</a>; you can pay what you want if you'd like to support the studio.</details>
 <details><summary><b>What kind of game is it?</b></summary>A story-driven, first-person weird-west horror shooter: a revolver, the risen dead, living cultists, a haunted train, boss fights, and an open desert basin to ride and explore between chapters.</details>
 <details><summary><b>How long is it?</b></summary>Ten chapters, start to finish, plus side jobs, bounties, collectibles and the desert spirits. <a href="docs/STORY.md">The story page</a> covers the world and the chapters without telling you how it ends.</details>
-<details><summary><b>Is the story finished?</b></summary>Yes. All ten chapters and the ending have been in the game since version 2.0.</details>
+<details><summary><b>Is the story finished?</b></summary>Yes. All ten chapters are in the game, and since version 3.0 there are two ways for it to end.</details>
 <details><summary><b>Can I play the Christmas event after January?</b></summary>Yes. Set <i>The Long Night</i> to <i>Always</i> in Settings and the snow stays.</details>
 <details><summary><b>What engine is it made in?</b></summary>Godot 4.8, with the source in this repository.</details>
 

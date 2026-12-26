@@ -50,6 +50,9 @@ void fragment() {
 	if mode == "death":
 		m.set_shader_parameter("tint", Vector3(0.12, 0.02, 0.015))
 		m.set_shader_parameter("darken", 0.7)
+	if open_on == "gunsmith":     # the Colt on the bench stays sharp
+		m.set_shader_parameter("amount", 0.0)
+		m.set_shader_parameter("darken", 0.12)
 	_blur.material = m
 	add_child(_blur)
 	add_child(UIKit.side_shade(true, 0.7, 0.55))

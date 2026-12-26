@@ -34,7 +34,20 @@ static func material() -> ShaderMaterial:
 	return m
 
 
-static func build(parent: Node3D) -> Node3D:
+static func _holed(mat: ShaderMaterial, r: Rect2) -> ShaderMaterial:
+	if _pierced == null:
+		_pierced = mat.duplicate()
+		var sh := Shader.new()
+		sh.code = SHADER.code.replace("void fragment() {", "uniform vec4 hole;\nvoid fragment() {\n\tif (wpos.x > hole.x && wpos.x < hole.z && wpos.z > hole.y && wpos.z < hole.w) { discard; }")
+		_pierced.shader = sh
+	_pierced.set_shader_parameter("hole", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
+	return _pierced
+
+
+static var _pierced: ShaderMaterial
+
+
+static func build(parent: Node3D, hole := Rect2()) -> Node3D:
 	Frontier.setup()
 	var hm := Frontier.heights()
 	var root := Node3D.new()
@@ -65,6 +78,9 @@ static func build(parent: Node3D) -> Node3D:
 			mi.mesh = _chunk_mesh(hm, n, x0, z0, per, stride, centre)
 			mi.position = centre
 			mi.material_override = mat
+			# The crypt stair goes down through this ground: the chunks under the chapel leave a gap.
+			if hole.has_area() and Rect2(centre.x - 50.0, centre.z - 50.0, 100.0, 100.0).intersects(hole):
+				mi.material_override = _holed(mat, hole)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (q >= 2 and (max_h - min_h) >= 6.0) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(mi)
 	var body := StaticBody3D.new()
@@ -72,6 +88,10 @@ static func build(parent: Node3D) -> Node3D:
 	var shape := HeightMapShape3D.new()
 	shape.map_width = n
 	shape.map_depth = n
+	if hole.has_area():
+		hm = hm.duplicate()
+		for z in [-42.0, -44.0, -46.0]:
+			hm[int((z + Frontier.HALF) / Frontier.STEP) * n + int(Frontier.HALF / Frontier.STEP)] = NAN
 	shape.map_data = hm
 	var cs := CollisionShape3D.new()
 	cs.shape = shape

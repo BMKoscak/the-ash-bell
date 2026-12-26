@@ -232,14 +232,15 @@ static func late_shots() -> Dictionary:
 			"cam": [[0.0, Vector3(0.6, 7.5, 58.0), Vector3(-0.1, 6.8, 48.0), 50.0], [8.0, Vector3(0.1, 7.0, 51.5), Vector3(0, 3.6, 40.0), 46.0]]},
 		"v10_bell": {"ch": 10, "len": 9.0, "husks": "hide", "bait": Vector3(0.6, 6.0, 62.0),
 			"cam": [[0.0, Vector3(1.0, 1.5, 28.5), Vector3(0, 5.4, 0), 60.0], [9.0, Vector3(0.2, 3.4, 19.0), Vector3(0, 7.4, 0), 52.0]],
-			"ev": [[2.6, "toll"]]},
+			"ev": [[0.0, "turn_bell"], [2.6, "toll"]]},
 		"v10_under": {"ch": 10, "len": 8.0, "husks": "hide", "bait": Vector3(0.6, 6.0, 62.0),
 			"cam": [[0.0, Vector3(2.6, 0.5, 4.6), Vector3(0, 9.0, 0), 66.0], [8.0, Vector3(1.4, 0.7, 3.2), Vector3(0, 9.6, 0), 60.0]],
 			"ev": [[2.2, "toll"]]},
 		"v10_boss": {"ch": 10, "len": 7.0, "husks": "hide", "bait": Vector3(0.6, 6.0, 62.0), "stage": "boss", "boss_show": true, "boss_at": Vector3(0, 0, 5.0), "boss_to": Vector3(0, 0, 8.4),
 			"cam": [[0.0, "bossf+1.2,0.6,6.5", "boss+0,2.4,0", 48.0], [7.0, "bossf+0.7,0.8,3.4", "boss+0,2.2,0", 44.0]],
-			"ev": [[0.0, "boss_walk", 4.0], [4.2, "anim", "taunt"]]},
+			"ev": [[0.0, "turn_bell"], [0.0, "boss_walk", 4.0], [4.2, "anim", "taunt"]]},
 	}
+	out.merge(western_shots())
 	for c in [[1, Vector3(0, 0, 2)], [2, Vector3(0, 0, -4)], [3, Vector3(0, 0, -8)], [4, Vector3(0, 0, -14)], [5, Vector3(0, 0, -16)], [6, Vector3(0, 0, -4)],
 			[7, Vector3(0, 0, -44)], [8, Vector3(-1.2, 0, 4)], [9, Vector3(0, 0, -8)], [10, Vector3(0, 0, 7)]]:
 		var ch: int = c[0]
@@ -258,7 +259,69 @@ static func late_shots() -> Dictionary:
 		f.bait = f.boss_at + Vector3(0.6, 0, 6.6)
 		f.len = 7.0
 		f.ev = [[0.1, "change", 3], [2.9, "move", 0], [3.3, "fire"], [3.7, "fire"], [5.0, "move", 1], [5.4, "fan"]]
+	for n in ["evo10", "fpb10"]:
+		out[n].ev = [[0.0, "turn_bell"]] + out[n].get("ev", [])
 	return out
+
+
+## --- 3.0: the western: a rider, open doors, the road under the chapel, and one stand-off ---
+static func western_shots() -> Dictionary:
+	var gone := Vector3(30, 0, 30)
+	return {
+		# Up the road at a gallop, the town and the last of the light ahead of him.
+		"w_ride_home": {"ch": 1, "len": 8.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "land+9.4,0.8,134.0", "land+4.0,4.0,40.0", 36.0], [8.0, "land+4.0,2.4,78.0", "land+1.0,4.6,0.0", 32.0]],
+			"ev": [[0.0, "rider", Vector3(16, 0, 146.0), Vector3(2.0, 0, 60.0), 7.6]]},
+		# Alongside, low, with the mesas going by behind.
+		"w_ride_side": {"ch": 1, "len": 6.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "rider+4.6,0.8,2.4", "rider+0,1.75,0.5", 34.0], [6.0, "rider+4.2,0.9,-0.6", "rider+0,1.75,0.7", 30.0]],
+			"ev": [[0.0, "rider", Vector3(100, 0, -6), Vector3(168, 0, -22), 6.0]]},
+		"w_ride_front": {"ch": 1, "len": 5.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "rider+4.6,1.0,8.0", "rider+0,1.75,0.3", 27.0], [5.0, "rider+3.4,1.2,4.8", "rider+0,1.9,0.3", 27.0]],
+			"ev": [[0.0, "rider", Vector3(60, 0, 90), Vector3(20, 0, 132), 5.4]]},
+		"w_tower": {"ch": 1, "len": 6.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "tower+3.4,-1.9,6.4", "tower+0,-0.2,0", 34.0], [6.0, "tower+2.2,-1.5,4.6", "tower+0,-0.1,0", 30.0]],
+			"ev": [[0.2, "ring"], [2.2, "ring"], [4.2, "ring"]]},
+		"w_nave": {"ch": 1, "len": 7.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "nave+0.0,2.3,4.6", "nave+0,4.6,15", 46.0], [7.0, "nave+0,2.4,8.0", "nave+0,4.2,15", 44.0]]},
+		# The rope, going up and down by itself.
+		"w_rope": {"ch": 1, "len": 6.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "nave+-0.5,1.3,5.6", "nave+0.5,1.7,2.2", 38.0], [6.0, "nave+-0.2,1.4,4.6", "nave+0.55,1.8,2.2", 34.0]],
+			"ev": [[0.1, "pull"], [1.9, "pull"], [3.7, "pull"]]},
+		"w_slab": {"ch": 3, "len": 9.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "nave+0.2,-1.3,12.6", "nave+0,0.9,8.6", 74.0], [9.0, "nave+0.05,-0.5,11.4", "nave+0,2.0,7.6", 70.0]],
+			"ev": [[0.6, "slab", 5.0]]},
+		"w_stair": {"ch": 3, "len": 9.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "nave+0,1.95,7.7", "nave+0,-1.6,13.0", 60.0], [3.6, "nave+0,0.3,11.0", "nave+0,-3.0,16.5", 62.0], [6.4, "nave+0,-2.7,15.2", "nave+0,-3.3,20.0", 62.0], [9.0, "nave+0.1,-3.1,18.0", "nave+1.0,-3.3,24.0", 58.0]],
+			"ev": [[0.0, "slab", 0.0], [0.8, "torches"]]},
+		"w_crypt": {"ch": 3, "len": 9.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "nave+3.9,-3.0,32.0", "nave+4.6,-3.4,41.0", 58.0], [9.0, "nave+4.4,-2.9,39.0", "nave+4.6,-3.5,46.0", 52.0]],
+			"ev": [[0.0, "slab", 0.0], [0.0, "torches_now"]]},
+		"w_saloon": {"ch": 1, "len": 6.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "saloon+2.6,1.75,3.9", "saloon+-1.8,1.5,-3.6", 52.0], [6.0, "saloon+0.6,1.7,1.4", "saloon+-2.2,1.6,-3.9", 42.0]]},
+		"w_hotel": {"ch": 1, "len": 6.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "hotel+2.6,1.8,3.6", "hotel+-0.8,1.6,-3.7", 54.0], [6.0, "hotel+0.9,1.7,0.8", "hotel+-0.5,1.6,-3.8", 40.0]]},
+		"w_gunsmith": {"ch": 1, "len": 6.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "gunsmith+-2.3,1.8,3.0", "gunsmith+0.6,1.4,-1.8", 54.0], [6.0, "gunsmith+-0.6,1.7,1.0", "gunsmith+0.75,1.55,-1.8", 40.0]]},
+		"w_store": {"ch": 1, "len": 6.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "general_store+2.8,1.8,3.4", "general_store+0,1.4,-3.7", 54.0], [6.0, "general_store+1.4,1.7,0.9", "general_store+0.6,1.55,-3.8", 40.0]]},
+		"w_depot": {"ch": 1, "len": 6.0, "husks": "hide", "bait": gone,
+			"cam": [[0.0, "depot+-1.6,1.7,1.6", "depot+1.7,1.2,5.0", 50.0], [6.0, "depot+-0.6,1.5,2.9", "depot+1.72,1.2,5.0", 40.0]]},
+		# A hand on the rope, and the whole tower answering.
+		"w_pull": {"ch": 1, "len": 6.0, "husks": "hide", "fp": true, "bait": Vector3(0.2, 0.4, -35.7), "aim_at": "nave+0.55,1.9,2.2",
+			"ev": [[0.7, "grab"], [0.95, "pull"], [2.8, "grab"], [3.05, "pull"]]},
+		# Two men and one street.
+		"w_duel_wide": {"ch": 3, "len": 7.0, "husks": "hide", "bait": gone, "boss_show": true, "boss_at": Vector3(0.75, 0, -1.0), "boss_to": Vector3(0, 0, 8),
+			"cam": [[0.0, "eli+0.80,0.62,-1.7", "eli+-0.45,1.2,9.0", 40.0], [7.0, "eli+0.72,0.66,-1.5", "eli+-0.45,1.25,9.0", 35.0]],
+			"ev": [[0.0, "eli", Vector3(0.2, 0, 8.0), Vector3(0.2, 0, -8.0)]]},
+		"w_duel_eli": {"ch": 3, "len": 5.0, "husks": "hide", "bait": gone, "boss_show": true, "boss_at": Vector3(0.2, 0, -8.0), "boss_to": Vector3(0, 0, 8),
+			"cam": [[0.0, "eli+0.12,1.50,1.08", "eli+0,1.64,0", 19.0], [5.0, "eli+0.06,1.51,1.0", "eli+0,1.645,0", 16.0]],
+			"ev": [[0.0, "eli", Vector3(0.2, 0, 8.0), Vector3(0.2, 0, -8.0)]]},
+		"w_duel_foe": {"ch": 3, "len": 5.0, "husks": "hide", "bait": gone, "boss_show": true, "boss_at": Vector3(0.2, 0, -8.0), "boss_to": Vector3(0, 0, 8),
+			"cam": [[0.0, "bossf+0.12,1.72,1.45", "boss+0,1.83,0", 23.0], [5.0, "bossf+0.05,1.74,1.35", "boss+0,1.86,0", 20.0]]},
+		"w_duel_fp": {"ch": 3, "len": 6.0, "husks": "hide", "fp": true, "bait": Vector3(0.2, 0, 1.0), "stage": "boss", "aim_boss": true, "boss_show": true, "boss_at": Vector3(0.2, 0, -8.0), "boss_to": Vector3(0, 0, 8),
+			"ev": [[0.0, "holster"], [1.0, "draw"], [1.62, "fire"], [1.7, "change", 2], [2.3, "fire"], [2.8, "fan"]]},
+	}
 
 
 var shot: Dictionary
@@ -277,6 +340,8 @@ var _horse_riding := false
 var _ghosting := false
 var _ghost_eye := Vector3.ZERO
 var _spirit: Dictionary = {}
+var _rider: Node3D
+var _eli: Node3D
 
 
 func _ready() -> void:
@@ -406,6 +471,22 @@ func _resolve(v) -> Vector3:
 	var s := String(v)
 	var parts := s.split("+")
 	var base := Vector3.ZERO
+	if m and parts[0] in ["nave", "rider", "eli", "tower", "land"] or parts[0] in ["saloon", "hotel", "gunsmith", "depot", "general_store"]:
+		var g := parts[1].split_floats(",")
+		var v3 := Vector3(g[0], g[1], g[2])
+		if parts[0] == "nave":
+			return m.chapel.to_global(Vector3(v3.x, v3.y, -v3.z))
+		if parts[0] == "land":
+			return Vector3(v3.x, Frontier.height(v3.x, v3.z) + v3.y, v3.z)
+		if parts[0] == "tower":
+			return m.chapel.to_global(Vector3(0, Chapel.BELL_Y, -1.5)) + v3
+		if parts[0] in ["rider", "eli"]:
+			var who := _rider if parts[0] == "rider" else _eli
+			return who.global_transform * v3 if is_instance_valid(who) else v3
+		for r in m.rooms:
+			if r.id == parts[0]:
+				return r.to_global(v3)
+		return v3
 	if parts[0] == "boss" and boss:
 		base = boss.global_position
 	elif parts[0] == "bossf" and boss:
@@ -489,6 +570,8 @@ func _aim_fp(_st: float) -> void:
 	var target := Vector3.INF
 	if shot.get("aim_boss", false):
 		target = boss.global_position + Vector3(0, 1.35, 0)
+	elif shot.has("aim_at") and shot.aim_at is String:
+		target = _resolve(shot.aim_at)
 	elif shot.has("aim_at") and not shot.get("ride", false) and not (shot.get("aim_live", false) and not m._live_husks().is_empty()):
 		target = shot.aim_at
 	else:
@@ -503,7 +586,7 @@ func _aim_fp(_st: float) -> void:
 				best = dd
 				target = e.global_position + Vector3(0, 1.35, 0)
 	if target == Vector3.INF:
-		target = shot.get("aim_at", Vector3.INF)
+		target = _resolve(shot.get("aim_at", Vector3.INF))
 	if target == Vector3.INF:
 		return
 	if _last_aim == Vector3.ZERO:
@@ -618,6 +701,55 @@ func _fire_event(ev: Array) -> void:
 								ares.loop_mode = Animation.LOOP_LINEAR
 							p_anim.play(found)
 							break
+		"rider":
+			_rider = load("res://scripts/world/epilogue.gd").build_rider(m.level_root)
+			for ap in _rider.find_children("*", "AnimationPlayer", true, false):
+				for an in ap.get_animation_list():
+					if "Gallop" in String(an) and not "Jump" in String(an):
+						ap.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+						ap.speed_scale = 1.0
+						ap.play(an)
+						break
+			var from: Vector3 = ev[2]
+			var to: Vector3 = ev[3]
+			_rider.rotation.y = atan2(to.x - from.x, to.z - from.z)
+			var hoof := [0.0]
+			var go := create_tween()
+			go.tween_method(func(k: float) -> void:
+				var q := from.lerp(to, k)
+				q.y = Frontier.height(q.x, q.z)
+				_rider.global_position = q
+				if k * float(ev[4]) > hoof[0]:
+					hoof[0] += 0.11
+					for side in [-0.25, 0.25]:
+						m._dust_puff(_rider.global_transform * Vector3(side, 0.08, -0.9), 0.55), 0.0, 1.0, float(ev[4]))
+		"eli":
+			_eli = Node3D.new()
+			m.level_root.add_child(_eli)
+			_eli.global_position = m._ground_at(ev[2])
+			var look: Vector3 = ev[3]
+			_eli.rotation.y = atan2(look.x - _eli.global_position.x, look.z - _eli.global_position.z)
+			var file := "res://assets/models/actors/eli.glb"
+			var man := ActorRig.load_character(file, 1.80)
+			_eli.add_child(man)
+			ActorRig.retarget_cached("res://assets/anim/ual1.glb", "Idle", man, file, "ual_idle")
+			var ap := ActorRig.player_of(man)
+			ap.get_animation("ual_idle").loop_mode = Animation.LOOP_LINEAR
+			ap.play("ual_idle")
+		"slab":
+			m.chapel.shut_doors()
+			m.chapel.open_slab(float(ev[2]))
+		"turn_bell":  ## another part of the inscription faces the camera
+			(m.level_root.get_node("The Great Bell").get_child(0) as Node3D).rotate_y(PI)
+		"torches_now":
+			m.chapel.light_torches()
+		"torches":
+			for k in m.chapel._torches.size():
+				get_tree().create_timer(0.35 * k).timeout.connect(m.chapel._ignite.bind(m.chapel._torches[(k + 8) % m.chapel._torches.size()]))
+		"pull":
+			m.chapel.pull()
+		"grab":
+			p.hero.reach(m.chapel.rope_hand(), "pull")
 		"n9_arrive":
 			var c7 = m.ch7
 			c7.stage_intro(CineDirector.new())   # borrows its carrying of everyone aboard

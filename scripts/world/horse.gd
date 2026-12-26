@@ -5,7 +5,6 @@ extends CharacterBody3D
 ## Space jump. Aligns pitch/roll to terrain slopes and banks into turns with real animations & hoof dust.
 
 const MODEL := preload("res://assets/models/sk/horse/horse.glb")
-const HOOF_SFX := preload("res://audio/sfx/horse_hoof.wav")
 const NEIGH_SFX := preload("res://audio/sfx/horse_neigh.wav")
 const SNORT_SFX := preload("res://audio/sfx/horse_snort.wav")
 const SCALE := 0.12
@@ -74,7 +73,12 @@ func _ready() -> void:
 	_steps = AudioStreamPlayer3D.new()
 	_steps.bus = "SFX"
 	_steps.unit_size = 8.0
-	_steps.stream = HOOF_SFX
+	var pool := AudioStreamRandomizer.new()
+	pool.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS
+	for i in 5:
+		pool.add_stream(i, load("res://audio/sfx/hoof_%d.wav" % i))
+	_steps.stream = pool
+	_steps.max_polyphony = 4      # a fast horse puts four feet down before the first has rung out
 	add_child(_steps)
 	_voice = AudioStreamPlayer3D.new()
 	_voice.bus = "SFX"
@@ -254,6 +258,27 @@ func _neigh() -> void:
 	_voice.play()
 
 
+var _grounded := true
+
+## Its body rides clear of the ground so it can step over stones and kerbs; this is what the hooves
+## stand on: the land, or any deck or ledge up to knee height above it.
+func _find_ground() -> void:
+	var p := global_position
+	var ground := Frontier.height(p.x, p.z) if Frontier.enabled else -INF
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.55, 0), p - Vector3(0, 0.6, 0), 1)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and hit.normal.y > 0.6:
+		ground = maxf(ground, hit.position.y)
+	var gap := p.y - ground
+	if velocity.y <= 0.0 and gap < (0.3 if _grounded else 0.02):
+		# Eased up a step, held down over a dip.
+		global_position.y = ground if gap >= -0.04 or gap < -0.7 else p.y + minf(-gap, 0.06)
+		_grounded = true
+	else:
+		_grounded = false
+
+
 func _physics_process(delta: float) -> void:
 	var prev_yaw := rotation.y
 	var jump_down := false
@@ -278,7 +303,7 @@ func _physics_process(delta: float) -> void:
 		turn_vel = move_toward(turn_vel, target_turn, 10.0 * delta)
 		rotation.y += turn_vel * delta
 		jump_down = Input.is_key_pressed(KEY_SPACE)
-		if jump_down and not _prev_jump_down and is_on_floor():
+		if jump_down and not _prev_jump_down and _grounded:
 			velocity.y = 7.6
 			floor_snap_length = 0.0
 			_play_action("Skeleton|Jump_Run" if absf(speed) > 4.0 else "Skeleton|Jump", 0.72, 1.15)
@@ -316,14 +341,15 @@ func _physics_process(delta: float) -> void:
 	var fwd_dir := -global_basis.z
 	velocity.x = fwd_dir.x * speed
 	velocity.z = fwd_dir.z * speed
-	var grounded_now := is_on_floor()
+	var grounded_now := _grounded
 	if grounded_now and velocity.y <= 0.0:
 		velocity.y = -0.5
 		floor_snap_length = 0.35
 	else:
 		velocity.y -= 20.0 * delta
 	move_and_slide()
-	var on_floor_after := is_on_floor()
+	_find_ground()
+	var on_floor_after := _grounded
 	# Rough ground at a gallop lifts it for a tick or two; only a real drop is a landing.
 	if on_floor_after and not _was_on_floor and _air_t > 0.28:
 		_land_bump_v = 1.6
@@ -337,9 +363,6 @@ func _physics_process(delta: float) -> void:
 
 	# Keep it on the terrain even where the heightmap collider is coarse.
 	if Frontier.enabled:
-		var gy := Frontier.height(global_position.x, global_position.z)
-		if global_position.y < gy - 0.05:
-			global_position.y = gy
 		var f_pt := global_position - global_basis.z * 1.15
 		var b_pt := global_position + global_basis.z * 1.15
 		var r_pt := global_position + global_basis.x * 0.55
@@ -382,10 +405,7 @@ func _physics_process(delta: float) -> void:
 	var s_now := absf(speed)
 	if _dust:
 		_dust.emitting = on_floor_after and (s_now > 5.0 or _braking)
-	_step_acc += s_now * delta
-	if on_floor_after and s_now > 0.35 and _step_acc > (0.78 if s_now < TROT else 1.25):
-		_step_acc = 0.0
-		_play_hoof(randf_range(0.9, 1.1), -5.0 if s_now > TROT else -10.5)
+	_hoof_falls(on_floor_after and s_now > 0.35, s_now)
 	_snort_t -= delta
 	if _snort_t <= 0.0:
 		_snort_t = randf_range(10.0, 18.0)
@@ -393,6 +413,40 @@ func _physics_process(delta: float) -> void:
 			_voice.stream = SNORT_SFX
 			_voice.volume_db = -6.0
 			_voice.play()
+
+
+## When each hoof comes down in each gait, as a share of the animation, measured from the toe bones:
+## fore left, fore right, hind left, hind right. The sound plays on exactly those moments.
+const FALLS := {
+	"Skeleton|Walk": [0.14, 0.655, 0.0, 0.495],
+	"Skeleton|Walk_L": [0.10, 0.625, 0.985, 0.46],
+	"Skeleton|Walk_R": [0.11, 0.61, 0.985, 0.46],
+	"Skeleton|Gallop": [0.645, 0.895, 0.44, 0.585],
+	"Skeleton|Gallop_L": [0.645, 0.90, 0.44, 0.585],
+	"Skeleton|Gallop_R": [0.66, 0.885, 0.44, 0.585],
+}
+var _fall_phase := 0.0
+var _fall_anim := ""
+
+func _hoof_falls(walking: bool, s_now: float) -> void:
+	var a := _anim.current_animation
+	if not FALLS.has(a):
+		_fall_anim = ""
+		return
+	var now := fposmod(_anim.current_animation_position / _anim.current_animation_length, 1.0)
+	if a != _fall_anim:
+		_fall_anim = a
+		_fall_phase = now
+		return
+	var step := fposmod(now - _fall_phase, 1.0)
+	if walking and step < 0.5:
+		for i in 4:
+			if fposmod(FALLS[a][i] - _fall_phase, 1.0) < step:
+				# The forelegs carry more of him and land heavier.
+				var run := s_now > TROT
+				if has_meta("falls"): set_meta("falls", get_meta("falls") + 1)
+				_play_hoof((1.0 if i < 2 else 1.08) * randf_range(0.96, 1.04), (-5.0 if run else -10.0) + (0.0 if i < 2 else -2.0))
+	_fall_phase = now
 
 
 func _play_hoof(pitch: float, vol_db: float) -> void:

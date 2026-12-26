@@ -1433,5 +1433,61 @@
     "live": true,
     "length": 37.0,
     "lines": []
+  },
+  "great_bell_stay": {
+    "shots": [],
+    "live": true,
+    "length": 54.0,
+    "lines": [
+      {
+        "at": 0.8,
+        "for": 4.0,
+        "who": "The Bellwright",
+        "vo": "bw_s3",
+        "text": "There. You see? It's only heavy at first."
+      },
+      {
+        "at": 7.2,
+        "for": 4.7,
+        "who": "Eli",
+        "vo": "b10_s4",
+        "text": "One more day. That's all. I'll let you go tomorrow."
+      },
+      {
+        "at": 15.0,
+        "for": 4.2,
+        "who": "Mara",
+        "vo": "b10_s5",
+        "text": "Your hair's gone grey, Eli. You said tomorrow."
+      },
+      {
+        "at": 19.9,
+        "for": 2.4,
+        "who": "Eli",
+        "vo": "b10_s6",
+        "text": "Tomorrow."
+      },
+      {
+        "at": 27.2,
+        "for": 5.6,
+        "who": "Mara",
+        "vo": "b10_s7",
+        "text": "What was my name, Eli? It's all right. You had it yesterday."
+      },
+      {
+        "at": 39.4,
+        "for": 4.4,
+        "who": "An old man",
+        "vo": "b10_s8",
+        "text": "Mind the steps, child. They were cut for smaller feet."
+      },
+      {
+        "at": 47.2,
+        "for": 4.8,
+        "who": "An old man",
+        "vo": "b10_s9",
+        "text": "I only ever wanted one more day."
+      }
+    ]
   }
 }

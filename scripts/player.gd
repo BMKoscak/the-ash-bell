@@ -28,6 +28,7 @@ const HEARTBEAT_SFX = preload("res://audio/sfx/heartbeat_low.wav")
 var _heartbeat: AudioStreamPlayer
 var _dust_steps: AudioStreamRandomizer
 var _wood_steps: AudioStreamRandomizer
+var _stone_steps: AudioStreamRandomizer
 const HURT_SFX = preload("res://audio/sfx/player_hurt.wav")
 
 var health := MAX_HEALTH
@@ -235,7 +236,7 @@ func _physics_process(delta: float) -> void:
 			footstep_distance = 0.0
 			var fs := sfx_players.get("footstep") as AudioStreamPlayer
 			if fs:
-				fs.stream = _wood_steps if _on_planks() else _dust_steps
+				fs.stream = {"stone": _stone_steps, "wood": _wood_steps}.get(_surface(), _dust_steps)
 				fs.volume_db = lerpf(-7.0, -3.5, _sprint_blend)
 			_play_sfx("footstep", lerpf(0.94, 1.02, _sprint_blend), lerpf(1.06, 1.16, _sprint_blend))
 	_update_heartbeat(delta)
@@ -294,6 +295,7 @@ func _build_revolver() -> void:
 		ammo_changed.emit(clip_ammo, reserve_ammo)
 	)
 	hero.discharged.connect(_on_discharged)
+	hero.struck.connect(_on_struck)
 	clip_ammo = hero.live_count()
 
 
@@ -356,7 +358,8 @@ func _step_pool(names: Array) -> AudioStreamRandomizer:
 	return r
 
 ## True when standing on wood: porches, plank floors, sleepers, steps.
-func _on_planks() -> bool:
+## What is under his boots: "stone", "wood" or "" for open ground.
+func _surface() -> String:
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
 		if c.get_normal().y < 0.6:
@@ -368,11 +371,14 @@ func _on_planks() -> bool:
 			n = n.get_parent()
 			if n is Window:
 				break
+		for k in ["stone", "crypt", "flagstone", "brick", "pavement", "slab", "masonry"]:
+			if path.contains(k):
+				return "stone"
 		for k in ["plank", "porch", "floor", "deck", "sleeper", "step", "boardwalk", "stage", "bridge"]:
 			if path.contains(k):
-				return true
-		return false
-	return false
+				return "wood"
+		return ""
+	return ""
 
 func _update_heartbeat(delta: float) -> void:
 	if _heartbeat == null:
@@ -388,6 +394,7 @@ func _update_heartbeat(delta: float) -> void:
 func _build_audio() -> void:
 	_dust_steps = _step_pool(DUST_STEPS)
 	_wood_steps = _step_pool(WOOD_STEPS)
+	_stone_steps = _step_pool(["step_stone_0", "step_stone_1", "step_stone_2", "step_stone_3", "step_stone_4", "step_stone_5"])
 	_heartbeat = AudioStreamPlayer.new()
 	_heartbeat.name = "Heartbeat"
 	var hb_stream = HEARTBEAT_SFX.duplicate()
@@ -448,6 +455,7 @@ func drink_tonic() -> void:
 		return
 	_drink_next = false
 	drink_left = DRINK_TIME
+	hero.drink(PropKit.make("tonic_bottle", PropKit.COMBAT), DRINK_TIME)
 	_play_sfx("drink", 0.98, 1.02)
 	tonics_changed.emit(tonics, 1.0)
 
@@ -509,6 +517,30 @@ func _on_discharged(spread_deg: float, damage: int) -> void:
 			(target.get_meta("on_shot") as Callable).call(hit.position)
 		Vfx.impact(get_tree().current_scene, hit.position, hit.normal, "flesh" if is_enemy else Vfx.surface_of(target))
 	_spawn_tracer(hero.muzzle_position(), tracer_end)
+
+
+## The barrel across the jaw. Two or three of these put a husk down, so an empty gun is never the end;
+## a boss hardly feels it unless it turns his swing.
+func _on_struck() -> void:
+	var best: Node3D = null
+	var near := 2.3
+	var eye := camera.global_position
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not (e is Node3D) or bool(e.get("dead")) or not e.visible:
+			continue
+		var to: Vector3 = e.global_position + Vector3(0, 1.3, 0) - eye
+		var flat := Vector2(to.x, to.z).length()
+		var fwd := -camera.global_basis.z
+		if flat < near and absf(to.y) < 1.6 and Vector2(to.x, to.z).normalized().dot(Vector2(fwd.x, fwd.z).normalized()) > 0.45:
+			near = flat
+			best = e
+	if best == null:
+		return
+	var husk := String(best.get("archetype")) in ["husk", "choir"]
+	best.take_damage(34 if husk else 8)
+	camera_shake = maxf(camera_shake, 0.12)
+	Vfx.impact(get_tree().current_scene, best.global_position + Vector3(0, 1.45, 0), (eye - best.global_position).normalized(), "flesh")
+	enemy_hit_confirmed.emit(bool(best.get("dead")), false)
 
 
 ## Cinder rounds: three seconds of burning, a tick of damage every second.

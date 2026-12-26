@@ -140,6 +140,8 @@ static func _layer(root: Node3D, bodies: Dictionary, rng: RandomNumberGenerator,
 	var placed := 0
 	var tries := 0
 	var n_parts := parts.size()
+	# What is seen from far away sits in bigger cells: four times fewer things to list.
+	var cell := CELL * (2.0 if layer[5] <= 0.0 or layer[5] >= 450.0 else 1.0)
 	while placed < target and tries < target * 6:
 		tries += 1
 		var x := rng.randf_range(-Frontier.HALF + 20.0, Frontier.HALF - 20.0)
@@ -153,14 +155,15 @@ static func _layer(root: Node3D, bodies: Dictionary, rng: RandomNumberGenerator,
 		var y := Frontier.height(x, z) - 0.08 * s
 		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, y, z))
 		var key := Vector2i(floori((x + Frontier.HALF) / CELL), floori((z + Frontier.HALF) / CELL))
+		var home := Vector2i(floori((x + Frontier.HALF) / cell), floori((z + Frontier.HALF) / cell))
 		var pi := rng.randi() % n_parts
-		if not buckets.has(key):
+		if not buckets.has(home):
 			var arr := []
 			arr.resize(n_parts)
 			for i in n_parts:
 				arr[i] = []
-			buckets[key] = arr
-		(buckets[key][pi] as Array).append(xf)
+			buckets[home] = arr
+		(buckets[home][pi] as Array).append(xf)
 		placed += 1
 		if layer[6] > 0.0:
 			var cs := CollisionShape3D.new()
@@ -181,7 +184,7 @@ static func _layer(root: Node3D, bodies: Dictionary, rng: RandomNumberGenerator,
 		cast_sh = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if (base_range > 0.0 and base_range < 300.0) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var fade_mode := GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED if q <= 1 else GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	for key in buckets:
-		var centre := Vector3(-Frontier.HALF + (key.x + 0.5) * CELL, 0.0, -Frontier.HALF + (key.y + 0.5) * CELL)
+		var centre := Vector3(-Frontier.HALF + (key.x + 0.5) * cell, 0.0, -Frontier.HALF + (key.y + 0.5) * cell)
 		var per_part: Array = buckets[key]
 		for pi in n_parts:
 			var list: Array = per_part[pi]

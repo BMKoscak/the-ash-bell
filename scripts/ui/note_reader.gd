@@ -52,7 +52,7 @@ void fragment() {
 	var ps := Shader.new()
 	ps.code = """
 shader_type canvas_item;
-float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float h(vec2 p) { uvec2 q = uvec2(ivec2(floor(p + 0.5)) + 32768); q = q * uvec2(1597334673u, 3812015801u); uint v = (q.x ^ q.y) * 1597334673u; v ^= v >> 15u; return float(v & 0xffffffu) / float(0xffffff); }
 float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f);
 	return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 void fragment() {
@@ -66,7 +66,8 @@ void fragment() {
 	vec3 paper = vec3(0.80, 0.72, 0.56) - fib;
 	paper = mix(vec3(0.24, 0.15, 0.08), paper, burn);
 	paper *= 0.92 + 0.08 * smoothstep(0.0, 0.5, ragged);
-	float stain = smoothstep(0.62, 0.7, n(uv * 4.0 + 7.0));
+	vec2 w = uv * vec2(1.37, 1.0) * 4.0 + 7.0;
+	float stain = smoothstep(0.42, 0.78, n(w) * 0.6 + n(w * 2.3) * 0.27 + n(w * 5.1) * 0.13);
 	paper = mix(paper, paper * vec3(0.86, 0.78, 0.66), stain * 0.6);
 	COLOR = vec4(paper, 1.0);
 }
@@ -104,6 +105,7 @@ void fragment() {
 	foot.anchor_bottom = 1.0
 	foot.offset_left = -110
 	foot.offset_top = -80
+	foot.offset_bottom = -46
 	add_child(foot)
 
 	UISound.play("pause", -8.0)

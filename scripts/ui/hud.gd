@@ -255,6 +255,11 @@ func boss_phase(phase: int, title: String, tint: Color) -> void:
 	tw.tween_property(_phase_title, "modulate:a", 0.0, 0.7)
 
 
+## What the [E] prompt says right now, in lower case; empty when there is nothing to use.
+func prompt_words() -> String:
+	return _prompt_text.text.to_lower() if _prompt_text.text != "" and _prompt_key.visible else ""
+
+
 func set_prompt(key: String, text: String) -> void:
 	if text == "" or (not Settings.get_value("show_hints") and key == ""):
 		_prompt_text.text = ""

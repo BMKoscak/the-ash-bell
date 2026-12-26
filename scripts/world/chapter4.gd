@@ -21,7 +21,7 @@ const MARKERS := [
 		"head": "The Founder's Mould", "body": "Half buried in the ash by the chapel steps, where the old smithy's floor used to be: the clay mould of a great bell, cracked open like an egg. Whatever was poured into it is gone.\n\nAround the rim, pressed into the clay before it was fired, is the Mark, and under it a maker's name: \"The Bellwright.\"\n\nThe ash inside the mould has been swept. Recently.",
 		"mara": ["mara_rest_mould", "Mara: The Bell was cast here, Eli. Down here. And somebody's been sweeping this floor."]},
 ]
-const CANDLES := [Vector3(-1.6, 0.0, -30.2), Vector3(1.7, 0.0, -30.1), Vector3(-0.8, 0.0, -30.8), Vector3(0.9, 0.0, -31.0), Vector3(-2.3, 0.0, -31.4), Vector3(2.2, 0.0, -31.5)]
+const CANDLES := [Vector3(-2.0, 0.0, -30.6), Vector3(2.1, 0.0, -30.5), Vector3(-1.8, 0.0, -31.5), Vector3(1.85, 0.0, -31.55), Vector3(-2.7, 0.0, -31.6), Vector3(2.7, 0.0, -31.7)]
 const WAVES := [
 	{"choir": [Vector3(-7.0, 0.0, -14.0), Vector3(7.0, 0.0, -16.0), Vector3(-6.0, 0.0, -22.0), Vector3(6.5, 0.0, -9.0)], "husk": [Vector3(-3.0, 0.0, -6.0), Vector3(3.0, 0.0, -4.0)]},
 	{"choir": [Vector3(-6.5, 0.0, 4.0), Vector3(6.5, 0.0, 2.0), Vector3(-5.0, 0.0, -25.0), Vector3(5.0, 0.0, -26.0), Vector3(0.0, 0.0, -20.0)], "husk": []},
@@ -50,6 +50,8 @@ func setup(m: Node) -> void:
 	_build_stair()
 	_build_ashfall()
 	_build_candles()
+	main.chapel.set_lit(false)
+	main.chapel.locked = "Barred from the inside. Somebody is breathing behind it."
 	_glint = _make_glint()
 	for mk in MARKERS:
 		_place_marker(mk)
@@ -62,7 +64,7 @@ func objective_text() -> String:
 		0: return "Read what Cinder Rest left behind (%d/3)" % read.size()
 		1: return "The Hollow Choir: survive (%d/%d)" % [wave_index + 1, WAVES.size()]
 		2: return "Defeat the Deacon"
-		3: return "Enter the old chapel"
+		3: return "Search the old chapel"
 	return ""
 
 
@@ -446,8 +448,8 @@ func _build_marker_prop(n: Node3D, id: String) -> void:
 			PropKit.place(n, "open_book", Vector3(0, top, 0), 0.25, PropKit.CINDER)
 			n.get_child(0).position.y = top + 0.5
 		"mould":
-			PropKit.place(n, "bell_mould", Vector3.ZERO, 0.6, PropKit.CINDER)
-			n.get_child(0).position.y = 2.4
+			PropKit.place(n, "bell_mould_broken", Vector3.ZERO, -0.9, Chapel.KIT)
+			n.get_child(0).position.y = 1.9
 
 
 func process(delta: float) -> void:
@@ -459,7 +461,7 @@ func process(delta: float) -> void:
 			g.modulate.a = 0.55 + 0.35 * sin(_t * 2.4 + hash(id) % 7)
 	for i in _candle_lights.size():
 		if _candle_lights[i].light_energy > 0.0:
-			_candle_lights[i].light_energy = 0.15 + 0.03 * sin(_t * 9.0 + i * 1.7) + 0.015 * sin(_t * 23.0 + i)
+			_candle_lights[i].light_energy = 0.045 + 0.009 * sin(_t * 9.0 + i * 1.7) + 0.005 * sin(_t * 23.0 + i)
 	if stage == 1 and wave_index >= 0 and wave_alive() == 0:
 		if wave_index + 1 < WAVES.size():
 			_start_wave(wave_index + 1)
@@ -474,17 +476,14 @@ func marker_in_reach(pos: Vector3) -> Dictionary:
 		if read.has(mk.id):
 			continue
 		var n: Node3D = _markers.get(mk.id)
-		if n and Vector2(pos.x - n.global_position.x, pos.z - n.global_position.z).length() < 2.4:
+		if n and Vector2(pos.x - n.global_position.x, pos.z - n.global_position.z).length() < (3.6 if mk.id == "mould" else 2.4):
 			return mk
 	return {}
 
 
 func read_marker(mk: Dictionary) -> void:
 	read[mk.id] = true
-	var n: Node3D = _markers.get(mk.id)
-	if n:
-		n.queue_free()
-	_markers.erase(mk.id)
+	forget_marker(mk.id)
 	main.play_sfx_at(load("res://audio/sfx/paper_pickup.wav"), main.player.global_position + Vector3(0, 1.2, 0), -4.0)
 	var r = preload("res://scripts/ui/note_reader.gd").new()
 	r.kicker = "Cinder Rest"
@@ -506,14 +505,17 @@ func read_marker(mk: Dictionary) -> void:
 ## Checkpoint helpers: a marker already read, and the candles already burning.
 func forget_marker(id: String) -> void:
 	read[id] = true
+	# What he read stays where it stands; only the glint on it goes out.
 	if _markers.has(id):
-		_markers[id].queue_free()
+		_markers[id].get_child(0).visible = false
+		_markers[id].get_child(1).visible = false
 		_markers.erase(id)
 
 
 func candles_now() -> void:
+	main.chapel.set_lit(true)
 	for l in _candle_lights:
-		l.light_energy = 0.15
+		l.light_energy = 0.06
 	for f in _candle_flames:
 		f.visible = true
 
@@ -525,9 +527,10 @@ func _candles_light() -> void:
 	main.play_sfx_at(load("res://audio/sfx/bell_toll.wav"), CHAPEL_DOOR + Vector3(0, 4, 0), -6.0, 0.7, 30.0)
 	var tw := create_tween().set_parallel(true)
 	for l in _candle_lights:
-		tw.tween_property(l, "light_energy", 0.15, 1.6)
+		tw.tween_property(l, "light_energy", 0.06, 1.6)
 	for f in _candle_flames:
 		f.visible = true
+	main.chapel.set_lit(true)
 	_say("mara_rest_candles", "Mara: Eli. Somebody lit those. Somebody's down here with us.", 2.4)
 	get_tree().create_timer(6.0).timeout.connect(func() -> void: _start_wave(0))
 
@@ -570,7 +573,9 @@ func _deacon_steps_out() -> void:
 	main.hud.show_message("The chapel door opens. A tall man in a brass-collared robe steps into the candlelight.", 4.5)
 	var d = main.marshal
 	d.visible = true
-	d.global_position = main._ground_at(CHAPEL_DOOR + Vector3(0, 0, -1.5))
+	d.global_position = main.chapel.to_global(Vector3(0, Chapel.FLOOR + 0.03, -1.2))
+	main.chapel.open_doors(true)
+	main.chapel.shut_after(3.0)
 	d.set_active(true)
 	main.combat_music_started = true
 	main._set_music_track(main.MARSHAL_MUSIC_PATH, main.MINE_MUSIC_PATH)
@@ -591,6 +596,7 @@ func summon_choir(count: int) -> void:
 
 func deacon_down() -> void:
 	stage = 3
+	main.chapel._slam_at = -1.0
 	main._set_objective(objective_text())
 	main._set_music_track(main.MINE_MUSIC_PATH, main.TITLE_MUSIC_PATH)
 	main.hud.show_message("The Deacon's brass collar rings once on the stones, and the hymn stops.", 4.0)
@@ -601,7 +607,8 @@ func deacon_down() -> void:
 
 
 func door_in_reach(pos: Vector3) -> bool:
-	return stage == 3 and Vector2(pos.x - CHAPEL_DOOR.x, pos.z - CHAPEL_DOOR.z).length() < DOOR_RANGE
+	var at: Vector3 = main.chapel.to_local(pos)
+	return stage == 3 and Vector2(at.x - Chapel.COAT.x, at.z - Chapel.COAT.z).length() < 2.3
 
 
 func _say(id: String, text: String, delay: float) -> void:

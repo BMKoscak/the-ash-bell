@@ -447,12 +447,12 @@ def conductor():
         best = None
         for o in body:
             e = o.evaluated_get(dg); inv = o.matrix_world.inverted()
-            hit, loc, nor, _i = e.ray_cast(inv @ Vector((x, -3, z)), (inv.to_3x3() @ Vector((0, 1, 0))).normalized())
+            hit, loc, nor, _i = e.ray_cast(inv @ Vector((x, start, z)), (inv.to_3x3() @ Vector((0, 1, 0))).normalized())
             if hit:
                 w = o.matrix_world @ loc
                 if best is None or w.y < best.y:
                     best = w
-        return best or Vector((x, -.25, z))
+        return best or Vector((x, miss, z))
     for s in (-1, 1):
         for k in range(5):
             p = front(s * (.075 + .012 * k), 1.86 + k * .125)
@@ -611,7 +611,7 @@ def suit_skirt(arm, name, mat, a_deg, z0, z1, r0, r1, thick=.014, shorten=.05):
     c.matrix_parent_inverse = arm.matrix_world.inverted()
 
 
-def caster(objs):
+def caster(objs, start=-3, miss=-.25):
     """A ray onto the clothes from in front or above: (x, z) -> the nearest point of cloth."""
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -620,12 +620,12 @@ def caster(objs):
         best = None
         for o in objs:
             e, inv = o.evaluated_get(dg), o.matrix_world.inverted()
-            hit, loc, _n, _i = e.ray_cast(inv @ Vector((x, -3, z)), (inv.to_3x3() @ Vector((0, 1, 0))).normalized())
+            hit, loc, _n, _i = e.ray_cast(inv @ Vector((x, start, z)), (inv.to_3x3() @ Vector((0, 1, 0))).normalized())
             if hit:
                 w = o.matrix_world @ loc
                 if best is None or w.y < best.y:
                     best = w
-        return best or Vector((x, -.25, z))
+        return best or Vector((x, miss, z))
     return front
 
 
@@ -701,8 +701,10 @@ def mayor():
     export("mayor")
 
 
-def bellwright():
-    """Josiah Harlan, bell founder, a hundred and twenty years late: a grey coat, white hair, a tricorne."""
+def bellwright(name="bellwright"):
+    """Josiah Harlan, bell founder, a hundred and twenty years late: a grey coat, white hair, a tricorne.
+    The same years on another man (eli_old) leave the same beard, under his own black hat and coat."""
+    own = name == "eli_old"
     reset()
     arm, ms = keep_rig(SK + "sandoval.glb")
     for n in ("Object_7", "Object_8", "Object_11", "Object_13"):
@@ -710,7 +712,7 @@ def bellwright():
     opaque()
     cut_world(ms["Object_6"], lambda c: c.z < 2.83)
     head, neck, chest = bone(arm, "Head"), bone(arm, "Neck"), bone(arm, "Spine2")
-    grey = flat("grey_broadcloth", (.050, .053, .062), .93)
+    grey = flat("black_duster" if own else "grey_broadcloth", (.026, .023, .021) if own else (.050, .053, .062), .93)
     lining = flat("coat_lining", (.085, .075, .062), .9)
     felt = flat("tricorne_felt", (.050, .050, .054), .85)
     lace = flat("tarnished_lace", (.34, .31, .25), .5, .7)
@@ -727,7 +729,13 @@ def bellwright():
         return (r * math.cos(a) * .93, r * math.sin(a), .004 + (1 - k) * .115 * v ** .8 + .018 * k * v)
     hat = [sheet("Brim", brim, 72, 7, felt), lathe("Crown", [(.176, -.012), (.176, .02), (.170, .085), (.145, .125), (.08, .142), (0, .145)], felt, 48, .93)]
     hat.append(sheet("Lace", lambda u, v: tuple(Vector(brim(u, .93 + .07 * v)) + Vector((0, 0, .004))), 72, 1, lace))
-    for o in (hat[0], hat[2]):
+    if own:
+        for o in hat:
+            bpy.data.objects.remove(o)
+        felt = flat("eli_felt", (.020, .017, .015), .9)
+        hat = [lathe("Hat", [(.330, -.02), (.322, -.010), (.255, .006), (.186, 0), (.182, .012), (.176, .08), (.170, .135), (.135, .160), (.07, .150), (0, .142)], felt, 52, .93),
+               lathe("Hat band", [(.186, .006), (.189, .012), (.185, .045), (.182, .05)], flat("hat_band", (.10, .06, .035), .7), 52, .93)]
+    for o in (hat[:1] if own else (hat[0], hat[2])):
         solid(o, .007)
     tilt = Matrix.Translation((0, .02, 2.815)) @ Matrix.Rotation(math.radians(-6), 4, "X")
     for o in hat:
@@ -799,7 +807,10 @@ def bellwright():
         b = lathe("Button", [(0, 0), (.020, 0), (.020, .006), (.010, .012), (0, .013)], metal, 16)
         b.data.transform(Matrix.Translation(p + Vector((0, .003, 0))) @ Matrix.Rotation(math.radians(90), 4, "X"))
         attach(b, arm, chest if k > 2 else bone(arm, "Spine1"))
-    export("bellwright")
+    export(name)
+
+
+def eli_old(): bellwright("eli_old")
 
 
 def gent(name, coat, trouser, hat, hat_rgb, hair_rgb, beard, skirt=True, chain=False):
@@ -835,6 +846,8 @@ def gent(name, coat, trouser, hat, hat_rgb, hair_rgb, beard, skirt=True, chain=F
     rnd = __import__("random").Random(sum(map(ord, name)))
     jit = [[rnd.uniform(-1, 1) for _ in range(4)] for _ in range(260)]
 
+    more = [[rnd.uniform(-1, 1) for _ in range(4)] for _ in range(280)]
+
     def crop(k, t):
         """Hair cut at the collar, brushed back from the ears; over the crown too when he wears no hat."""
         j, i, row = jit[k], k % 34, k // 34
@@ -863,17 +876,24 @@ def gent(name, coat, trouser, hat, hat_rgb, hair_rgb, beard, skirt=True, chain=F
             attach(o, arm, head)
 
     def side(k, t):
-        s, i, j = (1 if k % 2 else -1), k // 2, jit[60 + k]
-        lo = 0.0 if beard == "full" else .50
-        row, x = i // 13, lo + (.96 - lo) * (i % 13) / 12
-        z = 2.632 + .125 * x ** 1.6 + .020 * row
+        full = beard == "full"
+        n = 26 if full else 13
+        s, i, j = (1 if k % 2 else -1), k // 2, (more if full else jit)[60 + k]
+        lo = 0.0 if full else .50
+        row, x = i // n, lo + (.96 - lo) * (i % n) / (n - 1)
+        if full:
+            x = min(.96, max(0, x + .016 * j[1]))
+        z = 2.632 + .125 * x ** 1.6 + (.013 * row + .007 * j[2] if full else .020 * row)
         p = face(s * x * .126, z)
         y = -.125 * math.sqrt(1 - (x * .93) ** 2) + .035
         fall = .11 if beard == "full" else .06
         skin = max(min(p.y, y), -.232 * math.sqrt(1 - (x * .97) ** 2) - .004)      # never further out than a jaw goes
+        if full:                      # fine locks, no two alike, drawn in under the chin
+            c = Vector((s * (x * .122 + .006 * t - .030 * x * t * t) + .006 * j[3] * t, skin - .006 - (.020 + .004 * j[1]) * math.sin(t * 2.3), z - (fall + .022 * j[0]) * t * (1.15 - .55 * x)))
+            return c, Vector((.0066 * (1 - .8 * t), .0022 * j[2], 0))
         return Vector((s * (x * .122 + .008 * t), skin, z)) + Vector((0, -.010 - .016 * math.sin(t * 2.2), -fall * t * (1.1 - .4 * x) + .004 * j[0])), Vector((.0125 * (1 - .55 * t), 0, 0))
     if beard in ("full", "chops"):
-        for o in hair("Beard", hr, side, 78):
+        for o in hair("Beard", hr, side, 208 if beard == "full" else 78):
             attach(o, arm, head)
     if beard != "full":
         col = sheet("Collar", lambda u, v: ((.140 + .02 * v) * math.sin((u - .5) * 5.4), .068 + (.125 + .02 * v) * math.cos((u - .5) * 5.4), 2.49 + .10 * v), 30, 5, linen)
@@ -892,8 +912,11 @@ def gent(name, coat, trouser, hat, hat_rgb, hair_rgb, beard, skirt=True, chain=F
 
 
 def tolland(): gent("tolland", (.060, .032, .022), (.045, .040, .036), "bowler", (.028, .020, .016), (.055, .035, .022), "walrus", True, True)
+def eli(): gent("eli", (.028, .024, .022), (.045, .040, .036), "slouch", (.022, .018, .016), (.075, .050, .035), "none")
+def eli_mid(): gent("eli_mid", (.028, .024, .022), (.045, .040, .036), "slouch", (.022, .018, .016), (.17, .15, .135), "full")
 def clerk(): gent("clerk", (.17, .15, .12), (.10, .095, .09), "shade", (.05, .16, .09), (.20, .12, .06), "walrus", False, True)
 def townsman(): gent("townsman", (.13, .16, .19), (.16, .13, .10), "bowler", (.12, .10, .085), (.30, .27, .23), "chops")
+def barkeep(): gent("barkeep", (.15, .045, .04), (.075, .07, .068), "bowler", (.05, .04, .035), (.10, .055, .03), "walrus", False, True)
 def farmer(): gent("farmer", (.19, .13, .08), (.10, .115, .14), "slouch", (.22, .17, .11), (.24, .15, .08), "full", False)
 
 
@@ -1102,14 +1125,19 @@ def choir_robe():
     export("choir")
 
 
-def mara():
-    """Mara in 1891 working dress: high-collared shirtwaist, buttoned vest, long skirt, belt and shawl."""
+def wren(): mara("wren")
+
+
+def mara(who="mara"):
+    """Mara in 1891 working dress: high-collared shirtwaist, buttoned vest, long skirt, belt and shawl.
+    `wren`: the same cut in a gunsmith's cloth: sleeves rolled, leather apron, hair tied up in a kerchief."""
+    W = who == "wren"
     reset()
     arm, ms = keep_rig(SK + "mara/scene.gltf")
     body = ms["Object_6"]
-    linen = cloth("mara_linen", (.86, .80, .68), seed=11)
-    check = cloth("mara_skirt", (.30, .20, .16), .45, seed=12)
-    vest = cloth("mara_vest", (.33, .13, .09), seed=13)
+    linen = cloth(who + "_linen", (.50, .56, .60) if W else (.86, .80, .68), seed=11)
+    check = cloth(who + "_skirt", (.17, .17, .19) if W else (.30, .20, .16), .45, seed=12)
+    vest = cloth(who + "_vest", (.24, .19, .13) if W else (.33, .13, .09), seed=13)
     knit = cloth("mara_shawl", (.24, .30, .29), seed=14)
     hide = flat("mara_leather", (.10, .045, .02), .6)
     brass = flat("mara_brass", (.42, .27, .11), .4, .9)
@@ -1154,7 +1182,7 @@ def mara():
         wave = .35 * math.sin(a * .55 + c.z * .2)
         cuff = max(0.0, 1 - abs(a - 67) / 4)
         return 1.0 + 1.5 * math.exp(-((a - 26) / 9) ** 2) + 1.7 * math.exp(-((a - 58) / 8) ** 2) * (1 - cuff) + wave
-    arms = shell("Sleeves", lambda c: 13 < abs(c.x) < 68.5 and c.z < 153 and (c.z > 112 or abs(c.x) > 30), sleeve, linen, 3)
+    arms = shell("Sleeves", lambda c: 13 < abs(c.x) < (47 if W else 68.5) and c.z < 153 and (c.z > 112 or abs(c.x) > 30), sleeve, linen, 3)
     shell("Shirtwaist", lambda c: abs(c.x) <= 16.5 and 104 < c.z < 151, lambda c: .22, linen, 2)
     collar = sheet("Collar", lambda u, v: ((5.6 + .5 * v) * math.sin(u * math.tau), 5.0 - 1.9 * v + (5.9 + .3 * v) * math.cos(u * math.tau), 147.0 + 5.6 * v), 40, 5, linen)
     solid(collar, .35)
@@ -1191,6 +1219,10 @@ def mara():
     attach(buckle, arm, names[0])
 
     cut_world(body, lambda c: c.z > 103 or abs(c.x) > 26)   # nothing of the scan's own legs may poke through
+    if W:
+        work_dress(arm, ms, body, names, brass)
+        export("wren")
+        return
     # A shawl over the shoulders, points crossed on the breast.
     def shawl(u, v):
         a = (u - .5) * math.radians(330)
@@ -1209,6 +1241,105 @@ def mara():
             o.data.materials.clear()
             o.data.materials.append(hide)      # boots of the same dark leather as the belt
     export("mara")
+
+
+def work_dress(arm, ms, body, names, brass):
+    """Wren: a bib apron of scorched leather, rolled cuffs, hair up under a red kerchief, goggles pushed back."""
+    apron = cloth("wren_apron", (.23, .115, .055), .25, seed=21)
+    red = cloth("wren_kerchief", (.42, .07, .05), seed=22)
+    dark = flat("wren_hair", (.045, .022, .012), .62)
+    strap = flat("wren_strap", (.07, .035, .018), .6)
+    glass = flat("goggle_glass", (.03, .05, .05), .08)
+    # Skirt of the apron, lying on the skirt's own front; then the bib above the belt.
+    def lap(u, v):
+        a = math.pi + (u - .5) * 2.0
+        r = 1 + .012 * math.sin(u * 19 + 3 * v)
+        return ((15.8 + 20.4 * v ** .75) * r * math.sin(a), 1.0 + (13.0 + 20.4 * v ** .75) * r * math.cos(a), 113 - 74 * v - 3 * abs(u - .5) * v)
+    ap = sheet("Apron", lap, 40, 26, apron)
+    solid(ap, .5)
+    for g in names:
+        ap.vertex_groups.new(name=g)
+    for v in ap.data.vertices:
+        d = max(0.0, min(1.0, (102 - v.co.z) / 45)) * .7
+        k = max(0.0, min(1.0, (62 - v.co.z) / 30)) * .5
+        l = max(0.0, min(1.0, .5 + v.co.x / 32))
+        for g, q in zip(names, (1 - d, d * l * (1 - k), d * (1 - l) * (1 - k), d * l * k, d * (1 - l) * k)):
+            ap.vertex_groups[g].add([v.index], q, "REPLACE")
+    bind(ap, arm)
+    ap.matrix_parent_inverse = arm.matrix_world.inverted()
+    cast = caster([ms["Object_7"], body], -60, -9)
+    def bib(u, v):
+        x = (u - .5) * (21 - 5 * v)
+        z = 112 + 25 * v
+        ys = [cast(x + dx, z + dz).y for dx, dz in ((0, 0), (3, 0), (-3, 0), (0, 3), (0, -3)) if cast(x + dx, z + dz) is not None]
+        return (x, min(ys + [-9]) - 1.1, z)
+    b = sheet("Bib", bib, 18, 16, apron)
+    solid(b, .5)
+    carry(b, body, arm)
+    for s in (-1, 1):
+        path = [Vector((s * 7.6, bib(.5 + s * .46, 1)[1] - .2, 136)), Vector((s * 8.4, -8.6, 143)), Vector((s * 8.4, -3.5, 149.5)), Vector((s * 7.6, 2.5, 150.5)), Vector((s * 6, 8.6, 145)), Vector((s * 3, 11.4, 134))]
+        def band(u, v, P=path):
+            t = v * (len(P) - 1); i = min(int(t), len(P) - 2)
+            c = P[i].lerp(P[i + 1], t - i)
+            return (c.x + (u - .5) * 2.6, c.y - .2, c.z)
+        st = sheet("Apron strap", band, 2, 25, strap)
+        solid(st, .4)
+        carry(st, body, arm)
+        cuff = lathe("Cuff", [(4.1, -2.3), (5.2, -2.1), (5.5, -.8), (5.0, 0), (5.6, .9), (5.3, 2.2), (4.2, 2.4)], ms_linen(), 28)
+        arms = [body.matrix_world @ v.co for v in body.data.vertices]
+        ring = [p for p in arms if abs(p.x - s * 46.5) < 1.6]
+        m = sum(ring, Vector()) / len(ring)
+        cuff.data.transform(Matrix.Translation(m) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+        carry(cuff, body, arm)
+    # Hair: only what lies above the ears stays, under the kerchief; the rest is a knot at the nape.
+    head = bone(arm, "Head")
+    hair_o = ms["Object_8"]
+    pts = [hair_o.matrix_world @ v.co for v in hair_o.data.vertices]
+    top = max(p.z for p in pts)
+    skin = [body.matrix_world @ v.co for v in body.data.vertices]
+    skull_pts = [p for p in skin if p.z > top - 16 and abs(p.x) < 14]
+    lo, hi = Vector((min(p.x for p in skull_pts), min(p.y for p in skull_pts), 0)), Vector((max(p.x for p in skull_pts), max(p.y for p in skull_pts), max(p.z for p in skull_pts)))
+    print("HEAD", top, lo, hi)
+    bpy.data.objects.remove(hair_o)
+    cx, cy, cz = 0, (lo.y + hi.y) / 2, hi.z - 9.2
+    rx, ry, rz = (hi.x - lo.x) / 2, (hi.y - lo.y) / 2, 9.2
+
+    def cap(grow, edge_front, edge_back, lump, seed):
+        def f(u, v):
+            a = u * math.tau
+            front = .5 - .5 * math.cos(a)          # 1 at the face (-Y), 0 at the back
+            low = edge_back + (edge_front - edge_back) * front ** .8
+            e = math.pi / 2 - v * (math.pi / 2 - low)
+            w = grow + lump * (math.sin(a * 5 + seed + v * 3) * .5 + .5) * v
+            return (cx + (rx + w) * math.sin(a) * math.cos(e), cy + (ry + w) * math.cos(a) * math.cos(e), cz + (rz + w) * math.sin(e))
+        return f
+    for name, g, ef, eb, lump, mat in (("Kerchief", .75, .42, -.30, .45, red),):
+        o = sheet(name, cap(g, ef, eb, lump, 2), 56, 18, mat)
+        solid(o, .25)
+        attach(o, arm, head)
+    back = cy + ry
+    knot = lathe("Hair", [(0, -4.4), (2.6, -3.6), (4.1, -1.4), (4.3, .6), (3.2, 2.8), (0, 3.8)], dark, 24)
+    knot.data.transform(Matrix.Translation((0, back + 1.6, cz - 3.4)) @ Matrix.Diagonal((.86, .8, .86, 1)))
+    attach(knot, arm, head)
+    for s in (-1, 1):       # the kerchief's tied ends
+        tail = sheet("Kerchief", lambda u, v, s=s: (s * (1 + 3.5 * v) + (u - .5) * (1.4 + 2.6 * v), back + .9 + 2.4 * v - 1.5 * v * v, cz + 1.0 - 6.5 * v + .5 * math.sin(v * 6)), 6, 12, red)
+        solid(tail, .2)
+        attach(tail, arm, head)
+    gz, gy = cz + rz * .72, cy - ry * .78
+    for s in (-1, 1):
+        g = lathe("Goggles", [(2.2, -.9), (2.6, -.8), (2.6, .7), (2.3, 1.1), (1.9, 1.1), (1.9, .8)], brass, 28)
+        p = lathe("Goggle glass", [(0, .85), (1.95, .8)], glass, 28)
+        for o in (g, p):
+            o.data.transform(Matrix.Translation((s * 2.9, gy - .9, gz)) @ Matrix.Rotation(math.radians(48), 4, "X") @ Matrix.Rotation(s * .28, 4, "Y"))
+            attach(o, arm, head)
+    ringy = lambda u, v: (cx + (rx + 1.05) * math.sin(u * math.tau) * .985, cy + (ry + 1.05) * math.cos(u * math.tau), cz + rz * (.42 - .28 * math.cos(u * math.tau)) + (v - .5) * 1.5)
+    b2 = sheet("Goggle strap", ringy, 56, 2, strap)
+    solid(b2, .25)
+    attach(b2, arm, head)
+
+
+def ms_linen():
+    return next(m for m in bpy.data.materials if m.name == "wren_linen")
 
 
 def regalia():

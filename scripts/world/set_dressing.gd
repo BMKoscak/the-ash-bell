@@ -271,8 +271,8 @@ static func _dress_street(root: Node3D, rng: RandomNumberGenerator) -> void:
 	place(props, "wooden_crate_02", Vector3(9.3, 0.22, -24.0), 0.4, 1.0, true)
 	# Street edge clutter.
 	place(props, "rusted_wheel_rim_01", Vector3(-6.9, 0.0, -9.5), 0.4, 1.0)
-	place(props, "wooden_bucket_02", Vector3(6.8, 0, 7.2), 0.0, 1.0)
-	place(props, "wooden_crate_01", Vector3(6.6, 0, 9.6), 0.7, 1.0, true)
+	place(props, "wooden_bucket_02", Vector3(6.8, 0, 14.6), 0.0, 1.0)
+	place(props, "wooden_crate_01", Vector3(6.6, 0, 13.6), 0.7, 1.0, true)
 	# Blacksmith yard (27, -22.5).
 	place(props, "wooden_axe", Vector3(22.4, 0.0, -18.6), 0.9, 1.0)
 	place(props, "picke_dirty_01", Vector3(22.6, 0.0, -26.4), -0.4, 1.0)

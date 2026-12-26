@@ -151,6 +151,7 @@ func _load_save() -> void:
 	unlocked_chapter = cfg.get_value("progress", "chapter", 1)
 	completed = cfg.get_value("progress", "completed", false)
 	deaths = cfg.get_value("progress", "deaths", 0)
+	endings = Array(cfg.get_value("progress", "endings", ["dawn"] if completed else []))
 	var cp = cfg.get_value("progress", "checkpoint", {})
 	checkpoint = cp if cp is Dictionary else {}
 
@@ -162,6 +163,7 @@ func save_progress(chapter: int, finished: bool = false) -> void:
 	cfg.set_value("progress", "chapter", unlocked_chapter)
 	cfg.set_value("progress", "completed", completed)
 	cfg.set_value("progress", "deaths", deaths)
+	cfg.set_value("progress", "endings", endings)
 	cfg.set_value("progress", "checkpoint", checkpoint)
 	cfg.set_value("progress", "saved_at", Time.get_datetime_string_from_system())
 	cfg.save(SAVE_PATH)
@@ -212,6 +214,19 @@ func start_chapter(n: int, with_intro: bool = true) -> void:
 
 ## Red Hollow, the morning after: the first chapter's street with nobody left in it.
 var epilogue := false
+var endings: Array = []        # "dawn", "rope": the ones this player has seen
+
+func saw_ending(id: String) -> void:
+	if not endings.has(id):
+		endings.append(id)
+	save_progress(CHAPTERS.size(), true)
+
+
+## Back to the one round left in the gun, to do the other thing with it.
+func replay_ending() -> void:
+	checkpoint = {"chapter": 10, "stage": "last", "pos": Vector3(0.25, 0.05, 10.95), "yaw": 0.0, "health": 100, "ammo": 30, "tonics": 0}
+	start_chapter(10, false)
+
 
 func start_epilogue() -> void:
 	epilogue = true
@@ -229,6 +244,7 @@ func retry_chapter() -> void:
 
 
 func goto_main_menu() -> void:
+	score("", 0.0, 1.0)
 	epilogue = false
 	change_scene(MAIN_MENU, {}, 0.8)
 
@@ -269,8 +285,40 @@ func fade_to(alpha: float, seconds: float) -> void:
 	await tw.finished
 
 
+## The closing theme: begins in one scene and carries on through the next, under the credits.
+var _score: AudioStreamPlayer
+var _score_tw: Tween
+
+func score(id: String, volume_db := -4.0, fade := 1.5) -> void:
+	if _score == null:
+		_score = AudioStreamPlayer.new()
+		_score.bus = "Music"
+		_score.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_score)
+	if _score_tw:
+		_score_tw.kill()
+	if id == "":
+		if _score.playing:
+			_score_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			_score_tw.tween_property(_score, "volume_db", -60.0, fade)
+			_score_tw.tween_callback(_score.stop)
+		return
+	_score.stream = load("res://audio/%s.ogg" % id)
+	_score.volume_db = -40.0 if fade > 0.05 else volume_db
+	_score.play()
+	_score_tw = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_score_tw.tween_property(_score, "volume_db", volume_db, maxf(fade, 0.01))
+
+
+## How long the closing theme still has to run.
+func score_left() -> float:
+	return _score.stream.get_length() - _score.get_playback_position() if _score and _score.playing else 0.0
+
+
 func _fade_audio_buses(target_linear: float, seconds: float) -> void:
 	for bname in ["Music", "Ambience"]:
+		if bname == "Music" and _score and _score.playing:
+			continue            # the last theme plays on through the change of scene
 		var idx := AudioServer.get_bus_index(bname)
 		if idx < 0:
 			continue

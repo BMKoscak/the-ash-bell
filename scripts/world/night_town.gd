@@ -128,7 +128,7 @@ static func _street_lanterns(main: Node, parent: Node3D) -> void:
 			light.shadow_enabled = (q >= 2 and i % 2 == 0) or (q == 1 and i % 3 == 0)
 			light.distance_fade_enabled = true
 			light.distance_fade_begin = 30.0
-			light.distance_fade_shadow = 22.0
+			light.distance_fade_shadow = 16.0
 			light.distance_fade_length = 8.0
 			parent.add_child(light)
 			if main.has_method("_register_lantern_light"):
@@ -202,7 +202,7 @@ static func _fire_barrel(main: Node, parent: Node3D, pos: Vector3) -> void:
 	light.shadow_enabled = q >= 1
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 30.0
-	light.distance_fade_shadow = 22.0
+	light.distance_fade_shadow = 16.0
 	light.distance_fade_length = 8.0
 	root.add_child(light)
 	if main.has_method("_register_lantern_light"):

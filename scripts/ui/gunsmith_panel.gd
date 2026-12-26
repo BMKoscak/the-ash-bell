@@ -1,5 +1,5 @@
 extends Control
-## Wren's bench at the smithy: spend cinder-silver on upgrades to the Colt.
+## Wren's bench in her shop, the Colt laid on the felt: spend cinder-silver on upgrades to the Colt.
 
 signal closed
 
@@ -40,7 +40,7 @@ func _ready() -> void:
 	col.position = Vector2(110, 110)
 	col.add_theme_constant_override("separation", 4)
 	add_child(col)
-	col.add_child(UIKit.caps("Wren's bench  ·  the smithy", 17, UIKit.BRASS, 6))
+	col.add_child(UIKit.caps("Wren's bench  ·  Main Street", 17, UIKit.BRASS, 6))
 	col.add_child(UIKit.title("Gunsmith", 60, UIKit.BONE, 8))
 	col.add_child(UIKit.rule(260, Color(UIKit.BRASS, 0.6), 1))
 	_silver_label = UIKit.label("", 22, UIKit.PARCHMENT, UIKit.BODY_MEDIUM)
@@ -58,7 +58,7 @@ func _ready() -> void:
 	_detail.anchor_right = 1.0
 	_detail.offset_left = -640
 	_detail.offset_right = -110
-	_detail.offset_top = 300
+	_detail.offset_top = 760
 	add_child(_detail)
 
 	var foot := UIKit.hint_bar([["Enter", "Buy"], ["Esc", "Back"]])

@@ -15,7 +15,7 @@ vec3 snow_relief(sampler2D noise, vec2 p) {
 	return vec3((snow_height(noise, p + vec2(e, 0.0)) - h) / e, (snow_height(noise, p + vec2(0.0, e)) - h) / e, h);
 }
 
-float snow_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float snow_hash(vec2 p) { uvec2 q = uvec2(ivec2(floor(p + 0.5)) + 32768); q = q * uvec2(1597334673u, 3812015801u); uint v = (q.x ^ q.y) * 1597334673u; v ^= v >> 15u; return float(v & 0xffffffu) / float(0xffffff); }
 
 // One crystal in a few hundred turns its face to the light as he walks.
 float snow_glitter(vec2 p, vec3 view, float dist) {

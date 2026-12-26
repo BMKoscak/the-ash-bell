@@ -10,7 +10,7 @@ The following assets are from Poly Haven and are released under the [Poly Haven 
 - **Wild Rooibos Bush** — modeling by James Ray Cock, photography by Jenelle van Heerden, [asset page](https://polyhaven.com/a/wild_rooibos_bush). 2K glTF group of five scanned desert shrubs, used in varied roadside and canyon-edge clusters. CC0.
 - **Quarry 01 (Pure Sky)** — Jarod Guest, based on a panorama by Sergej Majboroda, [asset page](https://polyhaven.com/a/quarry_01_puresky). 2K HDR panorama retained as an optional environment asset; the town currently uses the original dusk panorama generated for this project.
 - **Dry Ground 01**, **Red Sand**, and **Dark Wooden Planks** — Poly Haven, [Dry Ground 01](https://polyhaven.com/a/dry_ground_01), [Red Sand](https://polyhaven.com/a/red_sand), and [Dark Wooden Planks](https://polyhaven.com/a/dark_wooden_planks). 2K diffuse, OpenGL normal, roughness, and AO maps used on the desert floor, street, and frontier storefronts. CC0.
-- **Wild West Town** — vinish.dev, [asset page](https://vinish.dev/free-3d-models/wild-west-town), [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The saloon, sheriff's office, general store, hotel, church, stable, blacksmith, bank, barber shop, depot, water tower, and outhouse are arranged across Red Hollow. The included `assets/models/vinish_cc_by/wild-west-town/LICENSE.txt` and `CREDITS.txt` preserve the downloaded license and creator credit.
+- **Wild West Town** — vinish.dev, [asset page](https://vinish.dev/free-3d-models/wild-west-town), [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The saloon, sheriff's office, general store, hotel, church, stable, blacksmith, bank, barber shop, water tower, and outhouse were arranged across Red Hollow; most have since been replaced by buildings made for this project. The included `assets/models/vinish_cc_by/wild-west-town/LICENSE.txt` and `CREDITS.txt` preserve the downloaded license and creator credit.
 
 ## Original project assets
 
@@ -131,6 +131,13 @@ All Sketchfab models below are licensed **CC BY 4.0** (https://creativecommons.o
 - `scripts/world/late_chapter.gd`, `chapter8.gd`, `chapter9.gd`, `chapter10.gd`, `epilogue.gd`, `boss_fury.gd` and the shaders `boss_aura`, `strike_mark`, `molten` and `hot_metal`: written for this game.
 - The seven new music tracks, the new voices and the foundry, salt and bell sounds were generated with ElevenLabs for this game.
 
+## Version 3.0 (Blind Dragon Studios)
+- `assets/models/town/chapel.glb`: the chapel inside and out, its gallery, tower, pews, altar, windows, crypt slab, stair, passage and ossuary, built by `tools/blender/build_chapel.py` from Poly Haven CC0 textures.
+- `assets/models/town/rooms.glb`: the rooms and furniture of the saloon, hotel, general store, gunsmith's and depot, built by `tools/blender/build_rooms.py` from Poly Haven CC0 textures. The depot itself was rebuilt in `tools/blender/build_town.py`.
+- `assets/models/actors/eli*.glb`, `wren.glb` and `barkeep.glb`: dressed and re-modelled by `tools/blender/build_characters.py` on the credited Sketchfab bodies above (CC BY 4.0).
+- `assets/credits/`: ink drawings for the closing credits, made from scenes in the game by `tools/ink_sketch.py`.
+- "What the Harmonica Knew", "One More Day", the new "Last Morning", the trailer's score, the townspeople's voices, and the rope, slab, lever, chapel door, hoof, stone footstep and pen sounds were generated with ElevenLabs for this game.
+
 ## Built in-house (Blender, 2026)
 - `assets/models/cinder/siege_props.glb`: Wren's carbon arc lamp, the oak switch box with its brass knife switch, wagon-bed barricades and spoked wheels, built by `tools/blender/build_siege_props.py` from Poly Haven CC0 textures.
 - `assets/models/cinder/cinder_props.glb`: lift cage and lever, workbench, stone stair, oak beam, candle clusters, town sign, broken bell mould, lectern, open book, fork case, tuning fork, cloth-simulated coat, crypt collar, door and steps, miner's hat and the Choir roll, built by `tools/blender/build_cinder_props.py` from Poly Haven CC0 textures.
@@ -145,4 +152,4 @@ All Sketchfab models below are licensed **CC BY 4.0** (https://creativecommons.o
 - `assets/fonts/Rye-Regular.ttf`: Rye by Nicole Fally, SIL Open Font License 1.1 (`assets/fonts/OFL-Rye.txt`). Used for the storefront signs.
 
 ## Tools
-- The Windows installer is built with Inno Setup by Jordan Russell and Martijn Laan (`tools/installer/ashbell.iss`).
+- The Windows installer is our own (`tools/installer/custom/`). Versions up to 1.10 used Inno Setup by Jordan Russell and Martijn Laan (`tools/installer/ashbell.iss`).

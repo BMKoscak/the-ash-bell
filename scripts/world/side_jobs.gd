@@ -189,7 +189,7 @@ func _refresh_spots() -> void:
 				_spot("letter_%d" % i, "undelivered", _site_point("way_station", LETTERS[i].at), "letter_bundle")
 	if und == 2:
 		var b: Vector3 = (main.get_script() as Script).get_script_constant_map()["GUNSMITH_BENCH"]
-		_spot("deliver", "undelivered", Vector3(b.x, Realism.height_at(b.x, b.z), b.z), "", false)
+		_spot("deliver", "undelivered", Vector3(b.x - 0.9, b.y, b.z), "", false)
 	if Journal.job("strays") == 2:
 		_spot("rancher", "strays", _rancher_pos, "", true)
 	if Journal.job("survey") == 3:

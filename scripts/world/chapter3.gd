@@ -13,7 +13,7 @@ const WREN_LINES := [
 ]
 const UNDERTAKER_POS := Vector3(-12.5, 0.0, -33.0)
 const CRYPT_PROMPT_RANGE := 4.2
-const CRYPT_POS := Vector3(4.2, 0.0, -31.5)
+const CRYPT_POS := Vector3(0.0, 0.35, -42.1)   # the slab before the altar
 const PREP_ITEMS := [
 	{"id": "oil", "site": "way_station", "off": Vector2(6.0, 6.0), "prompt": "Take the lamp oil & telegraph fuses", "label": "Stage Way Station", "msg": "Lamp oil & fuses recovered. Check the mission bell at San Bartolo next."},
 	{"id": "seal", "site": "san_bartolo", "off": Vector2(0.0, 10.0), "prompt": "Take the San Bartolo crypt seal", "label": "San Bartolo Mission", "msg": "Crypt seal recovered. Ride back to Red Hollow and light the signal fires."},
@@ -105,6 +105,7 @@ func collect_prep(it: Dictionary) -> void:
 	prep_done[it.id] = true
 	var n: Node3D = _prep_nodes.get(it.id)
 	if n:
+		main.player.hero.take(n)
 		n.queue_free()
 	_prep_nodes.erase(it.id)
 	if ResourceLoader.exists("res://audio/sfx/silver_pickup.wav"):
@@ -211,7 +212,7 @@ func objective_text() -> String:
 		return "Light the signal fires on Main Street (%d/3)" % lit.count(true)
 	if not main.marshal.dead:
 		return "Boot Hill: find whoever is digging"
-	return "Open the chapel crypt"
+	return "Go down into the crypt" if crypt_open else "Take the seal to the slab before the chapel altar"
 
 
 ## Nearest unlit fire within reach, or -1.

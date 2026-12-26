@@ -203,7 +203,7 @@ class _Marks extends Control:
 			else:
 				draw_string(font, p - Vector2(5, -6), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(ink, 0.6))
 		# Wren's gunsmith bench mark inside Red Hollow.
-		var bench := _to_map(23.0, -22.6)
+		var bench := _to_map(14.7, 11.6)
 		draw_circle(bench, 3.5, Color(0.80, 0.64, 0.38))
 		# Active story waypoint pin.
 		if wp_active:

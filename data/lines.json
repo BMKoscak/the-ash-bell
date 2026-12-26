@@ -358,5 +358,41 @@
  "b10_f9": {
   "who": "Mara",
   "text": "Oh. Listen to that. It's quiet."
+ },
+ "b10_s1": {
+  "who": "Eli",
+  "text": "No. I can't. I only just found you."
+ },
+ "b10_s2": {
+  "who": "Mara",
+  "text": "Oh, Eli. That isn't what I asked you."
+ },
+ "bw_s3": {
+  "who": "The Bellwright",
+  "text": "There. You see? It's only heavy at first."
+ },
+ "b10_s4": {
+  "who": "Eli",
+  "text": "One more day. That's all. I'll let you go tomorrow."
+ },
+ "b10_s5": {
+  "who": "Mara",
+  "text": "Your hair's gone grey, Eli. You said tomorrow."
+ },
+ "b10_s6": {
+  "who": "Eli",
+  "text": "Tomorrow."
+ },
+ "b10_s7": {
+  "who": "Mara",
+  "text": "What was my name, Eli? It's all right. You had it yesterday."
+ },
+ "b10_s8": {
+  "who": "An old man",
+  "text": "Mind the steps, child. They were cut for smaller feet."
+ },
+ "b10_s9": {
+  "who": "An old man",
+  "text": "I only ever wanted one more day."
  }
 }

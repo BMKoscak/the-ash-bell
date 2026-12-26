@@ -141,12 +141,24 @@
   "title": "The Bellwright",
   "file": "res://audio/bellwright_boss.ogg",
   "ost": "24 - The Bellwright.mp3",
-  "note": "Boss: Josiah Harlan, who hung the first bell."
+  "note": "Boss: the man who hung the first bell."
  },
  {
   "title": "Last Morning",
-  "file": "res://audio/last_morning.ogg",
+  "file": "res://audio/end_dawn.ogg",
   "ost": "25 - Last Morning.mp3",
-  "note": "New Year's Day."
+  "note": "New Year's Day, and everything after it."
+ },
+ {
+  "title": "What the Harmonica Knew",
+  "file": "res://audio/end_lonely.ogg",
+  "ost": "26 - What the Harmonica Knew.mp3",
+  "note": "One round left."
+ },
+ {
+  "title": "One More Day",
+  "file": "res://audio/end_rope.ogg",
+  "ost": "27 - One More Day.mp3",
+  "note": "A lullaby for somebody who should be asleep."
  }
 ]

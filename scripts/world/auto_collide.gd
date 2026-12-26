@@ -55,12 +55,23 @@ static func apply(root: Node3D, log_it := false) -> int:
 					var basis := xf.basis.orthonormalized()
 					body.add_child(cs)
 					cs.global_transform = Transform3D(basis, cpos)
+					_tie(cs, mi)
 					added += 1
 					if log_it:
 						print("COLLIDE ", mi.get_path(), " ", sh.size)
 		for child in cur.get_children():
 			stack.push_back(child)
 	return added
+
+## A box lasts as long as the thing it stands for: taken, burnt or hidden, the way is clear again.
+static func _tie(cs: CollisionShape3D, mi: MeshInstance3D) -> void:
+	mi.tree_exiting.connect(func() -> void:
+		if is_instance_valid(cs):
+			cs.queue_free())
+	mi.visibility_changed.connect(func() -> void:
+		if is_instance_valid(cs):
+			cs.set_deferred("disabled", not mi.is_visible_in_tree()))
+
 
 static func _in_body(n: Node, root: Node) -> bool:
 	var p := n.get_parent()

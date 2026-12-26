@@ -35,7 +35,9 @@ static func run(m: Node) -> void:
 	d.shot(7.0, Vector3(-3.4, 2.4, -22.0), Vector3(0.4, 1.8, 6.0), Vector3(-2.6, 2.2, -17.0), Vector3(0.6, 1.9, 12.0), 46.0, 42.0)
 	d.shot(8.0, [rider, Vector3(1.5, 1.5, -5.4)], [rider, Vector3(0, 2.0, 6.0)], [rider, Vector3(1.1, 1.9, -6.6)], [rider, Vector3(0, 2.0, 6.0)], 40.0, 38.0)
 	d.shot(7.0, [rider, Vector3(-6.5, 0.7, 3.0)], [rider, Vector3(0, 1.6, 0.4)], [rider, Vector3(-6.0, 0.8, 0.6)], [rider, Vector3(0, 1.6, 0.0)], 36.0, 34.0)
-	d.shot(15.0, b + Vector3(-1.5, 1.7, -2.4), b + Vector3(0.15, 2.0, 3.0), b + Vector3(-1.35, 1.72, -2.15), b + Vector3(0.2, 1.95, 3.0), 44.0, 40.0)
+	# Over the rooftops after him; then in at the belfry, where nobody is standing.
+	d.shot(6.0, Vector3(-3.6, 11.6, -36.0), Vector3(0.5, 6.4, -14.0), Vector3(-3.3, 11.2, -34.6), Vector3(0.5, 6.0, -12.0), 48.0, 40.0)
+	d.shot(9.0, b + Vector3(0.9, 11.1, -4.6), b + Vector3(0.1, 10.25, 0), b + Vector3(0.55, 10.9, -3.7), b + Vector3(0.12, 10.2, 0), 44.0, 38.0)
 	# He is most of the way to the edge of the street by the time the last shot begins.
 	var go := m.create_tween()
 	go.tween_method(feet, 2.0, 24.0, 22.0)
@@ -43,7 +45,7 @@ static func run(m: Node) -> void:
 		var on := m.create_tween()
 		on.tween_method(feet, 24.0, 32.0, 7.6)
 		on.tween_callback(func() -> void: _halt(rider)))
-	d.beat(28.6, func() -> void:
+	d.beat(29.6, func() -> void:
 		if m.ash_bell_node:
 			m.ash_bell_node.shove(2.3))
 	await m._play_cine("last_morning", d)
@@ -53,6 +55,7 @@ static func run(m: Node) -> void:
 	m.player.gun_root.visible = false
 	await m.get_tree().create_timer(2.2).timeout
 	var roll := CreditsRoll.new()
+	roll.ending = "dawn"
 	m.canvas.add_child(roll)
 	Game.fade_to(0.0, 1.2)
 	await roll.finished
@@ -87,21 +90,10 @@ static func build_rider(under: Node) -> Node3D:
 				ap.play(a)
 				ap.speed_scale = 0.8
 				break
-	var file := "res://assets/models/actors/farmer.glb"
+	var file := "res://assets/models/actors/eli.glb"
 	var man := ActorRig.load_character(file, 1.80)
 	man.name = "Body"
 	root.add_child(man)
-	# The farmer's build, but Eli's black coat and hat, and none of the farmer's whiskers.
-	for mi: MeshInstance3D in man.find_children("*", "MeshInstance3D", true, false):
-		if mi.name.begins_with("Beard") or mi.name.begins_with("Moustache"):
-			mi.visible = false
-			continue
-		for i in mi.mesh.get_surface_count():
-			var was := mi.get_active_material(i) as BaseMaterial3D
-			if was and not "Scene" in was.resource_name:
-				var own := was.duplicate() as BaseMaterial3D
-				own.albedo_color = own.albedo_color.darkened(0.72)
-				mi.set_surface_override_material(i, own)
 	ActorRig.retarget_cached("res://assets/anim/ual1.glb", "Idle", man, file, "ual_idle")
 	var ap := ActorRig.player_of(man)
 	if ap and ap.has_animation("ual_idle"):

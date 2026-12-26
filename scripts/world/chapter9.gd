@@ -75,7 +75,7 @@ func _build() -> void:
 	p.set_snow(true)
 	p.reset_view()
 	p.global_position = START
-	mara = main._spawn_street_mara(Vector3(-1.3, 0, 33.6), Vector3(0.0, 0, 20.0), "Idle")
+	mara = main._spawn_street_mara(Vector3(-2.6, 0, 34.4), Vector3(0.0, 0, 20.0), "Idle")
 	mara.name = "Mara (Saltwell)"
 	_people.call_deferred()
 

@@ -52,5 +52,8 @@ func _leave() -> void:
 	if _video:
 		_video.stop()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# Skipped early: let the loader finish by itself, since waiting inside load_threaded_get can lock up.
+	while ResourceLoader.load_threaded_get_status(NEXT) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
 	var packed = ResourceLoader.load_threaded_get(NEXT) if ResourceLoader.load_threaded_get_status(NEXT) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE else load(NEXT)
 	get_tree().change_scene_to_packed(packed)

@@ -19,7 +19,7 @@ const KEEP_REACH := 2.4
 
 ## id: [what it is, where the note says it is, the line it carries]
 const KEEPSAKES := {
-	"wren": ["Wren's gun-steel star", "the workbench by the smithy", "Wren: This one's mine. Cut it from the first barrel I ever ruined. Pa hung it anyway. Said crooked things shine too."],
+	"wren": ["Wren's gun-steel star", "the workbench in Wren's shop", "Wren: This one's mine. Cut it from the first barrel I ever ruined. Pa hung it anyway. Said crooked things shine too."],
 	"sheriff": ["the Sheriff's cell key", "the desk in the jail", "The Sheriff: Christmas Eve, I open the cells. Every year. Man ought to walk home one night a year. If I ain't here to do it... somebody turn the key."],
 	"piano": ["the piano man's ivory key", "the saloon, on the piano", "The piano man: I only ever knew the one carol. Played it bad, thirty-one winters. They sang so loud you never could tell."],
 	"child": ["a slice of dried orange", "the gate of Boot Hill", "A child: Dear Papa. Mama says the mine is keeping you late. I saved you half my orange. It's getting old now. Come home soon."],
@@ -183,7 +183,7 @@ func _solid(size: Vector3, at: Vector3, yaw := 0.0) -> StaticBody3D:
 ## No snow falls indoors or under the awnings: one box a building, porch included.
 func _roof_stops() -> void:
 	for b in [[Vector3(-14.25, 2.0, 0), Vector3(12.3, 3.2, 14.3)], [Vector3(-14.25, 2.0, -18.5), Vector3(12.3, 3.2, 11.3)],
-			[Vector3(13.75, 2.0, 0), Vector3(11.3, 3.2, 9.3)], [Vector3(14.75, 2.0, -18.5), Vector3(13.3, 3.2, 14.3)],
+			[Vector3(13.55, 2.0, 11.6), Vector3(10.9, 3.2, 8.7)], [Vector3(-27.9, 2.0, 13.5), Vector3(12.0, 3.4, 17.0)], [Vector3(13.75, 2.0, 0), Vector3(11.3, 3.2, 9.3)], [Vector3(14.75, 2.0, -18.5), Vector3(13.3, 3.2, 14.3)],
 			[Vector3(0, 2.4, -38.0), Vector3(7.6, 4.8, 12.0)]]:
 		var c := GPUParticlesCollisionBox3D.new()
 		c.position = b[0]
@@ -272,11 +272,11 @@ func _build_tree() -> void:
 
 ## Fir rope between the posts, wreaths by the doors, ice on the eaves, drifts at the walls.
 func _dress_porches() -> void:
-	for b in [["saloon", -1, 0.0, 14.0, true], ["general_store", -1, -18.5, 11.0, false], ["sheriff", 1, 0.0, 9.0, false], ["hotel", 1, -18.5, 14.0, true]]:
+	for b in [["saloon", -1, 0.0, 14.0, true], ["general_store", -1, -18.5, 11.0, false], ["sheriff", 1, 0.0, 9.0, false], ["hotel", 1, -18.5, 14.0, true], ["gunsmith", 1, 11.6, 8.4, false]]:
 		var side: float = b[1]
 		var w: float = b[3]
 		var yaw := PI * 0.5 if side < 0.0 else -PI * 0.5
-		var n := maxi(2, roundi(w / 3.2))
+		var n := roundi(w / 3.2) | 1
 		var step := (w - 0.2) / n
 		var x := side * (8.1 + 0.10)
 		for k in n:
@@ -289,12 +289,13 @@ func _dress_porches() -> void:
 			_prop("icicles", Vector3(side * (8.09 if b[4] else 7.88), 3.74 if b[4] else 3.60, z), yaw + (PI if k % 2 else 0.0), Vector3(w / m * 0.5, randf_range(0.7, 1.1), 1.0))
 		# Wreath on the wall beside the way in.
 		var wall_x := side * (8.1 + 2.3 - 0.05)
-		for dz in [-1.75, 1.75]:
+		for dz in ([-3.35, -1.0] if b[0] == "gunsmith" else [-1.75, 1.75]):
 			_prop("wreath", Vector3(wall_x, 2.15, b[2] + dz + (-0.72 if b[0] == "sheriff" else 0.0)), yaw, Vector3.ONE * 0.9)
-	_prop("wreath", Vector3(0.0, 3.3, -32.45), 0.0, Vector3.ONE * 1.7)
+	for x in [-1.36, 1.36]:
+		_prop("wreath", Vector3(x, 2.3, -32.3), 0.0, Vector3.ONE)
 	for d in [["drift_a", Vector3(-19.0, 0, 7.15), 0.0], ["drift_a", Vector3(-13.6, 0, -7.1), 0.0], ["drift_b", Vector3(-17.2, 0, -7.1), 0.0],
 			["drift_a", Vector3(-13.0, 0, -24.1), 0.0], ["drift_a", Vector3(14.4, 0, -11.4), PI], ["drift_b", Vector3(13.6, 0, 4.6), PI],
-			["drift_a", Vector3(3.9, 0, -36.0), PI * 0.5], ["drift_b", Vector3(-3.9, 0, -35.2), -PI * 0.5], ["drift_b", Vector3(3.9, 0, -39.4), PI * 0.5]]:
+			["drift_a", Vector3(4.6, 0, -37.0), PI * 0.5], ["drift_b", Vector3(-4.6, 0, -38.2), -PI * 0.5], ["drift_b", Vector3(4.6, 0, -44.4), PI * 0.5]]:
 		_prop(d[0], d[1], d[2] + PI, Vector3(1, randf_range(0.8, 1.15), 1))
 
 
@@ -312,7 +313,7 @@ func _build_yard() -> void:
 
 func _place_keepsakes(glint: Texture2D) -> void:
 	var at := {
-		"wren": main.GUNSMITH_BENCH + Vector3(-0.30, 0.86, -0.25),
+		"wren": main.GUNSMITH_BENCH + Vector3(-0.12, 0.93, -0.62),
 		"child": Vector3(-12.1, 0.02, -30.3),
 		"sandoval": Vector3(-2.3, 0.02, -28.6),
 		"mara": Vector3(9.75, 0.24, -21.2),
@@ -326,8 +327,6 @@ func _place_keepsakes(glint: Texture2D) -> void:
 		if Journal.has("winter_hung_" + id) or Journal.has("winter_keep_" + id) or not at.has(id):
 			continue
 		var pos: Vector3 = at[id]
-		if id in ["wren"]:
-			pos.y += Realism.height_at(pos.x, pos.z)
 		var n := Node3D.new()
 		n.position = pos
 		add_child(n)
@@ -485,6 +484,7 @@ func _take(id: String) -> void:
 	var k: Dictionary = _keeps[id]
 	Journal.collect("winter_keep_" + id)
 	wants_waypoint = true
+	player.hero.take(k.node)
 	(k.node as Node3D).queue_free()
 	_keeps.erase(id)
 	main.play_sfx_at(load("res://audio/sfx/ornament_%d.ogg" % (found() % 2)), k.pos, 0.0, 1.0, 8.0)

@@ -27,8 +27,7 @@ var _grain_overlay: ColorRect
 var _music_tw: Tween
 var _logo: VBoxContainer
 var _t := 0.0
-var _credits_scroll: Control
-var _credits_y := 0.0
+var _roll: CreditsRoll
 
 
 func _ready() -> void:
@@ -280,6 +279,8 @@ func _build_chapters() -> void:
 	col.add_child(UIKit.caps("Story", 17, UIKit.BRASS, 8))
 	col.add_child(UIKit.title("Chapters", 48, UIKit.BONE, 6))
 	col.add_child(UIKit.rule(280, Color(UIKit.BRASS, 0.5), 1))
+	if Game.completed:
+		col.add_child(_endings_row())
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 12
 	col.add_child(gap)
@@ -304,6 +305,22 @@ func _build_chapters() -> void:
 	foot.offset_top = -62
 	foot.offset_bottom = -32
 	_chapters.add_child(foot)
+
+
+## For anyone who has reached the end: straight back to the last round, and which way it went before.
+func _endings_row() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 26)
+	var again := UIKit.action_button("The last round")
+	again.pressed.connect(func():
+		UISound.play("start", -2.0)
+		_music_out()
+		Game.replay_ending())
+	row.add_child(again)
+	for e in [["dawn", "Last Morning"], ["rope", "One More Day"]]:
+		var seen: bool = Game.endings.has(e[0])
+		row.add_child(UIKit.label(e[1] if seen else "An ending you have not seen", 22, UIKit.PARCHMENT if seen else UIKit.MUTED, UIKit.SERIF_ITALIC))
+	return row
 
 
 func _chapter_card(ch: Dictionary) -> Button:
@@ -385,25 +402,28 @@ func _build_credits() -> void:
 	_credits.visible = false
 	_credits.clip_contents = true
 	add_child(_credits)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
-	UIKit.full_rect(dim)
-	_credits.add_child(dim)
-	_credits_scroll = VBoxContainer.new()
-	_credits_scroll.add_theme_constant_override("separation", 10)
-	_credits_scroll.anchor_left = 0.5
-	_credits_scroll.anchor_right = 0.5
-	_credits_scroll.offset_left = -400
-	_credits_scroll.offset_right = 400
-	_credits.add_child(_credits_scroll)
-	CreditsRoll.fill(_credits_scroll, CreditsRoll.LINES)
+
+
+## The drawn credits, started afresh every time the page is opened.
+func _roll_credits() -> void:
+	_roll = CreditsRoll.new()
+	_credits.add_child(_roll)
+	_roll.finished.connect(func(): _show_main())
 	var foot := UIKit.hint_bar([["Esc", "Back"]])
 	foot.anchor_top = 1.0
 	foot.anchor_bottom = 1.0
 	foot.offset_left = 110
-	foot.offset_top = -70
-	foot.offset_bottom = -40
-	_credits.add_child(foot)
+	foot.offset_top = -56
+	foot.offset_bottom = -26
+	_roll.add_child(foot)
+	_fade_music(true)
+
+
+func _fade_music(down: bool) -> void:
+	if _music_tw and _music_tw.is_running():
+		_music_tw.kill()
+	_music_tw = create_tween()
+	_music_tw.tween_property(_music, "volume_db", -60.0 if down else -8.0, 0.8)
 
 
 # ------------------------------------------------------------ navigation
@@ -412,6 +432,10 @@ func _show_main(animated: bool = true) -> void:
 	_main.visible = true
 	for page in [_chapters, _credits]:
 		page.visible = false
+	if _roll:
+		_roll.queue_free()
+		_roll = null
+		_fade_music(false)
 	if _settings:
 		_settings.queue_free()
 		_settings = null
@@ -453,7 +477,7 @@ func _open(page: Control) -> void:
 	page.modulate.a = 0.0
 	create_tween().tween_property(page, "modulate:a", 1.0, 0.35)
 	if page == _credits:
-		_credits_y = size.y
+		_roll_credits()
 	UISound.hush(200)
 	if page == _chapters and _chapter_grid:
 		_focus_first(_chapter_grid)
@@ -623,8 +647,4 @@ func _process(delta: float) -> void:
 		if press:
 			press.modulate.a = 0.45 + 0.55 * (0.5 + 0.5 * sin(_t * 2.4))
 		_logo.modulate.a = minf(1.0, _logo.modulate.a + delta * 0.6)
-	if _credits.visible:
-		_credits_y -= delta * 42.0
-		_credits_scroll.position.y = _credits_y
-		if _credits_y < -_credits_scroll.size.y:
-			_credits_y = size.y
+

@@ -1,26 +1,27 @@
 class_name AshBell
 extends Node3D
-## The Ash Bell: a scanned bronze bell hung from an oak beam, rigged in three parts
-## (see tools/bake_bell.gd). The bell is a damped pendulum on its chains; the clapper is a
-## second, shorter pendulum hanging inside it. Swing the bell and the clapper lags behind,
-## catches up and strikes the inside of the rim: every toll is a real strike, so sound,
-## light and camera shake follow the motion instead of a timer.
+## The Ash Bell, cast in Blender (tools/blender/build_chapel.py): bronze with a line of raised
+## lettering, an iron clapper on a leather strap, and in the chapel tower an oak headstock with its
+## rope wheel. The bell is a damped pendulum; the clapper is a second one hung inside it. Swing the
+## bell and the clapper lags, catches up and strikes the lip: every toll is a real strike, at the
+## angle where the iron ball meets the bronze, so sound, light and shake follow the motion.
 
 signal struck(strength: float)
 
-const RIG := preload("res://assets/models/sk/bell/ash_bell_rig.tscn")
-const BELL_TRIPO := preload("res://assets/models/tripo/ash_bell_tripo.glb")
 const GRAVITY := 9.8
-const BELL_LENGTH := 0.62      # metres, pivot to the bell's centre of mass
-const CLAPPER_LENGTH := 0.78   # pivot to the clapper ball (the rope adds weight below)
-const RIM_LIMIT := 0.30        # radians the clapper can lean before it meets the bronze
+const BELL_LENGTH := 0.75      # metres, axle to the centre of swing
+const CLAPPER_PIVOT := 0.33    # under the axle
+const CLAPPER_LENGTH := 0.86   # its pivot to the ball
+const RIM_LIMIT := 0.478       # radians the clapper leans before the ball meets the bronze
 const BELL_DAMP := 0.18
-const CLAPPER_DAMP := 0.9
-const RESTITUTION := 0.35
+const CLAPPER_DAMP := 0.12
+const RESTITUTION := 0.3
 
+## Hung in the chapel tower (headstock and wheel) or from the plain oak beam of the street frame.
+var tower := false
 var swing: Node3D
 var clapper: Node3D
-var theta := 0.0      # bell angle about the beam
+var theta := 0.0      # bell angle about the axle
 var omega := 0.0
 var psi := 0.0        # clapper angle in the world
 var psi_v := 0.0
@@ -31,21 +32,20 @@ var _time := 0.0
 
 
 func _ready() -> void:
-	var rig := RIG.instantiate() as Node3D
-	add_child(rig)
-	swing = rig.get_node("Swing")
-	clapper = rig.get_node("Swing/ClapperPivot")
-	# The scan's beam is open at the back: a solid oak beam replaces it.
-	(rig.get_node("Beam") as Node3D).visible = false
-	(rig.get_node("Swing/Body") as Node3D).visible = false
-	(rig.get_node("Swing/ClapperPivot/Clapper") as Node3D).visible = false
-	var hero_bell := BELL_TRIPO.instantiate() as Node3D
-	hero_bell.name = "AshBellTripo"
-	# Match Swing/Body height (1.2336 m) and align top yoke at y = 0.0178.
-	hero_bell.scale = Vector3.ONE * 1.2333
-	hero_bell.position = Vector3(0.0, -1.2158, 0.0)
-	swing.add_child(hero_bell)
-	PropKit.place(self, "oak_beam", Vector3(0, 0.12, 0), 0.0, PropKit.CINDER)
+	set_meta("no_auto_collide", true)
+	swing = Node3D.new()
+	swing.name = "Swing"
+	add_child(swing)
+	PropKit.place(swing, "chapel_bell", Vector3.ZERO, 0.0, Chapel.KIT)
+	clapper = Node3D.new()
+	clapper.name = "ClapperPivot"
+	clapper.position.y = -CLAPPER_PIVOT
+	swing.add_child(clapper)
+	PropKit.place(clapper, "chapel_clapper", Vector3.ZERO, 0.0, Chapel.KIT)
+	if tower:
+		PropKit.place(swing, "chapel_headstock", Vector3.ZERO, 0.0, Chapel.KIT)
+	else:
+		PropKit.place(self, "oak_beam", Vector3(0, 0.12, 0), 0.0, PropKit.CINDER)
 
 
 ## Pulls the rope for `seconds`, working the swing up to `amplitude` radians and holding it there.
@@ -76,14 +76,13 @@ func _physics_process(delta: float) -> void:
 	var alpha := -GRAVITY / BELL_LENGTH * sin(theta) - BELL_DAMP * omega + push
 	omega += alpha * delta
 	theta += omega * delta
-	# Clapper: a pendulum hanging from a pivot that rides with the bell. The pivot's
-	# acceleration pulls on it (that is what makes it lag), plus gravity and air damping.
-	var pivot_acc := alpha * 0.2
-	var beta := -GRAVITY / CLAPPER_LENGTH * sin(psi) - pivot_acc * cos(psi) / CLAPPER_LENGTH - CLAPPER_DAMP * (psi_v - omega) * 0.3
+	# Clapper: a pendulum hung from a point that rides with the bell, so the pivot's own
+	# acceleration drags on it. That is what makes it lag.
+	var rel := psi - theta
+	var beta := (-GRAVITY * sin(psi) - CLAPPER_PIVOT * (alpha * cos(rel) + omega * omega * sin(rel))) / CLAPPER_LENGTH - CLAPPER_DAMP * (psi_v - omega)
 	psi_v += beta * delta
 	psi += psi_v * delta
-	# Contact with the inside of the rim.
-	var rel := psi - theta
+	rel = psi - theta
 	if absf(rel) > RIM_LIMIT:
 		var side := signf(rel)
 		psi = theta + side * RIM_LIMIT

@@ -417,10 +417,16 @@ static func _mine() -> void:
 	for k in 2:
 		var q: Vector2 = at.call(-9.5, -7.5 if k == 0 else 7.8)
 		scan(s, "namaqualand_boulder_04" if k == 0 else "namaqualand_boulder_05", q.x, q.y, yaw + k * 1.7, 1.7, 0.25)
-		q = at.call(-12.5, -5.8 if k == 0 else 6.0)
-		var cl := scan(s, SetDressing.CLIFFS[k], q.x, q.y, yaw + PI + (0.5 if k == 0 else -0.5), 2.2, 0.2)
-		if cl:
-			cl.position.y -= 4.4
+	# The hill itself: solid rock all round the mouth (tools/blender/build_chapel.py, "mine_hill").
+	var hill := PropKit.place(s, "mine_hill", portal.position + Vector3(0, -0.1, 0), yaw, Chapel.KIT)
+	hill.set_meta("no_auto_collide", true)
+	for mi: MeshInstance3D in hill.find_children("*", "MeshInstance3D", true, false):
+		var solid := StaticBody3D.new()
+		solid.name = "Mine hill rock"
+		var cs := CollisionShape3D.new()
+		cs.shape = mi.mesh.create_trimesh_shape()
+		solid.add_child(cs)
+		mi.add_child(solid)
 	p = at.call(-2.0, 13.0)
 	kit(s, "headframe", p.x, p.y, yaw + 0.2).name = "Headframe"
 	p = at.call(6.0, 20.0)

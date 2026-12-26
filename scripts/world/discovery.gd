@@ -250,13 +250,16 @@ func interact() -> bool:
 			main.call("play_sfx_at", load("res://audio/sfx/silver_pickup.wav"), it.pos, -6.0, randf_range(0.95, 1.05), 8.0)
 			if hud:
 				hud.show_message("Cinder-silver  ·  %d carried" % Journal.silver, 2.5)
+			player.hero.take(node)
 			node.queue_free()
 		"page":
 			_read(it.data.title, it.data.text, "Survey page  %d / 12" % Journal.tally("pages").x)
+			player.hero.take(node)
 			node.queue_free()
 		"fragment":
 			Journal.add_silver(2)
 			_read(it.data.title, it.data.text, "Bell fragment  %d / 6" % Journal.tally("fragments").x)
+			player.hero.take(node)
 			node.queue_free()
 		"grave":
 			# Graves stay put; only the reading is collected.

@@ -360,6 +360,18 @@ def inner_wall(B, W, w, h, openings, mat, rnd, rail=1.0):
                 W.box(B, a, b, v0, v1, n - t, n, M_TRIM_DARK)
 
 
+def upstairs_wall(B, W, w, openings, mat, rnd):
+    up = Wall(W.O + W.V * STOREY, W.U)
+    inner_wall(B, up, w, STOREY + 0.13, [(a, b, c - STOREY, d - STOREY) for a, b, c, d in openings if c > STOREY], mat, rnd, 0.9)
+
+
+def around(iw, idp, hole):
+    """The floor in rectangles, leaving the stairwell out."""
+    x0, x1, y0, y1 = hole
+    r = [(-iw / 2, x0, -idp / 2, idp / 2), (x0, x1, -idp / 2, y0), (x0, x1, y1, idp / 2), (x1, iw / 2, -idp / 2, idp / 2)]
+    return [q for q in r if q[1] - q[0] > 0.02 and q[3] - q[2] > 0.02]
+
+
 def doorway(B, W, u, w, h, trim, leaf, kind, v0=0.0):
     """An open way in: jambs through the wall and the leaves folded back inside. Batwings are
     separate swinging nodes, so this leaves their place empty."""
@@ -488,6 +500,8 @@ def building(spec):
 
     # ---- front openings
     room = spec.get("room")
+    upper = room and spec.get("upper")          # the rooms go up a floor: clear glass there too
+    hole = spec.get("hole")                      # stairwell: x0, x1, y0, y1
     RB = Builder(name + "_room")     # indoors is its own mesh: the weather only gets at the outside
     fo = []
     lit_p = spec.get("lit", 0.5)
@@ -499,7 +513,7 @@ def building(spec):
         xs = spec.get("front_windows", [[0.18, 0.82]] * storeys)[s]
         for uf in xs:
             fo.append(window(B, front, Wd * uf, v, spec.get("win_w", 1.0), 1.55, trim, rnd.random() < lit_p,
-                             M_TRIM_DARK if spec.get("shutters") else None, spec.get("panes", (2, 2)), rnd, bool(room) and s == 0))
+                             M_TRIM_DARK if spec.get("shutters") else None, spec.get("panes", (2, 2)), rnd, bool(room) and (s == 0 or bool(upper))))
     if spec.get("big_door"):
         fo.append(door(B, front, Wd / 2, spec["big_door"][0], spec["big_door"][1], trim, leaf, "panel"))
 
@@ -511,8 +525,8 @@ def building(spec):
         fbreaks = (Wd / 2,)
     siding(B, front, Wd, ftop, fo, paint, rnd, fbreaks)
     btop = lambda u: wall_h + pitch * (Wd / 2 - abs(u - Wd / 2))
-    bo = [door(B, back, Wd * 0.3, 0.95, 2.2, trim, leaf, "shut" if room else "panel")]
-    if room:
+    bo = [door(B, back, Wd * 0.3, 0.95, 2.2, trim, leaf, "shut" if room else "panel")] if spec.get("back_door", True) else []
+    if room and bo:
         u0, u1, v0, v1 = bo[0]
         inner_casing(RB, back, u0, u1, v0, v1, False)
         back.box(RB, u0, u1, v0, v1, -WALL - 0.01, -WALL + 0.03, leaf, grain=2)
@@ -520,12 +534,18 @@ def building(spec):
             back.box(RB, u0 + 0.12, u1 - 0.12, a, b, -WALL - 0.025, -WALL, leaf, grain=2)
         back.box(RB, u0 + 0.06, u0 + 0.1, v0 + 1.0, v0 + 1.05, -WALL - 0.07, -WALL, M_BRASS)
     for s in range(storeys):
-        bo.append(window(B, back, Wd * 0.7, s * STOREY + 0.95, 0.9, 1.4, trim, rnd.random() < lit_p * 0.6, None, (2, 2), rnd, bool(room) and s == 0))
+        bo.append(window(B, back, Wd * 0.7, s * STOREY + 0.95, 0.9, 1.4, trim, rnd.random() < lit_p * 0.6, None, (2, 2), rnd, bool(room) and (s == 0 or bool(upper))))
     siding(B, back, Wd, btop, bo, paint, rnd, (Wd / 2,))
     for side in (left, right):
         so = []
         n_side = max(1, int(D / 3.6))
-        for s in range(storeys):
+        which = "left" if side is left else "right"
+        for (kind, uf, dw) in spec.get("side_doors", {}).get(which, []):
+            so.append(doorway(B, side, D * uf, dw, 2.35, trim, leaf, kind))
+        if "side_windows" in spec:
+            for (s, uf, ww) in spec["side_windows"].get(which, []):
+                so.append(window(B, side, D * uf, s * STOREY + 1.0, ww, 1.45, trim, False, None, (2, 2), rnd, True))
+        for s in range(0 if "side_windows" in spec else storeys):
             for k in range(n_side):
                 uf = (k + 0.5) / n_side
                 if rnd.random() < 0.8:
@@ -533,9 +553,13 @@ def building(spec):
         siding(B, side, D, lambda u: wall_h, so, paint, rnd)
         if room:
             inner_wall(RB, side, D, CEIL, so, M_WALLS[room], rnd)
+            if upper: upstairs_wall(RB, side, D, so, M_WALLS[room + "_up"], rnd)
     if room:
         inner_wall(RB, front, Wd, CEIL, fo, M_WALLS[room], rnd)
         inner_wall(RB, back, Wd, CEIL, bo, M_WALLS[room], rnd)
+        if upper:
+            upstairs_wall(RB, front, Wd, fo, M_WALLS[room + "_up"], rnd)
+            upstairs_wall(RB, back, Wd, bo, M_WALLS[room + "_up"], rnd)
         # Floorboards, a beamed ceiling and its boards.
         iw, idp = Wd - WALL * 2, D - WALL * 2
         nb = int(iw / 0.19)
@@ -543,10 +567,25 @@ def building(spec):
             x = -iw / 2 + iw * (k + 0.5) / nb
             RB.box((x, 0, base + 0.005), (iw / nb - 0.006, idp, 0.03), M_FLOOR, uv_off=(rnd.random() * 3, rnd.random()))
         zc = base + CEIL
-        RB.quad([(-iw / 2, idp / 2, zc), (iw / 2, idp / 2, zc), (iw / 2, -idp / 2, zc), (-iw / 2, -idp / 2, zc)],
-               [(0, 0), (iw / 2, 0), (iw / 2, idp / 2), (0, idp / 2)], M_BOARDS)
+        for (x0, x1, y0, y1) in (around(iw, idp, hole) if hole else [(-iw / 2, iw / 2, -idp / 2, idp / 2)]):
+            RB.quad([(x0, y1, zc), (x1, y1, zc), (x1, y0, zc), (x0, y0, zc)],
+                    [((x0 + iw / 2) / 2, 0), ((x1 + iw / 2) / 2, 0), ((x1 + iw / 2) / 2, (y1 - y0) / 2), ((x0 + iw / 2) / 2, (y1 - y0) / 2)], M_BOARDS)
+        if upper:
+            zf = base + STOREY
+            for (x0, x1, y0, y1) in around(iw, idp, hole):
+                n = max(1, int((y1 - y0) / 0.19))
+                for k in range(n):
+                    RB.box(((x0 + x1) / 2, y0 + (y1 - y0) * (k + 0.5) / n, zf + 0.005), (x1 - x0, (y1 - y0) / n - 0.006, 0.03), M_FLOOR, uv_off=(rnd.random() * 3, rnd.random()))
+            hx0, hx1, hy0, hy1 = hole
+            for c, sz in ((((hx0 + hx1) / 2, hy0 + 0.02, zf - 0.09), (hx1 - hx0, 0.04, 0.22)), (((hx0 + hx1) / 2, hy1 - 0.02, zf - 0.09), (hx1 - hx0, 0.04, 0.22)), ((hx0 + 0.02, (hy0 + hy1) / 2, zf - 0.09), (0.04, hy1 - hy0, 0.22))):
+                RB.box(c, sz, M_TRIM_DARK)
+            zt = base + wall_h - 0.12
+            RB.quad([(-iw / 2, idp / 2, zt), (iw / 2, idp / 2, zt), (iw / 2, -idp / 2, zt), (-iw / 2, -idp / 2, zt)], [(0, 0), (iw / 2, 0), (iw / 2, idp / 2), (0, idp / 2)], M_BOARDS)
         for k in range(int(idp / 1.5)):
             y = -idp / 2 + 0.75 + k * 1.5
+            if hole and hole[2] < y < hole[3]:
+                RB.box(((-iw / 2 + hole[0]) / 2, y, zc - 0.09), (hole[0] + iw / 2, 0.14, 0.18), M_TRIM_DARK, uv_off=(rnd.random() * 3, 0))
+                continue
             RB.box((0, y, zc - 0.09), (iw, 0.14, 0.18), M_TRIM_DARK, uv_off=(rnd.random() * 3, 0))
     # Corner boards and frieze.
     for (x, y) in ((-Wd / 2, -D / 2), (Wd / 2, -D / 2), (-Wd / 2, D / 2), (Wd / 2, D / 2)):
@@ -625,7 +664,7 @@ def building(spec):
             B.box((x, -D / 2 - P / 2, deck_z / 2 - 0.03), (0.12, P, deck_z - 0.06), M_TRIM_DARK)
         B.box((0, -D / 2 - P + 0.04, deck_z / 2 - 0.02), (Wd + 0.3, 0.06, deck_z), M_TRIM_DARK)
         ph = STOREY + base - 0.1
-        n_posts = max(2, int(round(Wd / 3.2))) + 1
+        n_posts = (int(round(Wd / 3.2)) | 1) + 1      # an even count, so none stands before the door
         py = -D / 2 - P + 0.12
         for k in range(n_posts):
             x = -Wd / 2 + 0.1 + (Wd - 0.2) * k / (n_posts - 1)

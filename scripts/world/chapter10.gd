@@ -330,6 +330,7 @@ func _hang_the_bell() -> void:
 	_bell_light = lamp(Vector3(0, 5.4, 0), Color(1.0, 0.74, 0.40), 1.4, 13.0, true)
 	_rope = _put("bell_rope", Vector3(-2.5, 9.15, 2.6))
 	_rope.set_meta("no_auto_collide", true)
+	_rope.scale = Vector3(0.68, 1.0, 0.68)
 	lamp(Vector3(0, 3.2, 9.0), Color(1.0, 0.80, 0.56), 0.9, 11.0)
 
 
@@ -662,6 +663,7 @@ func _last() -> void:
 	main.hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Game.fade_to(0.0, 2.4)
+	Game.score("end_lonely", -9.0, 4.0)
 	var t := _whisper(["b10_f1", "b10_f2", "b10_f3", "b10_f4"], 2.6, 1.5)
 	if not await wait(t + 0.3):
 		return
@@ -679,6 +681,7 @@ func _last() -> void:
 		return
 	_waited = 0.0
 	_armed = true
+	_offer_both()
 
 
 ## Speaks without putting anything on the screen but the words themselves.
@@ -718,6 +721,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		p.hero.look_delta += e.relative
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		pull()
+	elif e.is_action_pressed("interact"):
+		stay()
 	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		p.pause_requested.emit()
@@ -730,6 +735,8 @@ func pull() -> void:
 	_fired = true
 	_armed = false
 	Game.checkpoint = {}
+	Game.score("", 0.0, 1.8)      # nothing at all under the shot
+	_drop_hint()
 	var p: Node3D = main.player
 	if _voice:
 		_voice.stop()
@@ -786,14 +793,220 @@ func _break() -> void:
 		return
 	_was_alone = true
 	fold(mara)
+	Game.score("end_dawn", -3.0, 0.0)
 	if not await wait(8.5):
 		return
 	main._end_play()
 	main.game_won = true
-	Game.save_progress(10, true)
+	Game.saw_ending("dawn")
 	await Game.fade_to(1.0, 3.5)
 	Game.busy = false
 	Game.start_epilogue()
+
+
+# ------------------------------------------------------------------ the other way
+
+var _hint: HBoxContainer
+
+## Two quiet lines, low on the screen, once she has been waiting a while. Nothing says which is right.
+func _offer_both() -> void:
+	if not await wait(9.0) or not _armed:
+		return
+	_hint = HBoxContainer.new()
+	_hint.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hint.add_theme_constant_override("separation", 90)
+	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_hint.offset_top = -92.0
+	_hint.offset_bottom = -60.0
+	for w in [["LMB", "The Bell"], ["E", "Her hand"]]:
+		var pair := HBoxContainer.new()
+		pair.add_theme_constant_override("separation", 14)
+		pair.add_child(UIKit.key_cap(w[0]))
+		pair.add_child(UIKit.shadowed(UIKit.label(w[1], 28, UIKit.BONE, UIKit.SERIF_ITALIC), 1.0))
+		_hint.add_child(pair)
+	_hint.modulate.a = 0.0
+	main.canvas.add_child(_hint)
+	_hint.create_tween().tween_property(_hint, "modulate:a", 0.85, 3.0)
+
+
+func _drop_hint() -> void:
+	if is_instance_valid(_hint):
+		var h := _hint
+		var tw := h.create_tween()
+		tw.tween_property(h, "modulate:a", 0.0, 0.5)
+		tw.tween_callback(h.queue_free)
+	_hint = null
+
+
+## He lets the gun hang and takes her hand instead.
+func stay() -> void:
+	if not _armed or _fired:
+		return
+	_fired = true
+	_armed = false
+	Game.checkpoint = {}
+	Game.score("", 0.0, 3.0)
+	_drop_hint()
+	var p: Node3D = main.player
+	if _voice:
+		_voice.stop()
+	var to: Vector3 = mara.global_position + Vector3(0, 1.32, 0) - p.camera.global_position
+	var yaw: float = p.rotation.y + wrapf(atan2(-to.x, -to.z) - p.rotation.y, -PI, PI)
+	var pitch := atan2(to.y, Vector2(to.x, to.z).length())
+	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(p, "rotation:y", yaw, 1.6)
+	tw.tween_property(p, "look_pitch", pitch, 1.6)
+	tw.tween_property(p.camera, "rotation:x", pitch, 1.6)
+	tw.tween_property(p, "global_position", p.global_position + Vector3(to.x, 0, to.z).normalized() * 0.55, 2.2)
+	if not await wait(1.5):
+		return
+	p.hero.reach(mara.global_position + Vector3(0.12, 1.12, 0.16), "clasp")
+	if not await wait(0.6):
+		return
+	var t := _whisper(["b10_s1"], 0.0, 0.0)
+	if not await wait(t + 0.7):
+		return
+	t = _whisper(["b10_s2"], 0.0, 0.0)
+	if not await wait(t + 0.6):
+		return
+	main.hud.only_words = false
+	Game.score("end_rope", -4.0, 0.0)
+	if not await scene("great_bell_stay", _stage_stay):
+		return
+	main.hud.visible = false
+	_stranger = false
+	main._end_play()
+	main.game_won = true
+	Game.saw_ending("rope")
+	Game.fade_to(1.0, 0.0)
+	main.player.gun_root.visible = false
+	await get_tree().create_timer(2.4).timeout
+	var roll := CreditsRoll.new()
+	roll.ending = "rope"
+	main.canvas.add_child(roll)
+	Game.fade_to(0.0, 1.2)
+	await roll.finished
+	Game.busy = false
+	Game.goto_main_menu()
+
+
+const AT_ROPE := Vector3(-2.28, 0.0, 4.72)
+const HOLDING := {"idle": [U1, "Idle_Talking"], "still": [U1, "Idle"], "hold": [U1, "Idle_Torch"], "sit": [U1, "Sitting_Idle"]}
+var _stranger := false         # the last shot is seen over somebody else's gun
+
+## Three winters at the same rope, and then a night with boots on the stair.
+func _stage_stay(d: CineDirector) -> void:
+	_kneel()
+	main.marshal.process_mode = Node.PROCESS_MODE_DISABLED
+	main.marshal.visible = false
+	_rope.rotation.x = -0.312          # drawn toward him, as a pulled rope is
+	main.player.global_position = Vector3(3.0, 0.05, 19.0)
+	main._hide_lantern_for(d, 90.0)
+	var men := []
+	for who in ["eli", "eli_mid", "eli_old"]:
+		var n := person(PEOPLE % who, 1.80, AT_ROPE, Vector3(-0.2, 0, 14.0), HOLDING, "sit" if who == "eli_old" else "hold")
+		n.name = who
+		n.visible = who == "eli"
+		n.set_meta("grip_root", true)
+		if who == "eli_old":
+			n.global_position.x += 0.22
+			RopeGrip.on(n, _rope, 1.22, 0.0).pull = 0.03
+		else:
+			RopeGrip.on(n, _rope).pull = 0.05
+		look_up(n, AT_ROPE + Vector3(1.4, 1.1, 5.0), 0.5)
+		var l := lamp(Vector3(0.9, 1.9, -1.6), Color(1.0, 0.80, 0.58), 0.22, 3.6, false, n)
+		l.light_volumetric_fog_energy = 0.0
+		men.append(n)
+	var seat := PropKit.scan(main.level_root, "folding_wooden_stool", AT_ROPE + Vector3(0.22, 0, -0.1), 0.0, 1.0)
+	seat.set_meta("no_auto_collide", true)
+	seat.visible = false
+	mara.visible = true
+	mara.global_position = AT_ROPE + Vector3(1.0, 0, -0.45)
+	main._face(mara, AT_ROPE)
+	act(mara, "still", 0.6)
+	# The lights the pilgrims leave: more of them every time we look.
+	var lights := []
+	for i in 26:
+		var a := 0.35 + fmod(i * 2.399, 2.45)
+		var r := 3.0 + 6.5 * sqrt((i + 0.5) / 26.0)
+		var at := Vector3(cos(a) * r, 0, 3.0 + sin(a) * r)
+		var c := PropKit.scan(main.level_root, "wooden_candlestick", at, i * 1.7, 1.0) if i % 3 else _put("pilgrim_lamp", at, i * 1.7)
+		c.set_meta("no_auto_collide", true)
+		c.visible = false
+		lights.append(c)
+	var glow := lamp(Vector3(0.5, 0.7, 9.5), Color(1.0, 0.66, 0.34), 0.0, 9.0)
+	var e := AT_ROPE + Vector3(0, 1.62, 0)
+	var turn := func(i: int) -> void:
+		for k in 3:
+			men[k].visible = k == i
+		seat.visible = i == 2
+		if harlan and i > 0:
+			harlan.visible = false
+		for k in lights.size():
+			lights[k].visible = k < [0, 10, 26][i]
+		glow.light_energy = [0.0, 0.5, 1.2][i]
+	var dip := func(at: float) -> void:
+		d.beat(at - 0.8, func() -> void: Game.fade_to(1.0, 0.7))
+		d.beat(at + 0.35, func() -> void: Game.fade_to(0.0, 1.0))
+	# 1: the old man lets go, and he takes hold.
+	d.shot(6.6, Vector3(1.9, 1.15, 10.4), AT_ROPE + Vector3(0.1, 1.5, 0), Vector3(1.2, 1.2, 9.3), AT_ROPE + Vector3(0.1, 1.45, 0), 44.0, 38.0)
+	d.shot(7.0, e + Vector3(0.95, -0.10, 1.75), e + Vector3(0, -0.06, 0), e + Vector3(0.68, -0.08, 1.35), e + Vector3(0, -0.04, 0), 34.0, 28.0)
+	d.beat(5.0, func() -> void: fold(harlan))
+	d.beat(6.2, func() -> void: create_tween().tween_property(self, "_swing", 0.30, 5.0))
+	# 2: grey at the temples.
+	dip.call(13.6)
+	d.beat(13.6, func() -> void:
+		turn.call(1)
+		mara.global_position = AT_ROPE + Vector3(1.05, 0, -0.5)
+		main._face(mara, AT_ROPE))
+	d.shot(4.8, Vector3(0.6, 1.5, 11.6), Vector3(-0.9, 2.2, 4.0), Vector3(0.2, 1.45, 10.4), Vector3(-1.0, 1.9, 4.0), 46.0, 42.0)
+	d.shot(4.8, e + Vector3(0.95, -0.10, 1.75), e + Vector3(0, -0.06, 0), e + Vector3(0.74, -0.09, 1.45), e + Vector3(0, -0.04, 0), 34.0, 30.0)
+	# 3: an old man on a stool, and a girl who has not changed at all.
+	dip.call(23.2)
+	d.beat(23.2, func() -> void:
+		turn.call(2)
+		mara.global_position = AT_ROPE + Vector3(1.0, 0, -0.15)
+		main._face(mara, AT_ROPE + Vector3(-0.1, 0, 0.5)))
+	var o := AT_ROPE + Vector3(0.2, 1.18, 0)
+	d.shot(4.4, Vector3(1.0, 2.2, 13.4), Vector3(-0.9, 3.0, 3.0), Vector3(0.6, 1.9, 11.8), Vector3(-1.0, 2.3, 3.0), 50.0, 44.0)
+	d.shot(7.0, o + Vector3(1.0, 0.18, 2.3), o + Vector3(0.24, 0.12, 0), o + Vector3(0.75, 0.10, 1.75), o + Vector3(0.20, 0.10, 0), 36.0, 30.0)
+	# 4: three knocks, and boots on the stair. The gun in the hand is not his.
+	dip.call(34.6)
+	d.beat(34.6, func() -> void:
+		mara.global_position = AT_ROPE + Vector3(1.2, 0, -0.1)
+		main._face(mara, Vector3(0, 0, 20))
+		_be_the_stranger())
+	d.sound(33.6, sfx("bell_knocks"), 0.9, -2.0)
+	var top := Vector3(0.2, 7.55, 52.4)
+	var foot := Vector3(0.1, 1.62, 36.0)
+	d.shot(8.6, top, top + Vector3(-0.1, -1.9, -8.0), foot, foot + Vector3(-0.4, 0.9, -9.0), 60.0, 60.0, 0.4)
+	d.shot(9.4, Vector3(0.8, 1.62, 17.5), AT_ROPE + Vector3(0.3, 1.9, 0), Vector3(0.1, 1.62, 9.6), o + Vector3(0.05, 0.02, 0), 58.0, 46.0, 0.7)
+	for k in 15:
+		var at := 35.4 + k * 0.52 if k < 15 else 0.0
+		d.sound(at, load("res://audio/sfx/step_stone_%d.wav" % (k % 6)), 0.94 + 0.02 * (k % 4), -7.0)
+	d.beat(52.0, func() -> void:
+		create_tween().tween_property(self, "_swing", 0.0, 1.0)
+		main.player.hero.want_ads = true)
+	d.on_cleanup(func() -> void:
+		_stranger = false
+		for n in men + lights + [seat]:
+			if is_instance_valid(n):
+				n.queue_free())
+
+
+func _be_the_stranger() -> void:
+	var g: HeroRevolver = main.player.hero
+	g.sprinting = false
+	g.want_ads = false
+	g.reset_full()
+	main.player.gun_root.visible = true
+	_stranger = true
+
+
+## Carried in front of the lens for as long as we are looking through his eyes.
+func _process(_delta: float) -> void:
+	if _stranger and is_instance_valid(main._director):
+		main.player.camera.global_transform = main._director.camera.global_transform
 
 
 ## Each of them puts the light down by his feet before he goes.
@@ -867,6 +1080,9 @@ func _stage_truth(d: CineDirector) -> void:
 
 func _stage_offer(d: CineDirector) -> void:
 	_kneel()
+	main.marshal.process_mode = Node.PROCESS_MODE_DISABLED
+	main.marshal.visible = false
+	_rope.rotation.x = -0.312          # drawn toward him, as a pulled rope is
 	main.player.global_position = Vector3(3.0, 0.05, 19.0)
 	main._hide_lantern_for(d, 24.0)
 	mara.visible = true

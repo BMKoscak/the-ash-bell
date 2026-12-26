@@ -30,8 +30,6 @@ const RED_HOLLOW_STREET_SHADER = preload("res://shaders/red_hollow_road.gdshader
 const LANTERN_SCENE = preload("res://assets/models/tripo/ritual_lantern_tripo.glb")
 const BARREL_SCENE = preload("res://assets/models/polyhaven/wine_barrel_01/wine_barrel_01_2k.gltf")
 const STAGECOACH_SCENE = preload("res://assets/models/mint_cc0/western_stagecoach.glb")
-const FRONTIER_CHURCH_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/frontier-church.glb")
-const FRONTIER_DEPOT_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/train-depot.glb")
 const FRONTIER_WATER_TOWER_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/water-tower.glb")
 const FRONTIER_OUTHOUSE_SCENE = preload("res://assets/models/vinish_cc_by/wild-west-town/outhouse.glb")
 const ORE_CART_SCENE = preload("res://assets/models/red_hollow_ore_cart.glb")
@@ -104,7 +102,7 @@ var _base_amb_vol := -16.5
 var _pack_tick := 0.0
 var _lantern_entries: Array = []
 var ch1_ride_to_mine := false
-var _crypt_hatch_node: Node3D
+var chapel: Chapel
 var _dust_puff_mat: StandardMaterial3D
 var _dust_puff_pm: ParticleProcessMaterial
 var _dust_puff_quad: QuadMesh
@@ -196,6 +194,7 @@ func _ready() -> void:
 	FrontierScatter.lamp_shadows(self)
 	SurfaceDetail.apply(level_root)
 	DrawBudget.apply(level_root)
+	ShadowBudget.apply(self, level_root)
 	if not Game.epilogue:
 		_place_tonics()
 	Vfx.prewarm()
@@ -444,7 +443,7 @@ func _build_town() -> void:
 		Realism.build_terrain(level_root, 90.0, 34.0)
 	else:
 		Frontier.setup()
-		FrontierTerrain.build(level_root)
+		FrontierTerrain.build(level_root, Rect2(-1.0, -46.6, 2.0, 6.0) if chapter in [3, 6] and not Game.epilogue else Rect2())
 		FrontierScatter.build(level_root)
 		FrontierSites.build(level_root)
 		discovery = Discovery.new()
@@ -471,10 +470,6 @@ func _build_town() -> void:
 	_build_frontier_town_assets()
 	if not chapter in [4, 5, 9]:
 		_build_telegraph_line()
-	if chapter == 3 or chapter == 6:
-		_crypt_hatch_node = _build_crypt_hatch(Chapter3.CRYPT_POS)
-		if chapter == 6:
-			_set_crypt_open_immediate(_crypt_hatch_node)
 	SetDressing.dress_town(level_root)
 	_build_street_props()
 	_build_ammo_caches()
@@ -500,14 +495,22 @@ func _build_frontier_town_assets() -> void:
 	if _town_kit:
 		_town_kit.free()
 		_town_kit = null
-	_place_town_building(FRONTIER_CHURCH_SCENE, "Frontier Church", Vector3(0.0, 0.0, -38.5), Vector3(7.4, 8.2, 11.8), 0.78)
 	_place_town_building(FRONTIER_WATER_TOWER_SCENE, "Stave-built Water Tower", Vector3(27.0, 0.0, -5.5), Vector3(4.6, 10.8, 4.6))
-	_place_town_building(FRONTIER_DEPOT_SCENE, "Frontier Train Depot", Vector3(-28.0, 0.0, 13.5), Vector3(18.5, 4.8, 11.5), 2.0)
+	if discovery:
+		_place_storefront("gunsmith", "GUNSMITH", 1, 11.6, 8.6, 2.3, 8.4, 3.9)
+	if chapter != 4 and chapter != 5:
+		_place_depot(Vector3(-26.0, 0.0, 13.5))
+	if discovery:
+		townsfolk = Townsfolk.new()
+		townsfolk.name = "Townsfolk"
+		level_root.add_child(townsfolk)
+		townsfolk.setup(self)
 	_place_town_building(FRONTIER_OUTHOUSE_SCENE, "Town Outhouse", Vector3(22.0, 0.0, -31.0), Vector3(1.45, 2.2, 1.45))
 	_build_ash_bell_display()
 	_build_boot_hill()
 
 const TOWN_KIT := preload("res://assets/models/town/red_hollow_town.glb")
+const ROOMS_KIT := preload("res://assets/models/town/rooms.glb")
 const SIGN_FONT := preload("res://assets/fonts/Rye-Regular.ttf")
 const BOARDWALK_EDGE := 8.1
 var _town_kit: Node3D
@@ -516,11 +519,47 @@ var _town_kit: Node3D
 ## With no explicit `x`, the boardwalk's outer edge lands on the street line.
 ## The buildings with a way in (see Interiors).
 var rooms: Array = []
+var townsfolk: Townsfolk
+
+## The depot stands back from the street with its platform on the far side, facing open country.
+func _place_depot(at: Vector3) -> void:
+	var kit := ROOMS_KIT.instantiate()
+	var model := kit.find_child("depot", true, false).duplicate() as Node3D
+	kit.free()
+	var body := StaticBody3D.new()
+	body.name = "Train depot (Blender)"
+	body.position = at
+	body.rotation.y = PI
+	level_root.add_child(body)
+	model.transform = Transform3D.IDENTITY
+	body.add_child(model)
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		if not String(mi.name).contains("_room"):
+			(mi as MeshInstance3D).material_overlay = Realism.grime_overlay()
+	Interiors.depot_collision(body)
+	rooms.append(Interiors.furnish(level_root, "depot", body.transform, model, true, 1.0 if chapter == 3 else 1.5))
+	var town := "SALTWELL" if chapter == 9 else "RED HOLLOW"
+	# Over the town door, over the platform door, and on both gable ends.
+	for s in [[Vector3(-3.72, 3.02, 2.1), -PI * 0.5, town + "  ·  DEPOT", 0.0050], [Vector3(6.55, 2.72, 0.0), PI * 0.5, town, 0.0055],
+			[Vector3(0, 3.55, 7.72), 0.0, town, 0.0066], [Vector3(0, 3.55, -7.72), PI, town, 0.0066]]:
+		var board := PropKit.place(body, "station_sign", s[0], s[1], Interiors.NEW)
+		var lbl := Label3D.new()
+		lbl.text = s[2]
+		lbl.font = SIGN_FONT
+		lbl.font_size = 96
+		lbl.pixel_size = 0.0036 if s[2].length() > 12 else 0.0046
+		lbl.modulate = Color(0.10, 0.07, 0.05)
+		lbl.outline_size = 0
+		lbl.shaded = true
+		lbl.double_sided = false
+		lbl.position = Vector3(0, 0, 0.034)
+		board.add_child(lbl)
 
 func _place_storefront(id: String, sign_text: String, side: int, z: float, depth: float, porch: float, width: float, wall_h: float, x := INF) -> void:
 	if _town_kit == null:
 		_town_kit = TOWN_KIT.instantiate()
-	var src := _town_kit.find_child(id, true, false) as Node3D
+	var fresh: Node = ROOMS_KIT.instantiate() if id in ["hotel", "gunsmith"] else null
+	var src := (fresh if fresh else _town_kit).find_child(id, true, false) as Node3D
 	if src == null:
 		push_warning("Town kit has no " + id)
 		return
@@ -531,6 +570,8 @@ func _place_storefront(id: String, sign_text: String, side: int, z: float, depth
 	body.rotation.y = PI * 0.5 if side < 0 else -PI * 0.5
 	level_root.add_child(body)
 	var model := src.duplicate() as Node3D
+	if fresh:
+		fresh.free()
 	model.transform = Transform3D.IDENTITY
 	body.add_child(model)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
@@ -584,7 +625,7 @@ func _boardwalk_collision(body: StaticBody3D, width: float, depth: float, porch:
 	add.call(Vector3(width + 0.3, 0.22, porch - 0.45), Vector3(0, 0.11, depth * 0.5 + (porch - 0.45) * 0.5))
 	var a := atan2(0.22, 0.5)
 	add.call(Vector3(width + 0.3, 0.06, 0.62), Vector3(0, 0.11 - 0.03 * cos(a), z_out - 0.25 - 0.03 * sin(a)), a)
-	var n_posts := maxi(2, roundi(width / 3.2)) + 1
+	var n_posts := (roundi(width / 3.2) | 1) + 1     # as in build_town.py
 	for k in n_posts:
 		var x := -width * 0.5 + 0.1 + (width - 0.2) * k / float(n_posts - 1)
 		add.call(Vector3(0.18, 3.2, 0.18), Vector3(x, 1.8, z_out - 0.12))
@@ -609,8 +650,21 @@ func _place_town_building(scene: PackedScene, building_name: String, center: Vec
 	collision_body.add_child(collision)
 	level_root.add_child(collision_body)
 
+## The chapel at the end of the street. In Red Hollow the bell hangs in its tower; in the buried
+## town and in Saltwell the tower is bare and a frame stands on the street in front of it.
 func _build_ash_bell_display() -> void:
-	# The chapter objective remains outside the church, at the end of the street.
+	var home: bool = chapter in [1, 3, 6] or Game.epilogue
+	chapel = Chapel.build(self, {"alive": home, "bell": home, "crypt": chapter in [3, 6] and not Game.epilogue, "coat": chapter == 4, "night": chapter in [3, 6]})
+	if chapter == 6 and not Game.epilogue:
+		chapel.open_slab(0.0)          # they came up this way
+		chapel.light_torches.call_deferred()
+	if home:
+		bell_position = Chapel.AT + Vector3(0.0, 0.0, -1.5)
+		ash_bell_node = chapel.bell
+		_bell_light = chapel.get_node("Belfry lantern")
+		_bell_light_base = _bell_light.light_energy
+		_voice_bell(chapel.bell)
+		return
 	PropKit.place(level_root, "bell_frame", bell_position)
 	_spawn_ash_bell(bell_position + Vector3(0.0, 2.725, 0.0))
 	var bell_light := OmniLight3D.new()
@@ -630,6 +684,10 @@ func _spawn_ash_bell(at: Vector3) -> void:
 	bell.position = at
 	level_root.add_child(bell)
 	ash_bell_node = bell
+	_voice_bell(bell)
+
+
+func _voice_bell(bell: AshBell) -> void:
 	var voice := AudioStreamPlayer3D.new()
 	voice.stream = BELL_TOLL_SFX
 	voice.bus = "SFX"
@@ -734,7 +792,7 @@ func _build_street_props() -> void:
 		cs.shape = box
 		cs.position = Vector3(0.0, box.size.y * 0.5, 0.0)
 		coach_body.add_child(cs)
-	for point in ([Vector3(18.5, 0.0, -16.0)] if Winter.on() else [Vector3(18.5, 0.0, -16.0), Vector3(9.0, 0.0, -9.0)]):
+	for point in ([] if Winter.on() else [Vector3(9.0, 0.0, -9.0)]):
 		var barrel := BARREL_SCENE.instantiate() as Node3D
 		barrel.name = "Poly Haven wine barrel"
 		barrel.position = point
@@ -1661,11 +1719,15 @@ func _toggle_pause(open_on := "") -> void:
 	pause_menu.resume_requested.connect(_resume)
 	canvas.add_child(pause_menu)
 	hud.visible = false
+	if open_on == "gunsmith":
+		_at_bench(true)
 
 func _resume() -> void:
 	if pause_menu == null:
 		return
 	UISound.play("back", -6.0)
+	if pause_menu.open_on == "gunsmith":
+		_at_bench(false)
 	pause_menu.queue_free()
 	pause_menu = null
 	game_paused = false
@@ -1714,12 +1776,24 @@ func _drop_loot() -> void:
 		Pickup.drop(self, "tonic", _ground_at(from.global_position), 1)
 
 
-## In a boss fight Eli is never left with nothing: once he has been dry a few seconds with no
+## With the dead on him Eli is never left with nothing: once he has been dry a few seconds with no
 ## cartridges lying about, a box turns up within reach. Six rounds, so it stays a fight.
 var _dry := 0.0
 
 func _last_belt(delta: float, boss_up: bool) -> void:
-	if not boss_up or player.clip_ammo + player.reserve_ammo > 0:
+	if player.clip_ammo + player.reserve_ammo > 0:
+		_dry = 0.0
+		return
+	var foe: Node3D = marshal if boss_up else null
+	if foe == null:
+		var near := 30.0
+		for e in get_tree().get_nodes_in_group("enemy"):
+			if e is Node3D and bool(e.get("active")) and not bool(e.get("dead")):
+				var d: float = e.global_position.distance_to(player.global_position)
+				if d < near:
+					near = d
+					foe = e
+	if foe == null:
 		_dry = 0.0
 		return
 	_dry += delta
@@ -1729,12 +1803,25 @@ func _last_belt(delta: float, boss_up: bool) -> void:
 	for n in get_children():
 		if n is Pickup and n.kind == "cartridges" and n.global_position.distance_to(player.global_position) < 25.0:
 			return
-	var away: Vector3 = (player.global_position - marshal.global_position) * Vector3(1, 0, 1)
+	var away: Vector3 = (player.global_position - foe.global_position) * Vector3(1, 0, 1)
 	var at := player.global_position + (away.normalized() if away.length() > 0.5 else Vector3.BACK) * 4.0
 	var map: RID = player.get_world_3d().navigation_map
-	at = NavigationServer3D.map_get_closest_point(map, at)
+	if Nav.covers(at):
+		at = NavigationServer3D.map_get_closest_point(map, at)
 	Pickup.drop(self, "cartridges", _ground_at(at), 6)
 	hud.show_message("Cartridges, spilled in the dirt behind you.", 2.5)
+
+
+## A box of cartridges rides behind the saddle for when he comes back to the horse nearly dry.
+var _bag_at := -999.0
+
+func _saddlebag() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if player.clip_ammo + player.reserve_ammo > 9 or now - _bag_at < 150.0:
+		return
+	_bag_at = now
+	hud.show_message("%d cartridges out of the saddlebag." % player.find_cartridges(12), 3.0)
+	play_sfx_at(AMMO_PICKUP_SFX, player.global_position + Vector3(0, 1.0, 0), -3.0)
 
 
 ## Eli's own voice, in his head: one line at a time, never chattering.
@@ -1800,6 +1887,76 @@ func _update_hud_compass() -> void:
 	jp.waypoint_label = String(wp.label)
 
 
+## The left hand goes to whatever he is using. Runs on last frame's prompt, before the use itself.
+func _use_hand() -> void:
+	if not Input.is_action_just_pressed("interact") or player.mount or not player.hero.is_visible_in_tree():
+		return
+	var words: String = hud.prompt_words()
+	if words == "":
+		return
+	for w in ["talk", "speak", "hear ", "stand with", "mount", "descend", "silence", "lay the colt", "listen", "sit "]:
+		if words.contains(w):
+			return
+	var kind := "take"
+	for w in ["rope", "switch", "lever", "feeder", "valve", "throw", "pull", "brake"]:
+		if words.contains(w):
+			kind = "pull"
+	for w in ["open", "door", "push", "seal", "slab", "gate", "knock", "piano"]:
+		if words.contains(w) and kind == "take":
+			kind = "push"
+	var cam: Camera3D = player.camera
+	var from := cam.global_position
+	var q := PhysicsRayQueryParameters3D.create(from, from - cam.global_basis.z * 2.6)
+	q.exclude = [player.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var at: Vector3 = hit.position if not hit.is_empty() else from - cam.global_basis.z * 0.8
+	if words.contains("rope") and chapel:
+		at = chapel.rope_hand()
+		play_sfx_at(preload("res://audio/sfx/rope_pull.ogg"), at, -6.0)
+	elif kind == "pull":
+		play_sfx_at(preload("res://audio/sfx/lever_pull.ogg"), at, -8.0, randf_range(0.95, 1.05))
+	elif kind == "take":
+		play_sfx_at(preload("res://audio/sfx/pocket.ogg"), at, -12.0, randf_range(0.95, 1.05))
+	player.hero.reach(at, kind)
+
+
+## How the place he stands in sounds: dry street, small room, wooden nave, stone crypt, mine.
+const ECHO := {"": [0.52, 0.62, 0.0], "room": [0.20, 0.75, 0.10], "nave": [0.72, 0.45, 0.26], "crypt": [0.62, 0.28, 0.34], "mine": [0.52, 0.62, 0.22]}
+var _echo_in := ""
+var _echo_t := 0.0
+
+func _update_echo(delta: float) -> void:
+	_echo_t -= delta
+	if _echo_t > 0.0:
+		return
+	_echo_t = 0.2
+	var here := "mine" if chapter in [2, 4, 5, 8, 10] else ""
+	var p := player.global_position
+	if chapel:
+		var where: String = chapel.where(p)
+		if where != "":
+			here = where
+	if here == "":
+		for r in rooms:
+			if r.contains(p):
+				here = "room"
+	if here == _echo_in:
+		return
+	_echo_in = here
+	var bus := AudioServer.get_bus_index("SFX")
+	if bus < 0 or AudioServer.get_bus_effect_count(bus) == 0:
+		return
+	var fx := AudioServer.get_bus_effect(bus, 0) as AudioEffectReverb
+	var e: Array = ECHO[here]
+	AudioServer.set_bus_effect_enabled(bus, 0, true)
+	fx.room_size = e[0]
+	fx.damping = e[1]
+	var tw := create_tween()
+	tw.tween_property(fx, "wet", e[2], 0.4)
+	if here == "":
+		tw.tween_callback(func() -> void: AudioServer.set_bus_effect_enabled(bus, 0, false))
+
+
 func _process(_delta: float) -> void:
 	_update_audio_ducking(_delta)
 	_update_lantern_flicker(_delta)
@@ -1809,6 +1966,8 @@ func _process(_delta: float) -> void:
 		return
 	if not is_instance_valid(player) or not is_instance_valid(marshal):
 		return
+	_use_hand()
+	_update_echo(_delta)
 	_update_hud_compass()
 	_update_husks()
 	_update_ambient_events(_delta)
@@ -1869,9 +2028,9 @@ func _process(_delta: float) -> void:
 				_enter_tolland_mine()
 	elif chapter == 1 and marshal.dead and siege_state < SIEGE_DONE:
 		_update_siege(_delta)
-	if not ch1_ride_to_mine and marshal.dead and (chapter != 1 or siege_state >= SIEGE_DONE) and player.global_position.distance_to(objective_target) < 4.2:
+	if not ch1_ride_to_mine and marshal.dead and (chapter != 1 or siege_state >= SIEGE_DONE) and (chapel.at_rope(player.global_position) if chapter == 1 else player.global_position.distance_to(objective_target) < 4.2):
 		key = "E"
-		prompt = "Ring the Ash Bell" if chapter == 1 else "Open the lift cage"
+		prompt = "Pull the bell rope" if chapter == 1 else "Open the lift cage"
 		if Input.is_action_just_pressed("interact"):
 			if chapter == 1:
 				_ring_bell()
@@ -1884,28 +2043,48 @@ func _process(_delta: float) -> void:
 		prompt = "Pistol-whip his swing aside"
 	_discovery_prompt(key, prompt)
 
+## The Colt laid on the felt of Wren's bench, and the camera that leans over it while she works.
 func _build_gunsmith_bench() -> void:
 	var b := Node3D.new()
-	b.name = "Wren's bench"
-	b.position = Vector3(GUNSMITH_BENCH.x, Realism.height_at(GUNSMITH_BENCH.x, GUNSMITH_BENCH.z), GUNSMITH_BENCH.z)
-	b.rotation.y = PI * 0.5
+	b.name = "Colt on the bench"
+	b.position = GUNSMITH_BENCH + Vector3(0, 0.945, 0)
 	level_root.add_child(b)
-	PropKit.place(b, "ammo_crate", Vector3(-0.55, 0, 0.0), 0.2)
-	PropKit.place(b, "workbench", Vector3(0, 0, 0), 0.0, PropKit.CINDER)
-	SetDressing.place(b, "vintage_oil_lamp", Vector3(0.8, 0.76, 0.1), 0.4, 1.0, false, false)
-	SetDressing.place(b, "wooden_axe", Vector3(-0.4, 0.76, 0.2), 1.4, 0.6, false, false)
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.68, 0.38)
-	l.light_energy = 1.4
-	l.omni_range = 4.5
-	l.position = Vector3(0.8, 1.1, 0.1)
-	b.add_child(l)
+	b.set_meta("no_auto_collide", true)
+	_bench_colt = HeroRevolver.COLT_SCENE.instantiate() as Node3D
+	_bench_colt.rotation = Vector3(0, PI * 0.5 + 0.28, PI * 0.5)
+	b.add_child(_bench_colt)
+	_bench_cam = Camera3D.new()
+	_bench_cam.fov = 34.0
+	b.add_child(_bench_cam)
+	_bench_cam.look_at_from_position(b.position + Vector3(-0.05, 0.40, 0.42), b.position + Vector3(-0.10, 0.0, 0.05))
+	b.visible = false
 
+
+func _at_bench(on: bool) -> void:
+	_bench_colt.get_parent().visible = on
+	_bench_cam.current = on
+	player.gun_root.visible = not on
+	if not on:
+		player.camera.current = true
+
+
+var _bench_colt: Node3D
+var _bench_cam: Camera3D
 
 ## Shows the nearest find's prompt when nothing more urgent has one, and takes it on E.
-const GUNSMITH_BENCH := Vector3(23.0, 0.0, -22.6)
+## The felt mat on the bench in Wren's shop.
+const GUNSMITH_BENCH := Vector3(14.1, 0.335, 8.02)
 
 func _discovery_prompt(key: String, prompt: String) -> void:
+	if prompt == "" and chapel and player.mount == null:
+		var use := _chapel_use()
+		if not use.is_empty():
+			key = "E"
+			prompt = use[0]
+			if Input.is_action_just_pressed("interact"):
+				use[1].call()
+			hud.set_prompt(key, prompt)
+			return
 	if horse and player.mount:
 		if prompt == "" or key == "Q":
 			# Only offered once he has slowed enough to step down; at a gallop it would sit over his neck.
@@ -1922,6 +2101,7 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 			horse.mount(player)
 			player.set_mount(horse)
 			player.rotation.y = horse.rotation.y   # settle into the saddle facing his ears
+			_saddlebag()
 	elif prompt == "" and winter and winter.focus != "":
 		var wpr := winter.prompt()
 		key = wpr[0]
@@ -1940,11 +2120,17 @@ func _discovery_prompt(key: String, prompt: String) -> void:
 		prompt = sp[1]
 		if Input.is_action_just_pressed("interact"):
 			side_jobs.interact()
-	elif prompt == "" and discovery and player.global_position.distance_to(GUNSMITH_BENCH + Vector3(0, player.global_position.y, 0)) < 2.6:
+	elif prompt == "" and discovery and Vector2(player.global_position.x - GUNSMITH_BENCH.x, player.global_position.z - GUNSMITH_BENCH.z).length() < 1.75:
 		key = "E"
-		prompt = "Wren's bench: upgrade the Colt"
+		prompt = "Lay the Colt on Wren's bench"
 		if Input.is_action_just_pressed("interact"):
 			_toggle_pause.call_deferred("gunsmith")
+	elif prompt == "" and townsfolk and townsfolk.prompt()[1] != "":
+		var tp := townsfolk.prompt()
+		key = tp[0]
+		prompt = tp[1]
+		if Input.is_action_just_pressed("interact"):
+			townsfolk.interact()
 	elif prompt == "" and discovery:
 		var dp := discovery.prompt()
 		key = dp[0]
@@ -2007,11 +2193,16 @@ func _chapter3_prompt() -> void:
 			ch3.light_fire(fire)
 			if fire == 0:
 				eli_says("eli_light", true)
-	elif marshal.dead and player.global_position.distance_to(Chapter3.CRYPT_POS) < Chapter3.CRYPT_PROMPT_RANGE:
+	elif marshal.dead and chapel.at_slab(player.global_position):
 		key = "E"
-		prompt = "Open the chapel crypt"
+		prompt = "Set the seal in the crypt slab"
 		if Input.is_action_just_pressed("interact"):
 			_open_crypt()
+	elif ch3.crypt_open and chapel.at_gate(player.global_position):
+		key = "E"
+		prompt = "Open the last door"
+		if Input.is_action_just_pressed("interact"):
+			_go_under()
 	elif cache_near >= 0:
 		key = "E"
 		prompt = "Take ammunition"
@@ -2087,7 +2278,7 @@ func _chapter4_prompt() -> void:
 			ch4.read_marker(mk)
 	elif ch4.door_in_reach(player.global_position):
 		key = "E"
-		prompt = "Enter the old chapel"
+		prompt = "Look at the coat on the wall"
 		if Input.is_action_just_pressed("interact"):
 			_enter_old_chapel()
 	elif cache_near >= 0:
@@ -2141,22 +2332,16 @@ func _stage_choir_chapel(d: CineDirector) -> void:
 	for e in _live_husks():
 		e.queue_free()
 	_hide_lantern_for(d, 19.83)
-	var door := Chapter4.CHAPEL_DOOR
-	var mara := _spawn_street_mara(door + Vector3(-1.8, 0.0, 3.4), door + Vector3(0.6, 0, 0), "Idle_Torch")
-	# Sandoval's coat hung flush on the chapel front wall beside the door, and his hymnal on a table.
-	var ground_y := _ground_at(door).y
-	var coat := PropKit.place(level_root, "hanging_coat", Vector3(door.x + 1.45, ground_y, -32.45), 0.0, PropKit.CINDER)
-	coat.name = "Sandoval's coat"
-	var tbl := PropKit.scan(level_root, "small_wooden_table_01", Vector3(door.x - 0.95, ground_y, door.z + 1.25), deg_to_rad(14.0), 1.0)
-	var tbl_top := PropKit.top_of(tbl)
-	var book := PropKit.place(level_root, "open_book", Vector3(door.x - 0.95, ground_y + tbl_top + 0.005, door.z + 1.25), deg_to_rad(18.0), PropKit.CINDER)
-	book.name = "Hymnal"
-	var bp := book.global_position
-	var cp := coat.global_position
-	d.shot(4.8, door + Vector3(4.2, 1.8, 8.5), door + Vector3(0, 1.4, 0), door + Vector3(2.2, 1.6, 5.2), door + Vector3(0, 1.3, 0), 40.0, 36.0)
-	d.shot(5.0, bp + Vector3(-0.9, 0.55, 1.1), bp + Vector3(0, 0.05, 0), bp + Vector3(-0.55, 0.42, 0.75), bp, 34.0, 30.0)
+	chapel.open_doors()
+	var in_nave := func(x: float, y: float, z: float) -> Vector3: return chapel.to_global(Vector3(x, y, z))
+	var coat: Vector3 = in_nave.call(Chapel.COAT.x, Chapel.COAT.y + 1.2, Chapel.COAT.z + 0.15)
+	var bp: Vector3 = (chapel.get_node("Hymnal") as Node3D).global_position
+	var mara := _spawn_street_mara(in_nave.call(0.9, 0, -11.6), coat, "Idle_Torch")
+	mara.global_position.y = chapel.to_global(Vector3(0, Chapel.FLOOR, 0)).y
+	d.shot(4.8, in_nave.call(0.35, 1.9, -2.2), in_nave.call(0, 1.7, -14.0), in_nave.call(0.2, 1.8, -5.6), in_nave.call(0, 1.6, -15.0), 52.0, 46.0)
+	d.shot(5.0, bp + Vector3(0.35, 0.65, 0.95), bp + Vector3(0, 0.05, 0), bp + Vector3(0.15, 0.55, 0.65), bp, 40.0, 34.0)
 	d.shot(4.8, [mara, Vector3(1.2, 1.6, -1.8)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.85, 1.6, -1.4)], [mara, Vector3(0, 1.5, 0)], 32.0, 28.0)
-	d.shot(5.23, cp + Vector3(-0.9, 1.35, 2.3), cp + Vector3(0.1, 1.25, 0.0), cp + Vector3(-0.4, 1.35, 1.8), cp + Vector3(0.1, 1.25, 0.0), 34.0, 30.0)
+	d.shot(5.23, coat + Vector3(0.72, 0.3, 1.3), coat + Vector3(0.0, -0.1, 0), coat + Vector3(0.45, 0.28, 1.05), coat + Vector3(0.0, 0.12, 0), 58.0, 50.0)
 	d.sound(14.8, BELL_TOLL_SFX, 0.6, -10.0)
 	d.on_cleanup(func() -> void:
 		if is_instance_valid(mara):
@@ -2353,11 +2538,37 @@ func _chapter3_fires_done() -> void:
 
 
 ## Mara, standing in the street: rigged scan on a Quaternius idle (or `anim`).
+## Someone standing about takes up room.
+func _stand_solid(who: Node3D) -> void:
+	var b := StaticBody3D.new()
+	b.name = "Standing flesh"
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.24
+	cap.height = 1.6
+	cs.shape = cap
+	cs.position.y = 0.8
+	b.add_child(cs)
+	who.add_child(b)
+	who.visibility_changed.connect(func() -> void: cs.set_deferred("disabled", not who.is_visible_in_tree()))
+
+
 func _spawn_street_mara(at: Vector3, face: Vector3, anim := "Idle_Talking") -> Node3D:
 	var root := Node3D.new()
 	root.name = "Mara (street)"
 	level_root.add_child(root)
 	root.global_position = _ground_at(at)
+	# A scene brings its own Mara: the one waiting in the chapter steps out of sight meanwhile.
+	if _cine_running:
+		for other in get_tree().get_nodes_in_group("mara"):
+			if (other as Node3D).visible:
+				other.visible = false
+				root.tree_exited.connect(func() -> void:
+					if is_instance_valid(other):
+						other.visible = true)
+	else:
+		_stand_solid(root)
+	root.add_to_group("mara")
 	var model := ActorRig.load_character(MARA, 1.66)
 	root.add_child(model)
 	if ActorRig.retarget_cached("res://assets/anim/ual1.glb", anim, model, MARA, "talk"):
@@ -2397,108 +2608,96 @@ func _stage_lights_intro(d: CineDirector) -> void:
 			mara.queue_free())
 
 
-## Chapter III ending, 19.55 s: knocks under the chapel, the bulkhead doors swinging upward,
-## a stone stair going down into orange dark, and the town from above as something knocks back.
+## Chapter III ending, 19.55 s: knocks under the nave, the slab sinking and grinding back, the
+## stair going down into the dark, and the first torch catching by itself.
 func _stage_crypt(d: CineDirector) -> void:
 	for e in _live_husks():
 		e.queue_free()
-	var c := Chapter3.CRYPT_POS
-	var hatch := _crypt_hatch_node if is_instance_valid(_crypt_hatch_node) else _build_crypt_hatch(c)
-	_crypt_hatch_node = hatch
-	var mara := _spawn_street_mara(c + Vector3(-2.6, 0.0, 3.4), c, "Idle")
-	d.shot(4.2, c + Vector3(7.5, 2.2, 10.0), c + Vector3(0, 1.0, -3.0), c + Vector3(6.0, 1.8, 8.0), c + Vector3(0, 0.8, -3.0), 40.0, 38.0)
+	var c := chapel.to_global(Vector3(0.0, Chapel.FLOOR, -9.75))
+	chapel.open_doors()
+	var mara := _spawn_street_mara(c + Vector3(-1.75, 0.0, 1.0), c, "Idle")
+	mara.global_position.y = c.y
+	d.shot(4.4, c + Vector3(0.75, 1.75, 6.4), c + Vector3(-0.2, 1.1, -4.0), c + Vector3(0.6, 1.7, 5.0), c + Vector3(-0.1, 0.6, -2.0), 50.0, 46.0)
 	for t in [0.7, 1.3, 1.9]:
 		d.sound(t, DEEP_KNOCK_SFX, 1.0, -2.0)
 		d.shake(t, 0.35)
-		d.beat(t, func() -> void: _dust_puff(c))
-	d.shot(4.6, c + Vector3(2.6, 0.9, 3.6), c + Vector3(0, 0.4, 0), c + Vector3(2.0, 1.1, 2.9), c + Vector3(0, 0.3, 0), 44.0, 40.0)
-	d.beat(4.6, func() -> void:
-		_dust_puff(c)
-		var left: Node3D = hatch.find_child("Door L", true, false) as Node3D
-		var right: Node3D = hatch.find_child("Door R", true, false) as Node3D
-		var tw := create_tween().set_parallel(true)
-		# Door L has yaw=PI (leaf extends +X): +118 deg Z swings UP and OUTWARD along sloped hinge.
-		# Door R has yaw=0 (leaf extends -X): -118 deg Z swings UP and OUTWARD along sloped hinge.
-		if left:
-			tw.tween_property(left, "rotation:z", deg_to_rad(118.0), 3.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
-		if right:
-			tw.tween_property(right, "rotation:z", deg_to_rad(-118.0), 3.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
-		var glow: OmniLight3D = hatch.get_node("Below")
-		tw.tween_property(glow, "light_energy", 4.5, 4.2))
-	d.sound(4.6, BOSS_GRIND_SFX, 0.7, -2.0)
-	d.shake(4.8, 0.2)
-	d.shot(5.25, c + Vector3(0.4, 3.4, 3.2), c + Vector3(0, 0.2, -0.2), c + Vector3(0.2, 2.4, 2.0), c + Vector3(0, 0.0, -0.4), 46.0, 40.0)
-	d.shot(5.5, c + Vector3(0, 3.0, 6.0), c, c + Vector3(4.0, 16.0, 26.0), c + Vector3(0, 0, -4.0), 42.0, 46.0)
-	d.sound(15.2, DEEP_KNOCK_SFX, 0.8, -1.0)
-	d.shake(15.2, 0.5)
+		d.beat(t, func() -> void:
+			_dust_puff(c + Vector3(0.7, 0.05, -0.6), 0.2)
+			_dust_puff(c + Vector3(-0.7, 0.05, 0.9), 0.2))
+	d.shot(6.6, c + Vector3(1.05, 0.95, 3.1), c + Vector3(-0.1, 0.0, -0.4), c + Vector3(0.85, 1.5, 2.9), c + Vector3(0, -0.5, -0.4), 52.0, 48.0)
+	d.beat(4.5, chapel.open_slab.bind(6.0))
+	d.sound(4.5, load("res://audio/sfx/slab_grind.ogg") if ResourceLoader.exists("res://audio/sfx/slab_grind.ogg") else BOSS_GRIND_SFX, 1.0 if ResourceLoader.exists("res://audio/sfx/slab_grind.ogg") else 0.7, 0.0)
+	d.shake(5.7, 0.3)
+	d.shot(4.2, c + Vector3(0.0, 2.3, 2.9), c + Vector3(0, -1.4, -1.6), c + Vector3(0.0, 1.5, 1.7), c + Vector3(0, -2.4, -2.6), 52.0, 48.0)
+	d.beat(12.6, func() -> void: chapel._ignite(chapel._torches[8]))
+	d.shot(4.35, [mara, Vector3(1.0, 1.6, -1.6)], [mara, Vector3(0, 1.45, 0)], [mara, Vector3(0.75, 1.6, -1.25)], [mara, Vector3(0, 1.5, 0)], 34.0, 30.0)
+	d.sound(16.4, DEEP_KNOCK_SFX, 0.8, -1.0)
+	d.shake(16.4, 0.5)
 	d.on_cleanup(func() -> void:
-		if is_instance_valid(hatch):
-			_set_crypt_open_immediate(hatch)
 		if is_instance_valid(mara):
 			mara.queue_free())
 
 
-func _build_crypt_hatch(c: Vector3) -> Node3D:
-	# Sloped Bilco-style stone cellar bulkhead beside the chapel steps: solid coursed stone stairs
-	# integrated inside crypt_collar, and iron-bound doors mounted on a SlopePivot so they lie flush
-	# when shut and swing UP (+118 / -118 deg Z) along the sloped hinge axis when opened.
-	var root := Node3D.new()
-	root.name = "Crypt hatch"
-	level_root.add_child(root)
-	root.global_position = _ground_at(c)
-	PropKit.place(root, "crypt_collar", Vector3.ZERO, 0.0, PropKit.CINDER)
-	var slope_pivot := Node3D.new()
-	slope_pivot.name = "SlopePivot"
-	slope_pivot.position = Vector3(0.0, 0.62, 0.02)
-	slope_pivot.rotation.x = atan2(0.68, 2.55)
-	root.add_child(slope_pivot)
-	for side in [-1, 1]:
-		var hinge := Node3D.new()
-		hinge.name = "Door L" if side < 0 else "Door R"
-		hinge.position = Vector3(side * 1.08, 0.0, 0.0)
-		slope_pivot.add_child(hinge)
-		PropKit.place(hinge, "crypt_door", Vector3.ZERO, 0.0 if side > 0 else PI, PropKit.CINDER)
-	var below := OmniLight3D.new()
-	below.name = "Below"
-	below.light_color = Color(1.0, 0.36, 0.1)
-	below.light_energy = 0.0
-	below.omni_range = 6.5
-	below.light_volumetric_fog_energy = 2.5
-	below.position = Vector3(0.0, 0.30, -0.85)
-	root.add_child(below)
-	return root
-
-
-func _set_crypt_open_immediate(hatch: Node3D) -> void:
-	if not is_instance_valid(hatch):
-		return
-	var left := hatch.find_child("Door L", true, false) as Node3D
-	var right := hatch.find_child("Door R", true, false) as Node3D
-	if left:
-		left.rotation.z = deg_to_rad(118.0)
-	if right:
-		right.rotation.z = deg_to_rad(-118.0)
-	var glow := hatch.get_node_or_null("Below") as OmniLight3D
-	if glow:
-		glow.light_energy = 4.5
-
-
+## The seal goes in, the slab grinds back, and the way down is there to be walked.
 func _open_crypt() -> void:
 	if ch3.crypt_open:
 		return
 	ch3.crypt_open = true
-	_end_play()
-	game_won = true
-	Game.save_progress(4)
-	await Game.fade_to(1.0, 1.2)
+	player.set_active(false)
+	hud.visible = false
+	await Game.fade_to(1.0, 0.6)
 	if Game.has_cutscene("crypt_opens"):
 		var d := _cine_start("crypt_opens")
 		_stage_crypt(d)
 		await _play_cine("crypt_opens", d)
-		await Game.fade_to(1.0, 1.2)
+		await Game.fade_to(1.0, 0.5)
 		_cine_finish()
+	chapel.open_slab(0.0)
+	player.global_position = chapel.to_global(Vector3(0.0, Chapel.FLOOR + 0.05, -7.2))
+	player.reset_view()
+	player.rotation.y = 0.0
+	Game.busy = false
+	Game.fade_to(0.0, 0.8)
+	if not game_started:
+		return
+	hud.visible = true
+	player.set_active(true)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_set_ambience_track(MINE_AMBIENCE_PATH)
+	_fade_out_music(3.0)
+	_set_objective("Go down into the crypt")
+
+
+func _go_under() -> void:
+	if game_won:
+		return
+	game_won = true
+	_end_play()
+	Game.save_progress(4)
+	chapel.open_gate()
+	await Game.fade_to(1.0, 1.5)
 	Game.busy = false
 	Game.start_chapter(4, true)
+
+
+## Doors, rope and the locked gate: what a hand can do at the chapel when nothing bigger is offered.
+func _chapel_use() -> Array:
+	var at: Vector3 = player.global_position
+	if chapel.at_doors(at):
+		if chapel.locked != "" and not (chapter == 4 and ch4.stage >= 3):
+			return ["Try the chapel doors", func() -> void:
+				play_sfx_at(DEEP_KNOCK_SFX, chapel.to_global(Vector3(0, 1.4, 0)), -10.0, 1.8)
+				hud.show_message(chapel.locked, 3.5)]
+		return ["Open the chapel doors", chapel.open_doors]
+	if chapel.at_rope(at) and chapel.bell.amplitude() < 0.4:
+		if chapter == 1 and not ch1_ride_to_mine:
+			if marshal.dead and siege_state >= SIEGE_DONE:
+				return []
+			return ["Take hold of the bell rope", func() -> void: hud.show_message("Not with the dead still standing in the street.", 3.0)]
+		return ["Pull the bell rope", chapel.pull]
+	if chapter == 6 and chapel.at_gate(at):
+		return ["Try the door to Cinder Rest", func() -> void: hud.show_message("Barred from the other side. Somebody down there doesn't want company.", 3.5)]
+	return []
 
 
 func _take_ammo(index: int) -> void:
@@ -2507,6 +2706,11 @@ func _take_ammo(index: int) -> void:
 	play_sfx_at(AMMO_PICKUP_SFX, ammo_cache_positions[index] + Vector3(0, 1, 0), -2.0)
 	var found: int = player.find_cartridges(12)
 	_hide_ammo(index)
+	# A box of cartridges comes out of the crate; the crate stays where it stood.
+	var at: Vector3 = ammo_cache_positions[index] + Vector3(0, 0.45, 0)
+	var box := PropKit.place(self, "cartridge_box", at, player.rotation.y, PropKit.COMBAT)
+	player.hero.take(box)
+	box.queue_free()
 	hud.show_message("%d rounds recovered." % found, 2.0)
 
 
@@ -2514,9 +2718,9 @@ func _hide_ammo(index: int) -> void:
 	ammo_cache_taken[index] = true
 	var cache := level_root.get_node_or_null("Ammo cache %d" % (index + 1))
 	if cache:
-		cache.visible = false
-		cache.set_collision_layer_value(1, false)
-		cache.set_collision_mask_value(1, false)
+		cache.remove_from_group("ammo_cache")
+		for l in cache.find_children("*", "Light3D", true, false):
+			(l as Light3D).visible = false
 
 func _end_play() -> void:
 	game_started = false
@@ -2526,6 +2730,10 @@ func _end_play() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func _ring_bell() -> void:
+	chapel.pull()
+	player.set_active(false)
+	siege_state = SIEGE_DONE + 1
+	await get_tree().create_timer(3.4).timeout
 	_end_play()
 	UISound.play("start", 0.0)
 	Game.save_progress(2)
@@ -2947,6 +3155,7 @@ func _build_boot_hill() -> void:
 	var hill := Node3D.new()
 	hill.name = "Boot Hill"
 	hill.set_meta("no_auto_collide", true)
+	hill.set_meta("kit", "boot_hill")     # nothing here moves: DrawBudget joins it by material
 	level_root.add_child(hill)
 	var kit: Node3D = BOOT_HILL_KIT.instantiate()
 	var body := StaticBody3D.new()
@@ -3094,7 +3303,7 @@ func _face(n: Node3D, at: Vector3) -> void:
 		n.look_at(flat, Vector3.UP)
 
 
-func _dust_puff(at: Vector3) -> void:
+func _dust_puff(at: Vector3, bright := 1.0) -> void:
 	if _dust_puff_quad == null:
 		_dust_puff_mat = StandardMaterial3D.new()
 		_dust_puff_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -3131,6 +3340,10 @@ func _dust_puff(at: Vector3) -> void:
 	p.explosiveness = 0.95
 	p.local_coords = false
 	p.draw_pass_1 = _dust_puff_quad
+	if bright < 1.0:      # unlit smoke would glow in a dark room
+		var dim := _dust_puff_mat.duplicate() as StandardMaterial3D
+		dim.albedo_color = Color(bright, bright, bright, 0.55)
+		p.material_override = dim
 	p.process_material = _dust_puff_pm
 	add_child(p)
 	p.global_position = at + Vector3(0, 0.1, 0)
@@ -3155,7 +3368,8 @@ func _stage_prologue(d: CineDirector) -> void:
 	var b := bell_position
 	d.shot(7.2, Vector3(16, 15, 64), Vector3(0, 4, -10), Vector3(7, 6, 40), Vector3(0, 2.5, -22), 38.0, 34.0)
 	d.shot(6.4, Vector3(1.8, 0.55, 15), Vector3(0.3, 1.3, -20), Vector3(1.3, 0.75, 3), Vector3(0, 1.6, -29), 42.0, 40.0)
-	d.shot(6.2, b + Vector3(2.8, 1.0, 3.6), b + Vector3(0, 2.0, 0), b + Vector3(1.4, 1.5, 2.1), b + Vector3(0, 2.1, 0), 36.0, 32.0)
+	var up := b + Vector3(0, Chapel.BELL_Y - 0.8, 0)
+	d.shot(6.2, up + Vector3(3.6, -2.0, 7.4), up, up + Vector3(2.0, -0.4, 4.6), up + Vector3(0, 0.1, 0), 34.0, 28.0)
 	_swing_bell(13.4, d, 3, 0.22, 1.0)
 	var h: Node3D = null
 	for e in live:
@@ -3184,7 +3398,8 @@ func _stage_bell_rung(d: CineDirector) -> void:
 	for e in live:
 		e.set_active(false)
 		_face(e, b)
-	d.shot(5.2, b + Vector3(1.6, 0.45, 1.8), b + Vector3(0, 2.2, 0), b + Vector3(-1.2, 0.5, 2.0), b + Vector3(0, 2.0, 0), 50.0, 46.0)
+	var up := b + Vector3(0, Chapel.BELL_Y, 0)
+	d.shot(5.2, up + Vector3(-1.3, -1.3, 1.1), up + Vector3(0.1, -0.7, 0.0), up + Vector3(-1.35, -1.1, 0.5), up + Vector3(0.05, -0.75, 0), 74.0, 66.0)
 	_swing_bell(0.0, d, 3, 0.34, 0.97)
 	d.shot(5.8, Vector3(0.4, 4.5, -20), Vector3(0, 1.0, 8), Vector3(0.2, 3.6, -14), Vector3(0, 1.0, 10), 48.0, 46.0)
 	var k := 0
@@ -3198,7 +3413,7 @@ func _stage_bell_rung(d: CineDirector) -> void:
 			if is_instance_valid(e) and not e.dead:
 				e.call("_die"))
 	# The street in front of the chapel steps, at boot height: dust jumps on each knock.
-	var g := b + Vector3(0.8, 0.0, 7.0)
+	var g := Vector3(0.8, 0.0, -24.0)
 	d.shot(6.0, g + Vector3(1.4, 0.32, 2.4), g + Vector3(0, 0.05, 0), g + Vector3(0.8, 0.22, 1.5), g + Vector3(0, 0.0, 0), 38.0, 32.0)
 	for t in [11.6, 12.25, 12.9]:
 		d.sound(t, DEEP_KNOCK_SFX, 1.0, -2.0)
