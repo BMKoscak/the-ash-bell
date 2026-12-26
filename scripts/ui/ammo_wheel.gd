@@ -7,6 +7,7 @@ signal picked(kind: String)
 
 const SLOW := 0.22
 var open := false
+var holder: Node            # whose hand it is
 var _aim := Vector2.ZERO
 var _pick := 0
 var _w := 0.0
@@ -18,6 +19,16 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+
+
+## Alt-tabbed away with X down: the key never comes up, so let go of it here.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and open:
+		close(false)
+
+
+func _exit_tree() -> void:
+	close(false)
 
 
 func show_wheel(now: String) -> void:
@@ -53,6 +64,8 @@ func _process(delta: float) -> void:
 	_w = move_toward(_w, 1.0 if open else 0.0, real * 7.0)
 	if _w <= 0.0 and not open:
 		visible = false
+	if open and (get_tree().paused or (holder and not bool(holder.get("active")))):      # paused or dead: the key's release goes elsewhere
+		close(false)
 	if open and Engine.time_scale > SLOW:
 		Engine.time_scale = SLOW
 	queue_redraw()

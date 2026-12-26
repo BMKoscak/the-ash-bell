@@ -403,19 +403,20 @@ static func _shape(kind: String, size: Vector3) -> RID:
 	size = size.snappedf(0.004)
 	var key := [kind, size]
 	if not _shapes.has(key):
-		var s := RID()
+		var s: Shape3D
 		match kind:
 			"rod":
-				s = PhysicsServer3D.capsule_shape_create()
-				PhysicsServer3D.shape_set_data(s, {"radius": size.x, "height": maxf(size.y, size.x * 2.05)})
+				s = CapsuleShape3D.new()
+				s.height = maxf(size.y, size.x * 2.05)
+				s.radius = size.x
 			"ball":
-				s = PhysicsServer3D.sphere_shape_create()
-				PhysicsServer3D.shape_set_data(s, size.x)
+				s = SphereShape3D.new()
+				s.radius = size.x
 			"box":
-				s = PhysicsServer3D.box_shape_create()
-				PhysicsServer3D.shape_set_data(s, size)
+				s = BoxShape3D.new()
+				s.size = size * 2.0
 		_shapes[key] = s
-	return _shapes[key]
+	return (_shapes[key] as Shape3D).get_rid()
 
 
 ## Joints as the bones allow them, measured from how a man is made and not from how he happened to stand.

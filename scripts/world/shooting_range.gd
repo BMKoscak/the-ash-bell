@@ -65,6 +65,8 @@ func setup(m: Node) -> void:
 	_sign(g.call(11.4, 6.6))
 	for f in [Vector2(36.2, 6.4), Vector2(36.2, 17.4), Vector2(48.6, 5.8), Vector2(48.6, 17.6)]:
 		NightTown._fire_barrel(main, self, g.call(f.x, f.y))
+		# Four more lights throwing shadows across open ground cost a good deal and show very little.
+		(get_child(-1).find_child("Barrel fire", true, false) as OmniLight3D).shadow_enabled = false
 	for z in [10.6, 13.4]:
 		var lamp := OmniLight3D.new()
 		lamp.position = g.call(24.8, z) + Vector3(0, 2.25, 0)
@@ -377,16 +379,16 @@ func _step(here: bool) -> void:
 	on_line = here
 	var p: Node3D = main.player
 	if here:
-		_kept = {"live": p.clip_ammo, "reserve": p.reserve_ammo, "rounds": Journal.rounds.duplicate(), "loads": p.hero.loads.duplicate(), "chambers": p.hero.chambers.duplicate()}
+		_kept = {"live": p.clip_ammo, "reserve": p.reserve_ammo, "loads": p.hero.loads.duplicate(), "chambers": p.hero.chambers.duplicate()}
 		p.reserve_ammo = 99
-		for k in ["silver", "salt", "powder"]:
-			Journal.rounds[k] = Cartridges.MOST
+		Cartridges.lent = {"belt": 0, "silver": Cartridges.MOST, "salt": Cartridges.MOST, "powder": Cartridges.MOST}
 		if course == "":
 			for pl in _plates:
 				_raise(pl)
 	else:
 		p.reserve_ammo = _kept.reserve
-		Journal.rounds = _kept.rounds
+		Cartridges.lent = {}
+		p.hero.drop_reload()
 		p.hero.loads.assign(_kept.loads)
 		for k in 6:
 			p.hero.chambers[k] = _kept.chambers[k]
@@ -401,6 +403,14 @@ func _step(here: bool) -> void:
 func _try_parts() -> void:
 	main._toggle_pause.call_deferred("range")
 	_say("loan")
+
+
+## Leaving by the menu or by dying mid-course leaves her things behind as well.
+func _exit_tree() -> void:
+	Cartridges.lent = {}
+	if not ColtKit.loan.is_empty():
+		ColtKit.loan = {}
+		ColtKit.forget()
 
 
 # ------------------------------------------------------------------ chalk

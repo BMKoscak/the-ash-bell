@@ -66,6 +66,7 @@ var loads: Array[String] = ["belt", "belt", "belt", "belt", "belt", "belt"]   # 
 var fired_kind := "belt"         # the one that just went off
 var _want := ""                  # a kind he is thumbing in by hand, and how many are still to go
 var _want_n := 0
+var _after := ""                 # picked on the wheel while he was still loading: next, then
 var _first := -1                 # the chamber the first of them went into
 var cyl_angle := 0.0             # clockwise seen from behind; a chamber j is under the hammer when j*STEP + cyl_angle ≡ 0
 var _cyl_shown := 0.0
@@ -182,6 +183,7 @@ func reset_full() -> void:
 		chambers[i] = LIVE
 		loads[i] = "belt"
 	_want = ""
+	_after = ""
 	remove_meta("reload_state")
 	busy = ""
 	_seq_w = 0.0
@@ -233,6 +235,10 @@ func request_reload() -> void:
 ## Thumbs up to three rounds of `kind` in where the next shots will come from. Live rounds in the
 ## way go back on the belt. "belt" takes the special ones out again.
 func request_load(kind: String) -> void:
+	if busy == "reload":
+		_abort_reload = true
+		_after = kind
+		return
 	if busy != "" and busy != "recock":
 		return
 	if kind == "belt":
@@ -248,6 +254,22 @@ func request_load(kind: String) -> void:
 	_first = -1
 	_abort_reload = false
 	_start("reload")
+
+
+## Hands off the cylinder at once, gate shut, whatever is in it stays.
+func drop_reload() -> void:
+	_after = ""
+	if busy != "reload":
+		return
+	remove_meta("reload_state")
+	busy = ""
+	_want = ""
+	_abort_reload = false
+	gate_open = 0.0
+	ejector = 0.0
+	cyl_angle = _nearest_step(cyl_angle - STEP * 0.5)
+	hammer = HAMMER_COCKED
+	_hand_round.visible = false
 
 
 func next_kind() -> String:
@@ -399,9 +421,8 @@ func _calibrate() -> void:
 
 	# Rest poses in camera space, authored for the Colt itself, converted to the pivot.
 	var colt_hip := Transform3D(Basis.from_euler(Vector3(deg_to_rad(2.0), deg_to_rad(16.0), deg_to_rad(-10.0))), Vector3(0.108, -0.13, -0.195))
-	var colt_ads := Transform3D(Basis(), Vector3(0.0, -0.1395, -0.315))
 	_hip_pivot = colt_hip * COLT_IN_ANCHOR.affine_inverse()
-	_ads_pivot = colt_ads * COLT_IN_ANCHOR.affine_inverse()
+	_sight_in()
 	_gun.transform = _hip_pivot
 	# Arms root: rigid with the gun at hip rest, then shoulders pulled in under the camera.
 	_arms.transform = _hip_pivot * _anchor_to_arms
@@ -989,7 +1010,7 @@ func _tick_sequence(delta: float) -> void:
 	_seq_t += delta * speed
 	match busy:
 		"recock": _seq_recock(prev)
-		"reload": _seq_reload(prev, delta)
+		"reload": _seq_reload(prev, delta * speed)
 		"fan": _seq_fan(prev)
 		"inspect": _seq_inspect(prev)
 		"whip": _seq_whip(prev)
@@ -1044,6 +1065,7 @@ func _seq_fan(prev: float) -> void:
 		hammer = 0.0
 		if chambers[j] == LIVE:
 			chambers[j] = SPENT
+			fired_kind = loads[j]
 			_update_rounds()
 			_discharge(4.2, 26)
 		else:
@@ -1173,6 +1195,10 @@ func _seq_reload(prev: float, _delta: float) -> void:
 				_abort_reload = false
 				_want = ""
 				chambers_changed.emit(live_count())
+				if _after != "":
+					var then := _after
+					_after = ""
+					request_load(then)
 				return
 	set_meta("reload_state", st)
 
@@ -1577,6 +1603,13 @@ func _ramp(cols: Array, offs: Array) -> Gradient:
 ## What is fitted at the bench, on the gun in his hand. Mara's present turns it silver the same way.
 func refit() -> void:
 	ColtKit.dress(_colt)
+	_sight_in()
+
+
+## Whatever sight is on it, its tip stands exactly where the shot goes.
+func _sight_in() -> void:
+	var tip := ColtKit.sight_tip(_colt)
+	_ads_pivot = Transform3D(Basis(), Vector3(-tip.x, -tip.y, -0.315)) * COLT_IN_ANCHOR.affine_inverse()
 
 
 func wear_finish() -> void:

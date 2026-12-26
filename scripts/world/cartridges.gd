@@ -13,12 +13,20 @@ const INFO := {
 }
 
 
+static var lent := {}      # Wren's own, on her range: counted apart, so none of them reach the journal
+
+
 static func count(kind: String) -> int:
+	if not lent.is_empty():
+		return int(lent.get(kind, 0))
 	Journal.ensure()
 	return int(Journal.rounds.get(kind, 0))
 
 
 static func add(kind: String, n: int) -> void:
+	if not lent.is_empty():
+		lent[kind] = clampi(count(kind) + n, 0, MOST)
+		return
 	Journal.ensure()
 	Journal.rounds[kind] = clampi(count(kind) + n, 0, MOST)
 	Journal.save()

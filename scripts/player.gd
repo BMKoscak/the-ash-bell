@@ -136,7 +136,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			wheel.lean(event.relative)
 			return
 	if (event is InputEventKey and event.keycode == KEY_X and not event.echo) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE):
-		if event.pressed and drink_left <= 0.0:
+		if event.pressed and drink_left <= 0.0 and not body.hands_full():
 			_open_wheel()
 		elif not event.pressed and wheel:
 			wheel.close(true)
@@ -382,6 +382,7 @@ var wheel: AmmoWheel
 func _open_wheel() -> void:
 	if wheel == null:
 		wheel = AmmoWheel.new()
+		wheel.holder = self
 		var layer := CanvasLayer.new()
 		layer.layer = 6
 		add_child(layer)
