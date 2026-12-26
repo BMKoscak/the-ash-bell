@@ -467,6 +467,8 @@ func board(rail: Vector3, step: Vector3, to: Vector3, anchor: Node3D = null, the
 		"foot_l": [[0.0, g - rt * 0.1 + Vector3(0, 0.11, 0)], [0.50, g - rt * 0.1 + Vector3(0, 0.12, 0)], [0.76, st - rt * 0.1 + Vector3(0, 0.36, 0)], [0.98, end - rt * 0.1 - fw * 0.05 + Vector3(0, 0.11, 0)], [1.35, end - rt * 0.1 + Vector3(0, 0.11, 0)]],
 	}
 	_grips = [[0.30, 1.02, "l", sp * rail, Vector3.UP]]
+	_cue(0.02, func() -> void: player.hero.stowed = true)       # or its barrel swings across the sky
+	_cue(1.05, func() -> void: player.hero.stowed = false)
 	_sound(0.30, "res://audio/sfx/grab_iron.ogg", -8.0)
 	_cue(0.46, func() -> void: player._play_sfx("footstep", 0.92, 0.98))
 	_cue(0.98, func() -> void: player._play_sfx("footstep", 0.84, 0.90))

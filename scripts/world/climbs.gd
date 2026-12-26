@@ -209,11 +209,11 @@ func _porch_chair() -> void:
 
 ## Stools along the saloon's bar, and a place between them to lean.
 func _bar(r: Node3D) -> void:
-	for x: float in [-4.6, -3.7, -1.1]:
+	for x: float in [-4.75, -3.1, -1.1]:
 		var n := PropKit.place(r, "bar_stool", Vector3(x, Interiors.FLOOR, -2.52), PI, KIT)
 		n.set_meta("no_auto_collide", true)
 		_box(_body(n, "Bar stool"), Vector3(0.34, 0.74, 0.34), Vector3(0, 0.37, 0))
-	var edge := r.to_global(Vector3(-2.35, Interiors.FLOOR + 1.09, -2.60))
+	var edge := r.to_global(Vector3(-4.0, Interiors.FLOOR + 1.09, -2.60))
 	var into := -r.global_basis.z
 	seats.add(edge + Vector3(0, 0.12, 0), func() -> String: return "" if danger() else "Lean on the bar",
 		func() -> void: main.player.body.sit(edge, into, true, _rest), 1.25, 0.72)
@@ -221,7 +221,7 @@ func _bar(r: Node3D) -> void:
 
 func _find_seats(under: Node) -> void:
 	for n: Node3D in under.find_children("*", "Node3D", true, false):
-		var piece := String(n.get_meta("kit")).get_slice(".glb", 1) if n.has_meta("kit") else ("Rockingchair_01" if n.name.begins_with("Rockingchair_01") else "")
+		var piece := String(n.get_meta("kit")).get_slice(".glb", 1) if n.has_meta("kit") else ("Rockingchair_01" if n.name.begins_with("Rockingchair_01") and not n is CollisionObject3D and not n is MeshInstance3D else "")
 		if SEATS.has(piece) and n.global_basis.y.normalized().y > 0.96:
 			for s in SEATS[piece]:
 				_add_seat(n, s[0], s[1], piece.begins_with("Rocking"))

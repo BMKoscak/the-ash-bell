@@ -153,3 +153,5 @@ All Sketchfab models below are licensed **CC BY 4.0** (https://creativecommons.o
 
 ## Tools
 - The Windows installer is our own (`tools/installer/custom/`). Versions up to 1.10 used Inno Setup by Jordan Russell and Martijn Laan (`tools/installer/ashbell.iss`).
+
+- The saddle, holster, horse-pat, coat, ladder-rung, grab-iron, seat, ore-cart and lift-cage sounds of 3.1 were generated with ElevenLabs for this game. The water tower, hay barn, mine staging, bar stools and camp logs are modelled in `tools/blender/build_climbs.py`.
