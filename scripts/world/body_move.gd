@@ -473,6 +473,50 @@ func board(rail: Vector3, step: Vector3, to: Vector3, anchor: Node3D = null, the
 	_then = then
 
 
+# ------------------------------------------------------------------ levers, gates and doors
+
+## A step up to something, the left hand round it, and it gives: `pull` is how far the hand carries it.
+## `moved` is called with 0..1 as it goes, swings the thing itself and says where the hand is then. With `through` he walks on in.
+func work(at: Vector3, bar: Vector3, pull: Vector3, then: Callable, moved := Callable(), through := Vector3.INF) -> void:
+	var ahead := at - player.global_position
+	ahead.y = 0.0
+	if ahead.length() < 0.05:
+		ahead = -player.global_basis.z
+	ahead = ahead.normalized()
+	var f := Transform3D(Basis.looking_at(ahead), player.global_position)
+	var walk := through.is_finite()
+	_begin("work", 1.55 if not walk else 2.35, null, f)
+	var sp := f.affine_inverse()
+	var eye := _eye_here(sp)
+	var look := _look_here(sp)
+	var p := sp * at
+	var by := sp.basis * pull
+	var stand := Vector3(p.x + 0.20, STAND, minf(p.z + 0.62, 0.35))
+	var pitch := clampf(atan2(p.y - STAND, maxf(stand.z - p.z, 0.3)) * 0.62, -0.7, 0.5)
+	_tracks = {
+		"eye": [[0.0, eye], [0.42, stand], [0.62, stand + by * 0.1], [1.20, stand + by * 0.35 + Vector3(0, -0.03, 0)], [1.55, stand + by * 0.2]],
+		"look": [[0.0, look], [0.36, Vector3(pitch, 0.16, 0.0)], [1.20, Vector3(pitch * 0.9, 0.14, 0.03)], [1.55, Vector3(pitch * 0.4, 0.05, 0.0)]],
+	}
+	if walk:
+		var end := sp * through + Vector3(0, STAND, 0)
+		_tracks["eye"].append([1.95, stand.lerp(end, 0.55) + Vector3(0.02, -0.03, 0)])
+		_tracks["eye"].append([2.35, end])
+		_tracks["look"].append([2.35, Vector3(-0.08, _yaw_of(sp * Transform3D(Basis.looking_at((through - f * stand) * Vector3(1, 0, 1)), Vector3.ZERO)), 0.0)])
+		_cue(1.75, func() -> void: player._play_sfx("footstep", 0.90, 0.98))
+		_cue(2.25, func() -> void: player._play_sfx("footstep", 0.86, 0.94))
+	var far := maxf(0.0, Vector2(stand.x - eye.x, stand.z - eye.z).length() - 0.7) * 0.32
+	var k := func() -> float: return smoothstep(0.60 + far, 1.22 + far, _t)
+	_grips = [[0.44, 1.30, "l", func() -> Vector3:
+		return moved.call(k.call()) if moved.is_valid() else at + pull * float(k.call()), sp.basis * bar]]
+	_cue(0.20, func() -> void: player._play_sfx("footstep", 0.92, 1.0))
+	if far > 0.05:
+		_delay(far, eye.lerp(stand, 0.72), Vector3(pitch * 0.6, 0.06, 0.0))
+	_then = func() -> void:
+		if moved.is_valid():
+			moved.call(1.0)
+		then.call()
+
+
 # ------------------------------------------------------------------ ladders
 
 const RUNG := 0.30

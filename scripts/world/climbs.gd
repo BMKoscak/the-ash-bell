@@ -36,6 +36,10 @@ func setup(m: Node) -> void:
 		_porch_chair()
 	elif m.chapter == 2:
 		_staging()
+	elif m.chapter == 7:
+		var hands := TrainHands.new()
+		add_child(hands)
+		hands.setup(m)
 	for r in m.rooms:
 		if r.id == "saloon":
 			_bar(r)
@@ -231,8 +235,8 @@ func _add_seat(n: Node3D, at: Vector3, way: float, rocks := false) -> void:
 
 
 ## Seats that are drawn many at once and have no node of their own (the train's coach).
-func seat_at(at: Vector3, facing: Vector3) -> void:
-	seats.add(at + Vector3(0, 0.12, 0), func() -> String: return "" if danger() else "Sit down",
+func seat_at(at: Vector3, facing: Vector3, free := Callable()) -> void:
+	seats.add(at + Vector3(0, 0.12, 0), func() -> String: return "" if danger() or (free.is_valid() and not free.call(at)) else "Sit down",
 		func() -> void: main.player.body.sit(at, facing, false, _rest), 1.45, 0.84)
 
 
@@ -262,3 +266,91 @@ func _rest() -> void:
 		main.player.body.get_up()
 	elif main.player.health < main.player.MAX_HEALTH:
 		main.player.restore_health(2)
+
+
+# ------------------------------------------------------------------ hands on the way out of a chapter
+
+var _went := false
+
+## Each of these plays the move once and then calls `go` again; true while that is still to come.
+func _first(go: Callable) -> bool:
+	if _went:
+		return false
+	return main.player.mount == null and go.is_valid()
+
+
+## A hand to the timber and in under it, out of the snow.
+func into_the_adit(go: Callable) -> bool:
+	if main.player.body.busy():
+		return true
+	var mouth: Node3D = main.level_root.find_child("Tolland adit", true, false)
+	if not _first(go) or mouth == null:
+		return false
+	var q: Vector3 = mouth.to_local(main.player.global_position)
+	if q.z < 0.4 or q.z > 5.0 or absf(q.x) > 3.2:      # too far off for one step: the fade does it, as before
+		return false
+	var t := mouth.global_transform
+	main.player.body.work(t * Vector3(-1.32, 1.42, 0.22), Vector3.UP, Vector3.ZERO, func() -> void:
+		_went = true
+		go.call(), Callable(), t * Vector3(0.0, 0.0, -1.7))
+	return true
+
+
+## The lock is off: his hand swings the iron gate and he goes through after it.
+func through_crypt_gate(go: Callable) -> bool:
+	if main.player.body.busy():
+		return true
+	if not _first(go):
+		return false
+	var gate: Node3D = main.chapel.gate
+	var bar := Vector3(1.22, 1.12, 0.06)
+	main.play_sfx_at(main.chapel._creak.stream, gate.global_position + Vector3(0.7, 1.2, 0), 0.0, 0.7)
+	main.player.body.work(gate.global_transform * bar, Vector3.UP, Vector3(0, 0, -0.5), func() -> void:
+		_went = true
+		go.call(), func(k: float) -> Vector3:
+			gate.rotation.y = deg_to_rad(76.0) * k
+			return gate.global_transform * bar, gate.global_transform * Vector3(0.82, 0.0, -1.6))
+	return true
+
+
+## Over goes the lever by the lift cage.
+func throw_cage_lever(go: Callable) -> void:
+	var lever: Node3D = main.level_root.find_child("Cage lever*", true, false)
+	var rest := lever.transform
+	var foot := Vector3(0, -0.65, 0)
+	var swing := func(k: float) -> Vector3:
+		lever.transform = rest * Transform3D(Basis(), foot) * Transform3D(Basis(Vector3.RIGHT, 0.85 * k)) * Transform3D(Basis(), -foot)
+		return lever.global_transform * Vector3(0, 0.60, 0)
+	get_tree().create_timer(0.75, false).timeout.connect(func() -> void:
+		main.play_sfx_at(preload("res://audio/sfx/lever_pull.ogg"), lever.global_position, -4.0, 0.85))
+	main.player.body.work(lever.global_transform * Vector3(0, 0.60, 0), lever.global_basis.y, Vector3.ZERO, go, swing)
+
+
+## The cage jerks, rattles and starts up the shaft with her in it.
+func raise_cage(who: Node3D) -> void:
+	var cage: Node3D = main.level_root.find_child("lift_cage", true, false)
+	if cage == null:
+		return
+	main.play_sfx_at(preload("res://audio/sfx/cage_rise.ogg"), cage.global_position + Vector3(0, 2.0, 0), 0.0, 1.0, 14.0)
+	var from := cage.position
+	var her := who.position if is_instance_valid(who) else Vector3.ZERO
+	var cam: Camera3D = main.player.camera
+	var look := cam.rotation
+	var body_yaw: float = main.player.rotation.y
+	var to: Vector3 = cage.global_position - main.player.global_position
+	var want := body_yaw + wrapf(atan2(-to.x, -to.z) - body_yaw, -PI, PI)
+	# The tween runs on through the fade that follows.
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void:
+		if not is_instance_valid(cage):
+			return
+		var hold := smoothstep(0.0, 0.25, t) * (1.0 - 0.6 * smoothstep(0.8, 2.0, t))
+		var y := 0.55 * maxf(0.0, t - 0.7) * maxf(0.0, t - 0.7)
+		var rattle := Vector3(sin(t * 61.0) * 0.012, absf(sin(t * 43.0)) * 0.02, sin(t * 53.0) * 0.010) * hold
+		cage.position = from + rattle + Vector3(0, y, 0)
+		cage.rotation.z = sin(t * 9.0) * 0.008 * hold
+		if is_instance_valid(who) and who.position.distance_to(her) < 2.4:
+			who.position = her + rattle * 0.6 + Vector3(0, y, 0)
+		main.player.rotation.y = lerp_angle(body_yaw, want, smoothstep(0.0, 0.8, t))
+		cam.rotation.x = lerpf(look.x, 0.05 + y * 0.12, smoothstep(0.0, 0.8, t)) + sin(t * 47.0) * 0.004 * hold, 0.0, 3.2, 3.2)
+	await get_tree().create_timer(1.5, false).timeout

@@ -2181,6 +2181,7 @@ func _pat_horse() -> void:
 	var out: Vector3 = eye - neck
 	out.y = 0.0
 	player.hero.reach(neck + out.normalized() * 0.13, "pat")
+	get_tree().create_timer(0.16, false).timeout.connect(func() -> void: play_sfx_at(preload("res://audio/sfx/horse_pat.ogg"), neck, -9.0))
 	horse.patted(player.global_position)
 	if ResourceLoader.exists("res://audio/sfx/horse_pat.ogg"):
 		play_sfx_at(load("res://audio/sfx/horse_pat.ogg"), neck, -8.0, randf_range(0.96, 1.04))
@@ -2726,13 +2727,12 @@ func _open_crypt() -> void:
 
 
 func _go_under() -> void:
-	if game_won:
+	if game_won or climbs.through_crypt_gate(_go_under):
 		return
 	game_won = true
 	_end_play()
 	Game.save_progress(4)
-	chapel.open_gate()
-	await Game.fade_to(1.0, 1.5)
+	await Game.fade_to(1.0, 1.2)
 	Game.busy = false
 	Game.start_chapter(4, true)
 
@@ -2819,7 +2819,7 @@ func _ring_bell() -> void:
 
 
 func _enter_tolland_mine() -> void:
-	if not ch1_ride_to_mine or game_won:
+	if not ch1_ride_to_mine or game_won or climbs.into_the_adit(_enter_tolland_mine):
 		return
 	ch1_ride_to_mine = false
 	_end_play()
@@ -3537,13 +3537,20 @@ func _setup_mine() -> void:
 	_set_ambience_track(MINE_AMBIENCE_PATH)
 
 func _rescue_mara() -> void:
+	if player.body.busy():
+		return
+	climbs.throw_cage_lever(_lift_mara)
+
+
+func _lift_mara() -> void:
 	_end_play()
 	game_won = true
 	Game.save_progress(3)
+	_set_ambience_track("")
+	await climbs.raise_cage(mara_actor)
+	await Game.fade_to(1.0, 1.4)
 	if is_instance_valid(mara_actor):
 		mara_actor.position = Vector3(1.0, 0.0, mine_cage_position.z + 2.5)
-	_set_ambience_track("")
-	await Game.fade_to(1.0, 1.4)
 	if Game.has_cutscene("ending"):
 		var d := _cine_start("ending")
 		_stage_ending(d)
