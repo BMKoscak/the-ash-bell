@@ -278,20 +278,28 @@ func set_prompt(key: String, text: String) -> void:
 
 
 func show_message(text: String, seconds: float = 3.5) -> void:
-	if _spoken_left > 0.0:
-		_waiting = [text, seconds]      # somebody is talking: let them finish
+	if text == "":
+		return
+	# Somebody is talking, or the last notice has only just come up: it waits its turn.
+	if _spoken_left > 0.0 or (_message_timer > 0.0 and _shown_for < 1.8 and text != _message.text):
+		if _waiting.size() > 2:
+			_waiting.pop_front()
+		if not _waiting.any(func(w: Array) -> bool: return w[0] == text):
+			_waiting.append([text, seconds])
 		return
 	_message.text = text
 	_message_timer = seconds
+	_shown_for = 0.0
 
 
 var _spoken_left := 0.0
-var _waiting: Array = []
+var _waiting: Array = []          # [words, seconds] still to be put up
+var _shown_for := 99.0
 
 ## Words somebody is saying out loud. A notice that comes in meanwhile waits its turn.
 func show_line(text: String, seconds: float) -> void:
-	_spoken_left = 0.0
-	show_message(text, seconds)
+	_message.text = text
+	_message_timer = seconds
 	_spoken_left = seconds
 
 
@@ -381,9 +389,12 @@ func _process(delta: float) -> void:
 		return                  # the voice is held, so the words are too
 	if _spoken_left > 0.0:
 		_spoken_left -= delta
-		if _spoken_left <= 0.0 and not _waiting.is_empty():
-			show_message(_waiting[0], _waiting[1])
-			_waiting = []
+		if _spoken_left <= 0.0:
+			_shown_for = 99.0
+	_shown_for += delta
+	if not _waiting.is_empty() and _spoken_left <= 0.0 and (_message_timer <= 0.0 or _shown_for >= 1.8):
+		var w: Array = _waiting.pop_front()
+		show_message(w[0], w[1])
 	if _message_timer > 0.0:
 		_message_timer -= delta
 		_message.modulate.a = move_toward(_message.modulate.a, 1.0, delta * 3.0)
