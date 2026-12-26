@@ -38,7 +38,7 @@ static func salt(scene: Node, from: Vector3, dir: Vector3) -> Array:
 		if not AutoCollide.line_of_fire((e as Node3D).get_world_3d().direct_space_state, q).is_empty():
 			continue
 		var small: bool = String(e.get("archetype")) in ["husk", "choir"]
-		e.take_damage(int(lerpf(26.0, 10.0, d / 11.0)) if small else 14)
+		e.take_blow(int(lerpf(26.0, 10.0, d / 11.0)) if small else 14, from, "salt")
 		if not bool(e.get("dead")) and e.has_method("stun"):
 			e.stun(3.2 if small else 0.9)
 		Vfx.impact(scene, (e as Node3D).global_position + Vector3(0, 1.2, 0), -dir, "stone")
@@ -56,7 +56,7 @@ static func burst(scene: Node, at: Vector3, who: Node3D) -> Array:
 		if d > 4.2:
 			continue
 		var small: bool = String(e.get("archetype")) in ["husk", "choir"]
-		e.take_damage(int(lerpf(120.0, 30.0, d / 4.2)) if small else int(lerpf(70.0, 20.0, d / 4.2)))
+		e.take_blow(int(lerpf(120.0, 30.0, d / 4.2)) if small else int(lerpf(70.0, 20.0, d / 4.2)), at, "powder")
 		hit.append(e)
 	var near := (who.global_position + Vector3(0, 1.0, 0)).distance_to(at)
 	if near < 3.0:
