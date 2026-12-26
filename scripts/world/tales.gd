@@ -152,7 +152,7 @@ func _people() -> void:
 
 func _send_off(f: Folk) -> void:
 	for s in main.touch.spots.duplicate():
-		if s.at is Folk and s.at == f:
+		if typeof(s.at) == TYPE_OBJECT and is_instance_valid(s.at) and s.at == f:
 			main.touch.drop(s)
 	f.queue_free()
 
