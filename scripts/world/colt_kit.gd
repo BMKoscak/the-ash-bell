@@ -246,7 +246,7 @@ static func dress(colt: Node3D, override := {}) -> void:
 		_put(body, "wrap__" + pick.wrap)
 		_hang(body, "tail__" + pick.wrap, Vector3(0.0091, 0.0985, -0.068), 0.030)
 	if pick.charm != "none":
-		_hang(body, "charm__" + pick.charm, Vector3(0.0, 0.0660, -0.049), 0.032)
+		_hang(body, "charm__" + pick.charm, Vector3(0.0, 0.0735, -0.0425), 0.032)
 	if pick.name == "custom":
 		_sign(body, String(override.get("engraved", Journal.engraved)), pick.barrel, pick.finish)
 	_paint(colt, pick)
@@ -377,7 +377,17 @@ static func _part_of(n: Node, top: Node) -> String:
 static func _named(n: String, base: StandardMaterial3D, pick: Dictionary, part: String, src: Material) -> Material:
 	match n:
 		"scan_steel": return _steel(base, pick.finish, true, part.begins_with("hammer"))
-		"plain_steel": return _steel(base, pick.finish, false, false)
+		"plain_steel":
+			# The sleeve sits right against the scanned steel: worn, it has to be as bright and as marked.
+			if part == "cylinder__unfluted" and pick.finish == "worn":
+				if not _mats.has("worn_sleeve"):
+					var sleeve := (_steel(base, "worn", false, false) as StandardMaterial3D).duplicate() as StandardMaterial3D
+					sleeve.albedo_color = Color(0.36, 0.37, 0.42)
+					sleeve.roughness = 0.33
+					_wear(sleeve, 0.35)
+					_mats["worn_sleeve"] = sleeve
+				return _mats["worn_sleeve"]
+			return _steel(base, pick.finish, false, false)
 		"polished": return _steel(base, "nickel", true, false)
 		"grip": return _wood(pick.stock, pick.grip == "checkered")
 	if _mats.has(n):
